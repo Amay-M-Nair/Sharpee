@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "sharpee"
 version = "0.1.0"
 description = "Cost-aware deep learning for statistical arbitrage"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 # Lower bounds are the versions the results were produced and tested with.
 # requirements.txt pins the exact environment.
@@ -23,6 +24,9 @@ dependencies = [
     "yfinance>=1.7",
     "matplotlib>=3.10",
 ]
+
+[project.scripts]
+sharpee = "sharpee.cli:main"
 
 [project.optional-dependencies]
 app = ["streamlit>=1.46", "plotly>=6.5"]

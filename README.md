@@ -111,7 +111,7 @@ On the 2018–19 validation years, the Transformer matched OU's gross Sharpe (0.
 
 ### Power analysis: what could this test detect?
 
-"Not significant" only means something once you know how big an effect the test could have found. The minimum detectable effect (MDE) is the smallest true effect the test catches 80% of the time. It's computed from stationary-bootstrap standard errors, so it accounts for fat tails, serial correlation and the correlation between strategies ([`scripts/power_analysis.py`](scripts/power_analysis.py)).
+"Not significant" only means something once you know how big an effect the test could have found. The minimum detectable effect (MDE) is the smallest true effect the test catches 80% of the time. It's computed from stationary-bootstrap standard errors, so it accounts for fat tails, serial correlation and the correlation between strategies ([`sharpee power`](src/sharpee/commands/power.py)).
 
 | 2020–2023, net 5 bps | Observed, 150 stocks | Observed, 400 stocks | MDE at 80% power | Years to detect the observed effect |
 |---|---|---|---|---|
@@ -190,12 +190,14 @@ The dashboard's **Costs** switch shows the realistic model with an adjustable sp
 
 - **Look-ahead test:** scramble every price after a cutoff date, rebuild the whole pipeline, and assert that every residual, signal, weight and model score on or before the cutoff is unchanged.
 - **Synthetic sanity check:** with planted mean reversion, OU and all three networks must win (net Sharpe +19 to +22). With random-walk residuals, none may earn anything.
-- **79 unit tests:**
+- **142 tests:**
   - hand-worked P&L, cost, spread-tier, borrow-fee and timing examples;
   - the residual identity `wᵀ(ΦR) = (Φᵀw)ᵀR`;
   - eligibility rules and factor-neutral capping;
   - the loss and its gradients;
   - PSR, DSR, bootstrap intervals and power calculations against hand-computed values;
+  - the pre-registered rules at their boundaries, and every committed verdict regenerated exactly from its inputs;
+  - every config checked against its schema, so a mistyped setting fails at load time;
   - the dashboard's numbers against the official results.
 
 **What the checks caught.** Each fix has a regression test, and affected runs were excluded from the trial log.
@@ -232,30 +234,39 @@ python -m venv .venv                                    # isolated: no --system-
 pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121   # or .../whl/cpu
 pip install -r requirements.txt                         # the exact versions the results were produced with
 pip install -e . --no-deps
-pytest                                                  # 79 tests
+pytest                                                  # 142 tests
 ruff check .                                            # lint
 ```
 
 `requirements.txt` pins every package, so a rerun uses the same library versions as the published results. To install the newest compatible versions instead, use `pip install -e ".[app,notebooks,dev]"`; the extras are optional (`app` for the dashboard, `notebooks` for Jupyter, `dev` for tests and lint). CI runs the lint and the tests on every push.
 
-Reproduce the study:
+Reproduce the study with the `sharpee` command:
 
 ```bash
-python scripts/download_data.py                         # membership + Yahoo prices -> data/ (about 10 min)
-python scripts/sanity_synthetic.py                      # pipeline check on synthetic markets
-python scripts/run_baseline.py --tune                   # OU threshold on Fold 1
-python scripts/train_model.py --model transformer --tune  # also mlp, temporal_cnn; --resume skips logged configs
-python scripts/train_tabular.py --model gbm --tune --walk-forward   # also ridge
-python scripts/walk_forward.py --model transformer      # yearly retraining, 2020-2023 (--no-cost for the ablation)
-python scripts/run_backtest.py                          # results, significance tests and the verdict
-python scripts/run_backtest.py --costs realistic        # the same under spread tiers and borrow fees
-python scripts/power_analysis.py                        # minimum detectable effects
-python scripts/export_dashboard.py                      # small files for the dashboard
+sharpee reproduce --dry-run                             # list every step, and which are skipped
+sharpee reproduce                                       # run them in order; --from N resumes at step N
 ```
 
-Add `--holdout` to `walk_forward.py`, `train_tabular.py --walk-forward` and `run_backtest.py` (with or without `--costs realistic`) for the 2024–25 run.
+`reproduce` reuses the latest raw data snapshot (`--fresh-data` downloads again) and never re-runs tuning whose settings are frozen (`runs/best_<model>.json`), so the trial log behind the Deflated Sharpe Ratio never gains duplicates. Each step can also be run on its own:
 
-For the 400-stock run, set `SHARPEE_VARIANT=n400` first. The scripts then read and write `runs/n400/` and `reports/n400/`, using the frozen settings copied there.
+```bash
+sharpee download                                        # membership + Yahoo prices -> data/ (about 10 min)
+sharpee sanity                                          # pipeline check on synthetic markets
+sharpee baseline --tune                                 # OU threshold on Fold 1
+sharpee train --model transformer --tune                # also mlp, temporal_cnn; --resume skips logged configs
+sharpee tabular --model gbm --tune --walk-forward       # also ridge
+sharpee walk-forward --model transformer                # yearly retraining, 2020-2023 (--no-cost for the ablation)
+sharpee backtest                                        # results, significance tests and the verdict
+sharpee backtest --costs realistic                      # the same under spread tiers and borrow fees
+sharpee power                                           # minimum detectable effects
+sharpee export-dashboard                                # small files for the dashboard
+```
+
+Add `--holdout` to `walk-forward`, `tabular --walk-forward`, `baseline` and `backtest` (with or without `--costs realistic`) for the 2024–25 run. `sharpee <command> --help` lists every option.
+
+For the 400-stock run, put `--variant n400` before the command (or set `SHARPEE_VARIANT=n400`). Every step then reads and writes `runs/n400/` and `reports/n400/`, using the frozen settings copied there.
+
+The old `python scripts/<name>.py` commands, which the pre-registered documents and notebooks cite, still work and call the same code.
 
 The notebooks run top to bottom, e.g. `python -m nbconvert --to notebook --execute --inplace notebooks/04_results.ipynb`.
 
@@ -263,10 +274,11 @@ The notebooks run top to bottom, e.g. `python -m nbconvert --to notebook --execu
 
 ```
 .github/          CI: lint and tests on every push
-app/              Streamlit dashboard and its data layer
-configs/          data, experiment and model settings (YAML); variants/ for robustness runs
+app/              Streamlit dashboard: entry point, shared ui, one module per page in views/, data layer
+configs/          data, experiment and model settings (YAML, checked against config_schema.py); variants/
 docs/             project plan, pre-registered protocol, baseline amendment, 400-stock and realistic-cost checks
 src/sharpee/
+  cli.py          the `sharpee` command; commands/ holds each step's code
   data/           universe, download, cleaning and eligibility, synthetic markets
   features/       returns, rolling PCA residuals, diagnostics
   strategies/     OU s-score baseline
@@ -274,10 +286,10 @@ src/sharpee/
   backtest/       accounting, flat and per-stock costs, borrow fees, backtest engine
   models/         MLP, temporal CNN, Transformer
   training/       day-block dataset, Sharpe-after-costs loss, training loop, trial log, ridge and gradient boosting
-  evaluation/     metrics, walk-forward folds, significance tests, strategy books
+  evaluation/     metrics, walk-forward folds, significance tests, strategy books, the pre-registered rules
 notebooks/        01 data, 02 residuals, 03 training, 04 results (outputs saved)
-scripts/          command-line entry points for every step
-tests/            79 tests, including the look-ahead test
+scripts/          the original per-step scripts, now thin wrappers around `sharpee`
+tests/            142 tests, including the look-ahead test
 reports/          research report, findings write-up, figures, results; n400/ for the 400-stock run and dashboard data
 ```
 
