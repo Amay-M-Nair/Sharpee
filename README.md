@@ -2,9 +2,9 @@
 
 **Cost-aware deep learning for statistical arbitrage on US equities.**
 
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c)
-![Tests](https://img.shields.io/badge/tests-79%20passing-brightgreen)
+[![CI](https://github.com/Amay-M-Nair/Sharpee/actions/workflows/ci.yml/badge.svg)](https://github.com/Amay-M-Nair/Sharpee/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.5-ee4c2c)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Sharpee asks whether a neural network trained end-to-end on a portfolio's **Sharpe ratio after trading costs** can beat the classic Avellaneda–Lee mean-reversion rule. It removes market and sector moves from S&P 500 stocks with rolling PCA, then trades the leftover residuals with three strategy families:
@@ -225,13 +225,18 @@ To host it for free, deploy the repository on [Streamlit Community Cloud](https:
 
 ## Getting started
 
-Python 3.10+, in a virtual environment. A CUDA GPU is optional; a 4 GB card is enough.
+Python 3.11+, in a fresh virtual environment. A CUDA GPU is optional; a 4 GB card is enough.
 
 ```bash
-pip install -r requirements.txt
-pip install -e .
+python -m venv .venv                                    # isolated: no --system-site-packages
+pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121   # or .../whl/cpu
+pip install -r requirements.txt                         # the exact versions the results were produced with
+pip install -e . --no-deps
 pytest                                                  # 79 tests
+ruff check .                                            # lint
 ```
+
+`requirements.txt` pins every package, so a rerun uses the same library versions as the published results. To install the newest compatible versions instead, use `pip install -e ".[app,notebooks,dev]"`; the extras are optional (`app` for the dashboard, `notebooks` for Jupyter, `dev` for tests and lint). CI runs the lint and the tests on every push.
 
 Reproduce the study:
 
@@ -257,6 +262,7 @@ The notebooks run top to bottom, e.g. `python -m nbconvert --to notebook --execu
 ## Repository layout
 
 ```
+.github/          CI: lint and tests on every push
 app/              Streamlit dashboard and its data layer
 configs/          data, experiment and model settings (YAML); variants/ for robustness runs
 docs/             project plan, pre-registered protocol, baseline amendment, 400-stock and realistic-cost checks

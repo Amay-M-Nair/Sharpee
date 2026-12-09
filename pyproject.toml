@@ -8,25 +8,26 @@ version = "0.1.0"
 description = "Cost-aware deep learning for statistical arbitrage"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
+# Lower bounds are the versions the results were produced and tested with.
+# requirements.txt pins the exact environment.
 dependencies = [
-    "torch",
-    "numpy",
-    "pandas",
-    "scipy",
-    "scikit-learn",
-    "pyarrow",
-    "pyyaml",
-    "requests",
-    "yfinance",
-    "matplotlib",
-    "plotly",
-    "streamlit",
-    "tqdm",
+    "torch>=2.5",
+    "numpy>=2.3",
+    "pandas>=3.0",
+    "scipy>=1.17",
+    "scikit-learn>=1.8",
+    "pyarrow>=25.0",
+    "pyyaml>=6.0",
+    "requests>=2.32",
+    "yfinance>=1.7",
+    "matplotlib>=3.10",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+app = ["streamlit>=1.46", "plotly>=6.5"]
+notebooks = ["jupyter>=1.1", "nbconvert>=7.16", "ipykernel>=7.0"]
+dev = ["pytest>=9.1", "ruff>=0.17"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -34,3 +35,16 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "app"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, bugbear, pyupgrade. Import sorting is left off on purpose:
+# the codebase uses aligned continuation lines that isort would rewrite.
+select = ["E", "F", "W", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# notebooks are committed with their outputs and are not edited for style
+"notebooks/*.ipynb" = ["E501", "B905"]

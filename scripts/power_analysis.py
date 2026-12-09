@@ -72,7 +72,8 @@ def main():
              "Sharpe vs 0 is one-sided at 5%; differences are two-sided at 5%.", ""]
     for period, part in table.groupby("period", sort=False):
         lines += [f"## {'2020-2023' if period == 'test' else '2024-2025'} ({part['years'].iloc[0]:.1f} years)", "",
-                  "| Test | Strategy | Observed | SE | MDE | Years needed | Daily corr. |", "|---|---|---|---|---|---|---|"]
+                  "| Test | Strategy | Observed | SE | MDE | Years needed | Daily corr. |",
+                  "|---|---|---|---|---|---|---|"]
         for r in part.itertuples():
             corr = "" if np.isnan(r.corr) else f"{r.corr:.2f}"
             lines.append(f"| {r.test} | {r.strategy} | {r.observed:+.2f} | {r.se:.2f} | {r.mde:.2f} | "

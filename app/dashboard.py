@@ -139,8 +139,8 @@ def overview():
         "on 2020–2023 (1.05) but trades about 100% of the book per day and ends at −1.14 net; the Transformer "
         "trades about 17% and ends at +0.39.\n"
         "- **The networks hold up better than OU** when costs rise or execution is a day late: move the cost "
-        "slider, switch to realistic costs, or turn on the one-day delay in *Strategies*. At 10 bps only the MLP and Transformer stay above "
-        "zero, and only just.\n"
+        "slider, switch to realistic costs, or turn on the one-day delay in *Strategies*. At 10 bps only the "
+        "MLP and Transformer stay above zero, and only just.\n"
         "- **When the signal broke down in 2024–2025**, every strategy lost money and the networks did no better "
         "than OU (switch the period above).\n"
         "- **The networks learned a rule OU can't express:** revert moderate residual moves, follow extreme "
@@ -168,7 +168,8 @@ def explorer():
             mults = np.arange(0, 3.01, 0.125)
             curve = dd.sharpe_vs_cost(returns, picks, [dd.Costs(realistic=True, spread_mult=m, borrow=cost.borrow)
                                                        for m in mults], delay, index=mults)
-            x_now, x_title, title = cost.spread_mult, "spread tier multiplier", f"Net Sharpe vs spread, {cost.borrow:.1%} borrow"
+            x_now, x_title = cost.spread_mult, "spread tier multiplier"
+            title = f"Net Sharpe vs spread, {cost.borrow:.1%} borrow"
         else:
             curve = dd.sharpe_vs_cost(returns, picks, range(0, 31), delay)
             x_now, x_title, title = cost.bps, "bps per unit traded", "Net Sharpe vs cost"
@@ -324,14 +325,14 @@ def integrity():
     label = pw["test"].str.replace("Transformer minus", "Transformer − ", regex=False)
     label = (label.where(pw["test"] != "Sharpe vs 0", "") + pw["strategy"]
              + np.where(pw["test"] == "Sharpe vs 0", " vs 0", ""))
+    keys = pw["strategy"].map({v: k for k, v in dd.NAMES.items()})
     fig = go.Figure([
         go.Bar(y=label, x=2 * pw["mde"], base=-pw["mde"], orientation="h", name="Too small to detect reliably",
                marker_color="rgba(110,118,129,0.35)", hovertemplate="±%{customdata:.2f}<extra></extra>",
                customdata=pw["mde"]),
         go.Scatter(y=label, x=pw["observed"], mode="markers", name="Observed",
-                   marker=dict(size=11, color=[dd.COLORS["transformer"] if t != "Sharpe vs 0"
-                                               else dd.COLORS[k] for t, k in
-                                               zip(pw["test"], pw["strategy"].map({v: k for k, v in dd.NAMES.items()}))],
+                   marker=dict(size=11, color=[dd.COLORS["transformer"] if t != "Sharpe vs 0" else dd.COLORS[k]
+                                               for t, k in zip(pw["test"], keys, strict=True)],
                                line=dict(width=1, color="#0D1117")),
                    hovertemplate="%{x:+.2f}<extra></extra>")])
     fig.add_vline(x=0, line_width=1, line_color=dd.REFERENCE)

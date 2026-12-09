@@ -104,7 +104,8 @@ def export_attention(panel, runs, cfg, out):
             parts["moderate"].append(got[~extreme[a:a + 4096]])
             parts["extreme"].append(got[extreme[a:a + 4096]])
     days = np.arange(best["lookback"]) - best["lookback"] + 1
-    pd.DataFrame({"day": days, **{k: np.concatenate(v).mean(0) for k, v in parts.items()}})         .to_csv(out / "attention_test.csv", index=False)
+    attention = pd.DataFrame({"day": days, **{k: np.concatenate(v).mean(0) for k, v in parts.items()}})
+    attention.to_csv(out / "attention_test.csv", index=False)
     print("attention: written")
 
 

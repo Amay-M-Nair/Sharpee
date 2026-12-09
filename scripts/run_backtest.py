@@ -85,7 +85,7 @@ def main():
                                 "borrow_drag": book["borrow_cost"].mean() * 252,
                                 "effective_bps": book["spread_cost"].sum() / book["turnover"].sum() * 1e4})
                 if label == primary and delay == 0:
-                    for (seed, _), f in zip(seeds, frames):
+                    for (seed, _), f in zip(seeds, frames, strict=True):
                         per_seed.append({"strategy": name, "seed": seed, **summarize(f)})
                     for year, g in book.groupby(book.index.year):
                         per_year.append({"strategy": name, "year": year, **summarize(g)})

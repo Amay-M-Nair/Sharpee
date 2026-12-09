@@ -20,7 +20,7 @@ def expand(model_cfg: dict) -> list[dict]:
     out = []
     for values in itertools.product(*(grid[k] for k in keys)):
         cfg = copy.deepcopy(base)
-        for key, value in zip(keys, values):
+        for key, value in zip(keys, values, strict=True):
             section, name = key.split(".")
             cfg[section][name] = value
         out.append(cfg)

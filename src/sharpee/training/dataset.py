@@ -5,6 +5,8 @@ turnover links consecutive days, so a training example is a block of
 (T_days, N_stocks, L) paths, not an independent (L,) sequence.
 """
 
+import itertools
+
 import numpy as np
 import torch
 
@@ -28,7 +30,9 @@ class DayBlocks:
             raise ValueError("DayBlocks needs contiguous dates")
         self.panel, self.idx, self.lookback = panel, idx, lookback
         self.n_tickers = len(panel.tickers)
-        t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).to(device)
+        def t(a):
+            return torch.from_numpy(np.ascontiguousarray(a)).to(device)
+
         self.X = t(path_features(panel.windows(idx, lookback)))   # (D, N, L)
         self.month = t(panel.month[idx].astype(np.int64))           # (D,)
         self.phi = t(panel.phi)                                     # (M, N, N)
@@ -54,7 +58,7 @@ class DayBlocks:
             del cuts[1]
         if len(cuts) > 2 and cuts[-1] - cuts[-2] < min_len:
             del cuts[-2]
-        out = [slice(a, b) for a, b in zip(cuts[:-1], cuts[1:])]
+        out = [slice(a, b) for a, b in itertools.pairwise(cuts)]
         if rng is not None:
             rng.shuffle(out)
         return out

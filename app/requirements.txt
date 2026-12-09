@@ -1,5 +1,6 @@
-streamlit>=1.46
-pandas
-numpy
-plotly
-pyarrow
+# Dashboard only (Streamlit Community Cloud installs this file). Same versions as ../requirements.txt.
+streamlit==1.65.0
+pandas==3.0.0
+numpy==2.3.4
+plotly==6.5.2
+pyarrow==25.0.1
