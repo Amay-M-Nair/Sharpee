@@ -17,6 +17,19 @@ def _fetch(tickers, start, end):
     return df["Close"], df["Volume"]
 
 
+def check_end_has_passed(end, today=None):
+    """Refuse a download whose end date has not closed yet.
+
+    Such a snapshot would silently stop at today's date, so a holdout year would be
+    evaluated on part of a year; and for the 2026 replication (docs/holdout_2026.md)
+    the data must not exist before the year is over.
+    """
+    today = pd.Timestamp(today or datetime.now().date()).normalize()
+    if pd.Timestamp(end) >= today:
+        raise SystemExit(f"end {end} has not closed yet (today is {today.date()}); "
+                         f"download once the year is over, from {(pd.Timestamp(end) + pd.Timedelta(days=1)).date()}")
+
+
 def download_prices(tickers, start, end, chunk: int = 100):
     """Adjusted close and volume for all tickers, plus the tickers Yahoo could not supply.
 

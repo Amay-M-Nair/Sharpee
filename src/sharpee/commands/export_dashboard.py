@@ -28,7 +28,7 @@ from ..config import load_config, repo_path
 from ..evaluation.strategies import combined, strategy_scores
 from ..evaluation.walk_forward import make_folds, split
 from ..models import build_model
-from ..pipeline import load_panel, runs_dir
+from ..pipeline import frozen_dir, load_panel, runs_dir
 from ..strategies.ou_strategy import ou_fit
 from ..training.dataset import DayBlocks
 from ..training.trials import load_trials
@@ -44,7 +44,7 @@ def standardized(scores: np.ndarray, tradable: np.ndarray) -> np.ndarray:
 
 def export_period(panel, runs, cfg, period, years, out, spread):
     idx = panel.index_of(f"{years[0]}-01-01", f"{years[-1]}-12-31")
-    scores = strategy_scores(panel, runs, period, idx)
+    scores = strategy_scores(panel, runs, period, idx, frozen_dir(cfg))
 
     cols = {}
     for name, seeds in scores.items():
@@ -85,7 +85,7 @@ def export_period(panel, runs, cfg, period, years, out, spread):
 @torch.no_grad()
 def export_attention(panel, runs, cfg, out):
     """Last-layer attention received per window day, averaged over heads, query days and stock-days."""
-    best = json.loads((runs / "best_transformer.json").read_text())["config"]
+    best = json.loads((frozen_dir(cfg) / "best_transformer.json").read_text())["config"]
     device = "cuda" if torch.cuda.is_available() else "cpu"
     parts = {"moderate": [], "extreme": []}
     for fold in make_folds(cfg["test_years"], cfg["train_start"], cfg["val_years"]):

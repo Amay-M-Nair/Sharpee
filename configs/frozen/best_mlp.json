@@ -1,0 +1,23 @@
+{
+  "trial_id": "d7721835c8",
+  "val_sharpe": -0.0022221724322223487,
+  "seed": 0,
+  "config": {
+    "model": "mlp",
+    "lookback": 30,
+    "params": {
+      "hidden": 32,
+      "dropout": 0.1
+    },
+    "train": {
+      "lr": 0.001,
+      "weight_decay": 1e-05,
+      "max_epochs": 40,
+      "patience": 6,
+      "block_days": 64,
+      "grad_clip": 1.0,
+      "exposure_lambda": 0.0,
+      "train_cost_bps": 5.0
+    }
+  }
+}

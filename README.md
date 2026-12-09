@@ -26,6 +26,7 @@ Every result is out-of-sample, walk-forward and free of look-ahead. The pass/fai
 - [Evaluation protocol](#evaluation-protocol)
 - [Robustness: a 400-stock universe](#robustness-a-400-stock-universe)
 - [Realistic costs: spread tiers and borrow fees](#realistic-costs-spread-tiers-and-borrow-fees)
+- [Next: a pre-registered 2026 replication](#next-a-pre-registered-2026-replication)
 - [How correctness is verified](#how-correctness-is-verified)
 - [Interactive dashboard](#interactive-dashboard)
 - [Getting started](#getting-started)
@@ -186,11 +187,30 @@ A flat 5 bps charges the same to trade Apple as a stock a hundred times less liq
 
 The dashboard's **Costs** switch shows the realistic model with an adjustable spread multiplier and borrow rate; every number stays exact because both costs are linear. Results are in [`reports/phase3/realistic/`](reports/phase3/realistic/) and [`reports/n400/phase3/realistic/`](reports/n400/phase3/realistic/).
 
+## Next: a pre-registered 2026 replication
+
+One finding held up everywhere: the Transformer beat gradient boosting after costs (rule 4) on 2020–2023 and on 2024–25, for both universes, and it was ahead in all 12 single years. 2026 is the first year that did not exist when any setting was chosen, so it is a clean test of whether that result replicates.
+
+The [pre-registration](docs/holdout_2026.md) was committed in December 2026, before the year closed and before any 2026 price was downloaded. It fixes the following in advance:
+
+- **The question:** rule 4 on 2026, 150 stocks, net of 5 bps.
+- **The wording of each outcome:** "replicates", "same direction, but not distinguishable from zero on 2026 alone", or "does not replicate".
+- **The power:** one year gives roughly a 50–60% chance of a significant result even if the effect is as large as before. A reversal would be real evidence against it, since that would happen only about 3% of the time.
+
+How it is kept honest:
+
+- The settings are committed in [`configs/frozen/`](configs/frozen/) with checksums, and every command stops if they change.
+- The variant downloads its own snapshot into `data/y2026/`, so the sealed results cannot move.
+- `sharpee download` refuses to fetch a year that has not ended.
+- Tuning commands refuse to run in this variant.
+
+It runs in January 2027 with `sharpee --variant y2026 reproduce` (and `y2026_n400`), and the result is reported whatever it is.
+
 ## How correctness is verified
 
 - **Look-ahead test:** scramble every price after a cutoff date, rebuild the whole pipeline, and assert that every residual, signal, weight and model score on or before the cutoff is unchanged.
 - **Synthetic sanity check:** with planted mean reversion, OU and all three networks must win (net Sharpe +19 to +22). With random-walk residuals, none may earn anything.
-- **142 tests:**
+- **165 tests:**
   - hand-worked P&L, cost, spread-tier, borrow-fee and timing examples;
   - the residual identity `wᵀ(ΦR) = (Φᵀw)ᵀR`;
   - eligibility rules and factor-neutral capping;
@@ -234,7 +254,7 @@ python -m venv .venv                                    # isolated: no --system-
 pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121   # or .../whl/cpu
 pip install -r requirements.txt                         # the exact versions the results were produced with
 pip install -e . --no-deps
-pytest                                                  # 142 tests
+pytest                                                  # 165 tests
 ruff check .                                            # lint
 ```
 
@@ -266,6 +286,8 @@ Add `--holdout` to `walk-forward`, `tabular --walk-forward`, `baseline` and `bac
 
 For the 400-stock run, put `--variant n400` before the command (or set `SHARPEE_VARIANT=n400`). Every step then reads and writes `runs/n400/` and `reports/n400/`, using the frozen settings copied there.
 
+The 2026 replication runs from January 2027 with `sharpee --variant y2026 reproduce` (150 stocks) and `sharpee --variant y2026_n400 reproduce` (400 stocks). These variants read the committed settings in `configs/frozen/`, run only the holdout steps, and finish with `sharpee replication`, which writes `reports/y2026/replication.md`. See [docs/holdout_2026.md](docs/holdout_2026.md).
+
 The old `python scripts/<name>.py` commands, which the pre-registered documents and notebooks cite, still work and call the same code.
 
 The notebooks run top to bottom, e.g. `python -m nbconvert --to notebook --execute --inplace notebooks/04_results.ipynb`.
@@ -275,8 +297,10 @@ The notebooks run top to bottom, e.g. `python -m nbconvert --to notebook --execu
 ```
 .github/          CI: lint and tests on every push
 app/              Streamlit dashboard: entry point, shared ui, one module per page in views/, data layer
-configs/          data, experiment and model settings (YAML, checked against config_schema.py); variants/
-docs/             project plan, pre-registered protocol, baseline amendment, 400-stock and realistic-cost checks
+configs/          data, experiment and model settings (YAML, checked against config_schema.py); variants/;
+                  frozen/ holds the sealed run's settings and trial log, with checksums
+docs/             project plan, pre-registered protocol, baseline amendment, 400-stock and realistic-cost checks,
+                  2026 replication
 src/sharpee/
   cli.py          the `sharpee` command; commands/ holds each step's code
   data/           universe, download, cleaning and eligibility, synthetic markets
@@ -289,7 +313,7 @@ src/sharpee/
   evaluation/     metrics, walk-forward folds, significance tests, strategy books, the pre-registered rules
 notebooks/        01 data, 02 residuals, 03 training, 04 results (outputs saved)
 scripts/          the original per-step scripts, now thin wrappers around `sharpee`
-tests/            142 tests, including the look-ahead test
+tests/            165 tests, including the look-ahead test
 reports/          research report, findings write-up, figures, results; n400/ for the 400-stock run and dashboard data
 ```
 
@@ -308,6 +332,7 @@ reports/          research report, findings write-up, figures, results; n400/ fo
 
 **Next**
 
+- [ ] **2026 replication** ([pre-registered](docs/holdout_2026.md)): rule 4 on a year that did not exist when the settings were chosen; runs in January 2027.
 - [ ] **Live paper trading.** A daily GitHub Actions job runs the frozen models after the close and records an out-of-sample track record, with MLflow experiment tracking.
 
 **Future work**
@@ -320,7 +345,7 @@ reports/          research report, findings write-up, figures, results; n400/ fo
 - **More statistical power:**
   - 10–20 seeds per model, which cuts training noise but not test-period noise;
   - a broader universe once costs are realistic;
-  - more history, backward where the data allows and forward to 2026.
+  - more history, backward where the data allows and forward (2026 is pre-registered; later years can follow the same way).
 
   Shrinking the difference intervals from about ±0.9 to ±0.3 would need roughly ten times more data, so more years alone cannot settle the question.
 - **Richer inputs:** volume, volatility, earnings dates and news, plus attention across stocks rather than only across days.

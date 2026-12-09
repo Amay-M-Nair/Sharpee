@@ -18,7 +18,7 @@ from ..config import load_config, repo_path
 from ..evaluation.metrics import sharpe, summarize
 from ..evaluation.walk_forward import make_folds, split
 from ..features.diagnostics import residual_report
-from ..pipeline import load_panel, runs_dir
+from ..pipeline import load_panel, refuse_tuning, runs_dir
 from ..strategies.ou_strategy import ou_positions
 from ..training.trials import log_trial
 
@@ -51,6 +51,8 @@ def run(args):
     import matplotlib.pyplot as plt
 
     cfg = load_config("data", "experiment", "baseline")
+    if args.tune:
+        refuse_tuning(cfg)
     reports = repo_path(cfg["reports_dir"])
     (reports / "figures").mkdir(parents=True, exist_ok=True)
 

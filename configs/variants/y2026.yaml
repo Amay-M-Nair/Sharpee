@@ -1,0 +1,11 @@
+# 2026 replication holdout, 150 stocks (docs/holdout_2026.md). Use with --variant y2026.
+# A fresh data snapshot through 2026 in its own folder, so the sealed 2020-2025 results never move.
+# Every setting is the committed frozen copy in configs/frozen; tuning is refused.
+end: "2026-12-31"
+raw_dir: data/y2026/raw
+processed_dir: data/y2026/processed
+holdout_years: [2026]          # train 2010-2023, validate 2024-2025, test 2026
+runs_dir: runs/y2026
+reports_dir: reports/y2026
+frozen_dir: configs/frozen
+sealed_reports_dir: reports    # the sealed 150-stock results it is read against

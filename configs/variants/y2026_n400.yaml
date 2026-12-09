@@ -1,0 +1,11 @@
+# 2026 replication holdout, 400 stocks (secondary; docs/holdout_2026.md). Use with --variant y2026_n400.
+# Shares the y2026 data snapshot; the panel cache is keyed by universe size, so the two never clash.
+end: "2026-12-31"
+raw_dir: data/y2026/raw
+processed_dir: data/y2026/processed
+universe_size: 400
+holdout_years: [2026]
+runs_dir: runs/y2026_n400
+reports_dir: reports/y2026_n400
+frozen_dir: configs/frozen     # byte-identical to runs/n400/best_*.json, which were copied from runs/
+sealed_reports_dir: reports/n400

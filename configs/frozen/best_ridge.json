@@ -1,0 +1,11 @@
+{
+  "trial_id": "1b96eb4543",
+  "val_sharpe": -0.9216579074827292,
+  "config": {
+    "model": "ridge",
+    "lookback": 30,
+    "params": {
+      "alpha": 10000.0
+    }
+  }
+}

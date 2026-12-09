@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from .config_schema import validate, validate_variant
+from .config_schema import check_years, validate, validate_variant
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,6 +35,8 @@ def load_config(*names: str) -> dict:
             raise FileNotFoundError(f"SHARPEE_VARIANT={variant}: no {path.relative_to(ROOT).as_posix()}; "
                                     f"variants are {', '.join(variants()) or 'none'}")
         cfg.update(validate_variant(variant, _read(path)))
+    if {"data", "experiment"} <= set(names):
+        check_years(cfg)
     return cfg
 
 

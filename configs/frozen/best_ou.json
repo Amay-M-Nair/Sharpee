@@ -1,0 +1,11 @@
+{
+  "trial_id": "12c3561748",
+  "val_sharpe": -0.3456681214000372,
+  "params": {
+    "window": 60,
+    "entry": 1.25,
+    "exit_short": 0.75,
+    "exit_long": -0.5,
+    "kappa_min": 8.4
+  }
+}

@@ -11,6 +11,9 @@ Rule 4 comes from docs/phase3_amendment_baselines.md: the paired interval of
 Transformer minus gradient boosting must lie above 0. Ridge is reported
 alongside without a rule.
 
+The replication reading comes from docs/holdout_2026.md: rule 4 on one fresh
+year, read in three ways because one year has little power (see that file).
+
 The thresholds and the wording are part of the pre-registration, so they live
 here, in one tested place, rather than inside a script.
 """
@@ -65,6 +68,11 @@ def describe_costs(cfg: dict, costs: str) -> str:
     return f"{rc['primary']} costs (spread tiers x{s['spread_mult']:g}, {s['borrow_rate']:.1%} a year borrow)"
 
 
+def span(years) -> str:
+    """'2020-2023' for a range, '2026' for a single year."""
+    return f"{years[0]}" if years[0] == years[-1] else f"{years[0]}-{years[-1]}"
+
+
 def _mark(passed: bool) -> str:
     return "pass" if passed else "fail"
 
@@ -74,7 +82,7 @@ def verdict_markdown(p, period: str, years, cost_text: str, n_trials: int) -> st
     psr, dsr, diff_vs_ou, diff_ci_low, diff_ci_high)."""
     v = judge(p["psr"], p["dsr"], p["diff_vs_ou"], p["diff_ci_low"], p["diff_ci_high"])
     lines = [
-        f"# Phase 3 verdict ({period}, {years[0]}-{years[-1]})", "",
+        f"# Phase 3 verdict ({period}, {span(years)})", "",
         f"Primary candidate: Transformer, seeds combined, net of {cost_text}.", "",
         f"- Net Sharpe {p['net_sharpe']:+.2f} (95% CI {p['ci_low']:+.2f} to {p['ci_high']:+.2f})",
         f"- Rule 1, PSR = {p['psr']:.3f} (needs >= {PSR_BAR}): {_mark(v.rule1)}",
@@ -88,7 +96,7 @@ def verdict_markdown(p, period: str, years, cost_text: str, n_trials: int) -> st
 
 def amendment_markdown(comp, period: str, years, cost_text: str) -> str:
     """The <period>_amendment.md document. comp: DataFrame indexed by baseline with diff, ci_low, ci_high."""
-    lines = [f"# Amendment: does the neural part matter? ({period}, {years[0]}-{years[-1]})", "",
+    lines = [f"# Amendment: does the neural part matter? ({period}, {span(years)})", "",
              f"Sharpe(Transformer) minus Sharpe(baseline), net of {cost_text}, paired 95% interval.", ""]
     if RULE4_BASELINE in comp.index:
         c = comp.loc[RULE4_BASELINE]
@@ -99,3 +107,16 @@ def amendment_markdown(comp, period: str, years, cost_text: str) -> str:
         lines.append(f"- Reported, vs ridge: {c['diff']:+.2f} (95% CI {c['ci_low']:+.2f} to "
                      f"{c['ci_high']:+.2f})")
     return "\n".join(lines) + "\n"
+
+
+# docs/holdout_2026.md: how rule 4 on the fresh year is read, fixed before the year's data existed
+SEALED_YEARS = "2020-2025"
+
+
+def replication(diff: float, ci_low: float, year: int) -> str:
+    """Rule 4 on a single fresh year: replicated, same direction only, or not replicated."""
+    if beats_baseline(ci_low):
+        return f"replicates on {year}"
+    if diff > 0:
+        return f"same direction as {SEALED_YEARS}, but not distinguishable from zero on {year} alone"
+    return f"does not replicate on {year}"

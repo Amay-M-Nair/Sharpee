@@ -17,7 +17,7 @@ from ..backtest.engine import run_backtest
 from ..config import load_config
 from ..evaluation.metrics import sharpe
 from ..evaluation.walk_forward import make_fold, make_folds, split
-from ..pipeline import load_panel, runs_dir
+from ..pipeline import frozen_dir, load_panel, refuse_tuning, runs_dir
 from ..training.tabular import fit, make_xy, predict_scores
 from ..training.trials import log_trial
 from ..training.tuning import expand
@@ -50,7 +50,7 @@ def tune(panel, cfg, model_cfg, runs):
 
 
 def walk_forward(panel, cfg, name, runs, holdout):
-    model_cfg = json.loads((runs / f"best_{name}.json").read_text())["config"]
+    model_cfg = json.loads((frozen_dir(cfg) / f"best_{name}.json").read_text())["config"]
     if holdout:
         years = cfg["holdout_years"]
         folds, period = [make_fold(years[0], years[-1], cfg["train_start"], cfg["val_years"])], "holdout"
@@ -81,6 +81,8 @@ def walk_forward(panel, cfg, name, runs, holdout):
 
 def run(args):
     cfg = load_config("data", "experiment")
+    if args.tune:
+        refuse_tuning(cfg)
     runs = runs_dir(cfg)
     panel = load_panel(cfg)
     if args.tune:

@@ -10,9 +10,12 @@
     sharpee power                             # minimum detectable effects
     sharpee export-dashboard                  # small files for the dashboard
     sharpee reproduce                         # all of the above, in order
+    sharpee --variant y2026 replication       # the 2026 holdout read against 2020-2025
 
 `--variant n400` (before the command) runs against configs/variants/n400.yaml,
-the same as setting SHARPEE_VARIANT=n400. Argument parsing lives here, and each
+the same as setting SHARPEE_VARIANT=n400. A replication variant (y2026) reuses
+the frozen settings in configs/frozen, so its `reproduce` runs only the
+holdout steps and never tunes. Argument parsing lives here, and each
 command's code in sharpee/commands/, imported only when that command runs, so
 `sharpee --help` answers without loading PyTorch.
 """
@@ -22,8 +25,9 @@ import importlib
 import os
 import sys
 
-from .config import load_config, repo_path, variants
+from .config import ROOT, load_config, repo_path, variants
 from .config_schema import NETWORKS, TABULAR
+from .pipeline import frozen_dir
 
 COMMANDS = {
     # name: (module in sharpee.commands, help, [(flags, add_argument kwargs)])
@@ -35,7 +39,7 @@ COMMANDS = {
     ]),
     "baseline": ("baseline", "OU baseline: tune on Fold 1, or report on the test or holdout years", [
         (["--tune"], dict(action="store_true", help="pick the entry threshold on Fold 1 validation")),
-        (["--holdout"], dict(action="store_true", help="2024-2025, run once after every setting is frozen")),
+        (["--holdout"], dict(action="store_true", help="the holdout years, run once after every setting is frozen")),
         (["--rebuild-panel"], dict(action="store_true", help="rebuild the cached residual panel")),
     ]),
     "train": ("train", "tune a neural model on Fold 1, logging every configuration as a trial", [
@@ -57,13 +61,15 @@ COMMANDS = {
         (["--model"], dict(required=True, choices=NETWORKS)),
         (["--seeds"], dict(type=int, nargs="+", default=[0, 1, 2])),
         (["--no-cost"], dict(action="store_true", help="ablation: train with train_cost_bps = 0")),
-        (["--holdout"], dict(action="store_true", help="the one-shot 2024-2025 run")),
+        (["--holdout"], dict(action="store_true", help="the one-shot holdout run (2024-2025, or 2026 in y2026)")),
     ]),
     "backtest": ("backtest", "evaluate every strategy and apply the pre-registered rules", [
         (["--holdout"], dict(action="store_true")),
         (["--costs"], dict(choices=["flat", "realistic"], default="flat")),
     ]),
     "power": ("power", "minimum detectable effects for the saved results", []),
+    "replication": ("replication", "read a fresh holdout year against the sealed results (docs/holdout_2026.md)",
+                    []),
     "export-dashboard": ("export_dashboard", "export the small files the dashboard reads", [
         (["--only"], dict(choices=["periods", "trials", "attention"])),
     ]),
@@ -95,18 +101,25 @@ def build_parser() -> argparse.ArgumentParser:
 def reproduce_steps(fresh_data: bool = False) -> list[tuple[list[str], str | None]]:
     """(command line, reason to skip or None) for every step, in order, for the active variant."""
     cfg = load_config("data", "experiment")
-    runs = repo_path(cfg["runs_dir"])
+    settings = frozen_dir(cfg)
     raw = repo_path(cfg["raw_dir"])
 
     def frozen(model):
-        return f"settings frozen in {cfg['runs_dir']}/best_{model}.json" if (runs / f"best_{model}.json").exists() \
-            else None
+        return f"settings frozen in {settings.relative_to(ROOT).as_posix()}/best_{model}.json" \
+            if (settings / f"best_{model}.json").exists() else None
 
     have_snapshot = raw.exists() and any(p.is_dir() for p in raw.iterdir())
     steps = [(["download"] if fresh_data or not have_snapshot else ["download", "--skip-download"], None),
-             (["sanity"], None),
-             (["baseline", "--tune"], frozen("ou")),
-             (["baseline"], None)]
+             (["sanity"], None)]
+    if cfg.get("frozen_dir"):  # a replication variant: its settings come frozen and only the holdout is new
+        steps += [(["baseline", "--holdout"], None)]
+        steps += [(["tabular", "--model", m, "--walk-forward", "--holdout"], None) for m in TABULAR]
+        steps += [(["walk-forward", "--model", m, "--holdout"], None) for m in NETWORKS]
+        steps += [(["backtest", "--holdout"], None), (["backtest", "--holdout", "--costs", "realistic"], None),
+                  (["replication"], None)]
+        return steps
+    steps += [(["baseline", "--tune"], frozen("ou")),
+              (["baseline"], None)]
     steps += [(["train", "--model", m, "--tune", "--resume"], frozen(m)) for m in NETWORKS]
     steps += [(["tabular", "--model", m, "--tune"], frozen(m)) for m in TABULAR]
     steps += [(["tabular", "--model", m, "--walk-forward"], None) for m in TABULAR]

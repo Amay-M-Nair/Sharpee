@@ -1,0 +1,23 @@
+{
+  "trial_id": "691daabcfe",
+  "val_sharpe": -0.14314941266435652,
+  "seed": 0,
+  "config": {
+    "model": "temporal_cnn",
+    "lookback": 30,
+    "params": {
+      "channels": 16,
+      "dropout": 0.1
+    },
+    "train": {
+      "lr": 0.0003,
+      "weight_decay": 1e-05,
+      "max_epochs": 40,
+      "patience": 6,
+      "block_days": 64,
+      "grad_clip": 1.0,
+      "exposure_lambda": 0.0,
+      "train_cost_bps": 5.0
+    }
+  }
+}

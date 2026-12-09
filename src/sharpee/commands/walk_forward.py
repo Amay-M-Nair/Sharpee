@@ -18,7 +18,7 @@ import torch
 
 from ..config import load_config
 from ..evaluation.walk_forward import make_fold, make_folds, split
-from ..pipeline import load_panel, runs_dir
+from ..pipeline import frozen_dir, load_panel, runs_dir
 from ..training.dataset import DayBlocks
 from ..training.train import predict
 from ..training.tuning import train_config
@@ -27,7 +27,7 @@ from ..training.tuning import train_config
 def run(args):
     cfg = load_config("data", "experiment")
     runs = runs_dir(cfg)
-    model_cfg = json.loads((runs / f"best_{args.model}.json").read_text())["config"]
+    model_cfg = json.loads((frozen_dir(cfg) / f"best_{args.model}.json").read_text())["config"]
     name = args.model
     if args.no_cost:
         model_cfg["train"]["train_cost_bps"] = 0.0

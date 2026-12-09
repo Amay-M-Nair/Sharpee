@@ -15,7 +15,7 @@ import torch
 
 from ..config import load_config
 from ..evaluation.walk_forward import make_folds, split
-from ..pipeline import load_panel, runs_dir
+from ..pipeline import load_panel, refuse_tuning, runs_dir
 from ..training.dataset import DayBlocks
 from ..training.trials import load_trials, log_trial
 from ..training.tuning import expand, train_config
@@ -24,7 +24,9 @@ from ..training.tuning import expand, train_config
 def run(args):
     cfg = load_config("data", "experiment")
     model_cfg = load_config(args.model)
-    if not args.tune:
+    if args.tune:
+        refuse_tuning(cfg)
+    else:
         model_cfg.pop("tune", None)
     seed = cfg["seed"] if args.seed is None else args.seed
     device = "cuda" if torch.cuda.is_available() else "cpu"

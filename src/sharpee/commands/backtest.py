@@ -24,7 +24,7 @@ from ..evaluation.rules import amendment_markdown, describe_costs, verdict_markd
 from ..evaluation.significance import (daily_sharpe, dsr, paired_sharpe_difference, psr,
                                        stationary_bootstrap_ci)
 from ..evaluation.strategies import AMENDMENT, combined, strategy_scores
-from ..pipeline import load_panel, runs_dir
+from ..pipeline import frozen_dir, load_panel, runs_dir
 from ..training.trials import load_trials
 
 PRIMARY = "transformer"
@@ -40,7 +40,7 @@ def run(args):
 
     panel = load_panel(cfg)
     idx = panel.index_of(f"{years[0]}-01-01", f"{years[-1]}-12-31")
-    scores = strategy_scores(panel, runs, period, idx)
+    scores = strategy_scores(panel, runs, period, idx, frozen_dir(cfg))
 
     # cost settings as (label, backtest arguments); the rules use the primary label
     cost_text = describe_costs(cfg, args.costs)
@@ -59,7 +59,7 @@ def run(args):
           f"{', '.join(scores)}")
 
     # The original models keep the pre-registered N = 15; the amendment baselines count every trial
-    trials = load_trials(runs)
+    trials = load_trials(frozen_dir(cfg))
     trials = trials[trials["fold"] == "test_2020"]
     original = trials[~trials["model"].isin(AMENDMENT)]
     bars = {"original": (len(original), float(original["val_sr_daily"].var())),

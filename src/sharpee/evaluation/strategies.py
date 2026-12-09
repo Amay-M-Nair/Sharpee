@@ -14,10 +14,12 @@ COLUMNS = ["gross", "cost", "net", "spread_cost", "borrow_cost", "turnover", "ma
            "gross_exposure", "short_exposure"]
 
 
-def strategy_scores(panel, runs, period: str, idx: np.ndarray) -> dict:
-    """{strategy: [(seed, scores aligned to idx)]}; models whose walk-forward runs are incomplete are skipped."""
+def strategy_scores(panel, runs, period: str, idx: np.ndarray, frozen=None) -> dict:
+    """{strategy: [(seed, scores aligned to idx)]}; models whose walk-forward runs are incomplete are skipped.
+
+    The OU settings are read from `frozen` (default: runs)."""
     out = {}
-    params = json.loads((runs / "best_ou.json").read_text())["params"]
+    params = json.loads(((frozen or runs) / "best_ou.json").read_text())["params"]
     out["ou"] = [(0, ou_positions(panel, np.arange(len(panel.dates)), **params)[idx])]
     for name in STRATEGIES[1:]:
         seeds = []

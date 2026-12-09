@@ -65,6 +65,10 @@ class ExperimentConfig:
     reports_dir: str
     seed: int
     realistic_costs: RealisticCosts
+    # Replication variants only (docs/holdout_2026.md): read the frozen settings and trial log from
+    # frozen_dir instead of runs_dir, and compare with the sealed results in sealed_reports_dir.
+    frozen_dir: str | None = None
+    sealed_reports_dir: str | None = None
 
 
 @dataclass
@@ -213,6 +217,18 @@ def validate(name: str, raw: dict) -> dict:
         if any(len(t) != 2 for t in rc["tiers"]) or ranks != sorted(ranks):
             raise ConfigError(f"{where}.realistic_costs.tiers: expected [max_rank, bps] pairs in ascending rank")
     return raw
+
+
+def check_years(cfg: dict):
+    """Cross-file check on merged data + experiment settings: every evaluated year must lie inside the data."""
+    first, last = int(cfg["start"][:4]), int(cfg["end"][:4])
+    for key in ("test_years", "holdout_years"):
+        outside = [y for y in cfg[key] if not cfg["train_start"] <= y <= last]
+        if outside:
+            raise ConfigError(f"{key} {outside} fall outside the data ({cfg['train_start']}-{last}); "
+                              f"check end in configs/data.yaml or the variant")
+    if cfg["train_start"] < first:
+        raise ConfigError(f"train_start {cfg['train_start']} is before the data starts ({cfg['start']})")
 
 
 def validate_variant(variant: str, raw: dict) -> dict:

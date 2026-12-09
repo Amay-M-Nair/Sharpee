@@ -6,4 +6,5 @@ __pycache__/
 
 data/raw/
 data/processed/
+data/y2026/
 runs/

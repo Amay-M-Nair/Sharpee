@@ -9,7 +9,7 @@ import json
 import pandas as pd
 
 from ..config import load_config, repo_path
-from ..data.download import download_prices, latest_snapshot, save_snapshot
+from ..data.download import check_end_has_passed, download_prices, latest_snapshot, save_snapshot
 from ..data.preprocess import clean, write_log
 from ..data.universe import fetch_membership, tickers_between
 
@@ -19,6 +19,7 @@ def run(args):
     raw_dir, out_dir = repo_path(cfg["raw_dir"]), repo_path(cfg["processed_dir"])
 
     if not args.skip_download:
+        check_end_has_passed(cfg["end"])
         membership = fetch_membership(cfg["membership_url"])
         tickers = tickers_between(membership, cfg["start"], cfg["end"])
         print(f"{len(tickers)} tickers were S&P 500 members between {cfg['start']} and {cfg['end']}")

@@ -1,0 +1,15 @@
+{
+  "trial_id": "43f2216039",
+  "val_sharpe": -4.41050205713732,
+  "config": {
+    "model": "gbm",
+    "lookback": 30,
+    "params": {
+      "max_iter": 200,
+      "learning_rate": 0.03,
+      "max_leaf_nodes": 15,
+      "min_samples_leaf": 200,
+      "l2_regularization": 1.0
+    }
+  }
+}
