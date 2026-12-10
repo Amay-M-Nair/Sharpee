@@ -1,6 +1,6 @@
 # Findings: the evidence behind Sharpee's design
 
-Each figure below comes from the notebooks ([01 data exploration](../notebooks/01_data_exploration.ipynb), [02 residual analysis](../notebooks/02_residual_analysis.ipynb), [03 model training](../notebooks/03_train_models.ipynb), [04 results](../notebooks/04_results.ipynb)) or from `scripts/run_baseline.py`, and rerunning them regenerates it. Every section covers what the data shows and which design decision it justifies. Sections 1-10 are Phase 1 (data and baseline), sections 11-14 are Phase 2 (neural models), sections 15-20 are Phase 3 (the sealed test years and the holdout), section 21 is the amendment that adds non-neural baselines, and sections 22-24 are the robustness checks (a 400-stock universe, a power analysis and realistic costs).
+Each figure below comes from the notebooks ([01 data exploration](../notebooks/01_data_exploration.ipynb), [02 residual analysis](../notebooks/02_residual_analysis.ipynb), [03 model training](../notebooks/03_train_models.ipynb), [04 results](../notebooks/04_results.ipynb)) or from `sharpee baseline`, and rerunning them regenerates it. Every section covers what the data shows and which design decision it justifies. Sections 1-10 are Phase 1 (data and baseline), sections 11-14 are Phase 2 (neural models), sections 15-20 are Phase 3 (the sealed test years and the holdout), section 21 is the amendment that adds non-neural baselines, sections 22-24 are the robustness checks (a 400-stock universe, a power analysis and realistic costs), and section 25 is the pre-registered 2026 replication.
 
 ---
 
@@ -281,7 +281,7 @@ The rules were fixed in [`docs/phase3_protocol.md`](../docs/phase3_protocol.md) 
 
 | Net of 5 bps | Training | Gross Sharpe 2020–23 | Net Sharpe 2020–23 | Net Sharpe 2024–25 | Turnover per day |
 |---|---|---|---|---|---|
-| Ridge | Forecast next-day payoff, then trade | 0.70 | −0.32 | −0.81 | 52.6% |
+| Ridge | Forecast next-day payoff, then trade | 0.69 | −0.32 | −0.81 | 52.6% |
 | Gradient boosting | Forecast next-day payoff, then trade | 0.84 | −1.77 | −2.17 | 100.5% |
 | MLP | Sharpe after costs | 0.55 | +0.16 | −0.48 | 19.0% |
 | Transformer | Sharpe after costs | 0.51 | +0.17 | −0.55 | 15.6% |
@@ -324,13 +324,13 @@ Each check below was pre-registered before its results existed, and none of them
 - **Breadth helps the low-turnover models only.** Gross Sharpe rises for every learned model (Transformer 0.51 → 0.70) and falls for OU (0.94 → 0.82). The networks, trading 17–20% of the book a day, keep the gain after costs; the others do not.
 - **The 150-stock holdout advantage does not replicate.** In 2024–2025 the networks lost about as much as OU.
 
-**Design decision this supports.** The dashboard shows this wider run, decided before its results existed, while the 150-stock results stay primary. Its weakness, flat costs on less liquid names, is what section 24 addresses.
+**Design decision this supports.** The 150-stock results stay primary, and the dashboard's universe switch shows both runs. It opens on 150 stocks; showing only the 400-stock run was the original plan, and the change is recorded as a deviation in the check's document. This run's weakness, flat costs on less liquid names, is what section 24 addresses.
 
 ---
 
 ## 23. Power analysis: what the test could have detected
 
-**Why it was run.** "Not significant" only means something once you know how large an effect the test could have found. The minimum detectable effect (MDE) is the smallest true effect detected 80% of the time. It's computed from the same stationary-bootstrap standard errors as the intervals, so it accounts for fat tails, serial correlation and the correlation between strategies ([`scripts/power_analysis.py`](../scripts/power_analysis.py)).
+**Why it was run.** "Not significant" only means something once you know how large an effect the test could have found. The minimum detectable effect (MDE) is the smallest true effect detected 80% of the time. It's computed from the same stationary-bootstrap standard errors as the intervals, so it accounts for fat tails, serial correlation and the correlation between strategies ([`sharpee power`](../src/sharpee/commands/power.py)).
 
 | 2020–2023, net 5 bps | Observed (150 / 400 stocks) | MDE at 80% power | Years needed for the observed effect |
 |---|---|---|---|
@@ -374,3 +374,21 @@ A stress case doubles the tiers and charges 2% to borrow.
 - **One rule changes.** Rule 4 fails on the 150-stock holdout (+0.79, 95% CI −0.56 to +2.00), because cheaper costs on liquid names help the high-turnover baseline most.
 
 **Design decision this supports.** Costs, not model capacity, are the binding constraint: the conclusions survive realistic costs, but any edge sits close enough to zero that the cost model matters as much as the model. Training on per-stock costs and adding market impact are the natural next steps.
+
+---
+
+# What comes next
+
+## 25. A pre-registered replication on 2026
+
+**Why it is run.** Rule 4, the Transformer beating gradient boosting after costs, is the one result that held up in both periods and both universes. The Transformer was also ahead in all 12 single years. 2026 is the first year that did not exist when any setting was chosen, so it is a clean test of whether that result replicates.
+
+**What was fixed in advance.** [`docs/holdout_2026.md`](../docs/holdout_2026.md) was committed in December 2026, before the year closed and before any 2026 price was downloaded. It fixes:
+
+- **The fold:** train 2010–2023, validate 2024–2025, test 2026.
+- **The settings:** the frozen settings, committed with checksums in [`configs/frozen/`](../configs/frozen/); every command stops if any of them changes.
+- **Three readings, worded in advance:** "replicates", "same direction, but not distinguishable from zero on 2026 alone", or "does not replicate".
+
+**What to expect.** One year has roughly a 50–60% chance of a significant result even if the effect is as large as before. So "same direction" is a likely outcome and is not evidence against the result. A reversal would be real evidence against it: if the effect were real, that would happen only about 3% of the time.
+
+**Design decision this supports.** A finding chosen because it held on past data is only worth something once it holds on data that played no part in choosing it. The run uses its own data folder, so none of the sealed results above can change. It is reported in January 2027, whatever the outcome.

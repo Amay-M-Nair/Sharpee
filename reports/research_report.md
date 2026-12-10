@@ -18,12 +18,14 @@ Deflated Sharpe Ratio is 0.24. Three findings do hold up. Training with costs in
 otherwise identical model trained without them in every seed. The learned strategies trade a third less
 than OU and degrade about half as fast as costs rise or execution is delayed. And when residual reversion
 broke down in the 2024–2025 holdout, every strategy lost money, but the learned models lost about a third
-as much as OU.
+as much as OU at 150 stocks (this did not replicate on a 400-stock universe).
 
 A pre-registered amendment then added non-neural baselines on the same inputs. Ridge and gradient
 boosting, which forecast and then trade, find as much raw signal but lose it to turnover; the Transformer
-beats gradient boosting on both periods. **Training on after-cost Sharpe, rather than forecasting, is what
-makes the signal tradeable.**
+beats gradient boosting on both periods and in both universes, the one pre-registered rule that passed
+everywhere. **Training on after-cost Sharpe, rather than forecasting, is what makes the signal tradeable.**
+That result is now pre-registered for a fresh test on 2026, a year that did not exist when any setting was
+chosen (section 12).
 
 ## 1. Question
 
@@ -90,8 +92,9 @@ is penalized directly.
 ## 4. Development: what the checks caught
 
 The pipeline is guarded by a look-ahead test (scramble every price after a cutoff date and assert that
-nothing decided earlier changes), 79 unit tests, and a synthetic sanity check (with planted mean
-reversion every strategy must win; with pure noise none may). They caught three silent bugs:
+nothing decided earlier changes), unit tests (79 at the time; 174 now, including tests that regenerate
+every committed verdict from its inputs), and a synthetic sanity check (with planted mean reversion every
+strategy must win; with pure noise none may). They caught three silent bugs:
 
 1. **NaN training blocks.** Random cut points occasionally produced a 1-day block whose Sharpe is
    undefined, silently corrupting the weights.
@@ -202,7 +205,7 @@ request; see the amendment's deviation note.)
 
 | Net of 5 bps | Gross Sharpe 2020–23 | Net 2020–23 | Net 2024–25 | Turnover |
 |---|---|---|---|---|
-| Ridge | 0.70 | −0.32 | −0.81 | 52.6% |
+| Ridge | 0.69 | −0.32 | −0.81 | 52.6% |
 | Gradient boosting | 0.84 | −1.77 | −2.17 | 100.5% |
 | Transformer | 0.51 | +0.17 | −0.55 | 15.6% |
 
@@ -246,7 +249,7 @@ remain primary.
 
 The minimum detectable effect (MDE) at 80% power comes from the same stationary bootstrap as the intervals.
 Sharpe against zero is one-sided at 5%; paired differences are two-sided at 5%
-(`scripts/power_analysis.py`, full tables in `reports/phase3/power.md` and `reports/n400/phase3/power.md`).
+(`sharpee power`, full tables in `reports/phase3/power.md` and `reports/n400/phase3/power.md`).
 
 | 2020–2023, net 5 bps | Observed (150 / 400 stocks) | SE | MDE | Years needed for the observed effect |
 |---|---|---|---|---|
@@ -297,7 +300,8 @@ A stress case doubles the tiers and charges 2% a year to borrow.
 ## 10. Limitations
 
 - Survivorship bias from free data; results are likely flattered, especially early in the sample.
-- Simplified execution: closing prices, flat proportional costs, no weight drift between rebalances.
+- Simplified execution: closing prices, costs proportional to traded notional (flat or by liquidity tier,
+  section 9d) with no market impact, and no weight drift between rebalances.
 - PCA factors refit monthly rather than daily; no drift adjustment to the s-score.
 - Short evaluation samples: four test years and two holdout years cannot separate Sharpe ratios within
   about one point of each other.
@@ -317,17 +321,41 @@ days; a safeguard against deploying models whose validation Sharpe is negative; 
 how much data the models need; and a live paper-trading record, which is the only test that cannot be
 fitted to.
 
+## 12. Pre-registered next test: 2026
+
+Rule 4 is the one result that held in every test, so it is the one put to a fresh test.
+`docs/holdout_2026.md` was committed in December 2026, before the year closed and before any 2026 price
+was downloaded. It fixes the following in advance:
+
+- **The fold:** train 2010–2023, validate 2024–2025, test 2026.
+- **The settings:** the frozen settings, committed with checksums in `configs/frozen/`.
+- **The question:** rule 4 on 2026, 150 stocks, net of 5 bps.
+- **The reading, worded in advance:** "replicates", "same direction, but not distinguishable from zero on
+  2026 alone", or "does not replicate".
+
+One year has roughly a 50–60% chance of a significant result even if the effect is as large as before, so
+the middle reading is a likely outcome and is not evidence against the result. A reversal would be real
+evidence against it: if the effect were real, that would happen only about 3% of the time. The run uses
+its own data folder, so nothing in this report can change. It is reported in January 2027, whatever the
+outcome.
+
 ## Reproduce
 
+Every step is one `sharpee` command; the original `python scripts/<name>.py` commands still work and call
+the same code.
+
 ```bash
-pip install -r requirements.txt && pip install -e .
-python scripts/download_data.py
-python scripts/run_baseline.py --tune
-python scripts/train_model.py --model transformer --tune      # also mlp, temporal_cnn
-python scripts/walk_forward.py --model transformer            # also mlp, temporal_cnn; --no-cost for the ablation
-python scripts/train_tabular.py --model gbm --tune --walk-forward   # also ridge; add --holdout for 2024-2025
-python scripts/run_backtest.py                                # test years and verdict; --holdout runs 2024-2025
-python scripts/export_dashboard.py && streamlit run app/dashboard.py
+pip install -r requirements.txt && pip install -e . --no-deps   # install PyTorch first, see the README
+sharpee reproduce --dry-run              # lists all 27 steps; `sharpee reproduce` runs them in order
+sharpee download                         # prices and membership -> data/
+sharpee baseline --tune                  # OU threshold on Fold 1
+sharpee train --model transformer --tune # also mlp, temporal_cnn
+sharpee tabular --model gbm --tune --walk-forward   # also ridge
+sharpee walk-forward --model transformer # also mlp, temporal_cnn; --no-cost for the ablation
+sharpee backtest                         # test years and verdict; --holdout for 2024-2025, --costs realistic
+sharpee power                            # minimum detectable effects
+sharpee export-dashboard && streamlit run app/dashboard.py
+sharpee --variant n400 reproduce         # the 400-stock run; --variant y2026 for the 2026 replication
 pytest
 ```
 

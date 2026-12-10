@@ -7,6 +7,20 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.5-ee4c2c)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+## In 30 seconds
+
+- **The question:** can a neural network trained to maximize profit *after trading costs* beat the classic statistical-arbitrage rule on S&P 500 stocks?
+- **The honest answer:** no strategy shows a reliable edge after costs. That holds in both universes (150 and 400 stocks) and both out-of-sample periods (2020–23 and 2024–25). The rules for judging this were committed on GitHub before any result existed.
+- **What held up:** training on after-cost profit beats "forecast, then trade". The Transformer beat gradient boosting in all four tests, by +1.53 to +1.95 Sharpe. Gradient boosting found more raw signal, but traded about six times as much and lost it to costs.
+- **What's next:** that result is [pre-registered](docs/holdout_2026.md) for a fresh test on 2026, a year that played no part in choosing any setting. It runs in January 2027.
+- **How it's built:**
+  - one `sharpee` command reproduces the whole study;
+  - 174 tests, including a look-ahead check;
+  - CI on every push;
+  - a [five-page dashboard](#interactive-dashboard) covering both universes.
+
+## Overview
+
 Sharpee asks whether a neural network trained end-to-end on a portfolio's **Sharpe ratio after trading costs** can beat the classic Avellaneda–Lee mean-reversion rule. It removes market and sector moves from S&P 500 stocks with rolling PCA, then trades the leftover residuals with three strategy families:
 
 - the textbook **Ornstein–Uhlenbeck (OU)** rule;
@@ -14,8 +28,6 @@ Sharpee asks whether a neural network trained end-to-end on a portfolio's **Shar
 - **non-neural ML** (ridge, gradient boosting) that forecast first and trade second.
 
 Every result is out-of-sample, walk-forward and free of look-ahead. The pass/fail rules were committed before the test years were opened.
-
-> **Finding:** no strategy shows a statistically reliable edge after costs. Training on costs is what makes the learned models cheaper and more robust to trade. The same signal traded by forecast-then-trade models is lost to turnover.
 
 **Read more:** [research report](reports/research_report.md) · [findings, figure by figure](reports/README.md) · [interactive dashboard](#interactive-dashboard) · [pre-registered protocol](docs/phase3_protocol.md)
 
