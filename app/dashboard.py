@@ -4,8 +4,9 @@
 
 Reads only the small files in reports/ (see `sharpee export-dashboard`); no
 model runs here. Pages sit in a top navigation bar, one module each in views/;
-the period and cost controls under it apply to every page and reach the pages
-as a ui.Context.
+the universe, period and cost controls under it apply to every page and reach
+the pages as a ui.Context. The 150-stock universe, the pre-registered primary,
+is shown first; the 400-stock robustness run is one click away.
 """
 
 import streamlit as st
@@ -33,9 +34,14 @@ nav = st.navigation([
     page(integrity, "Integrity", ":material/verified:", "integrity"),
 ], position="top")
 
-head, period_col, model_col, cost_col = st.columns([1.5, 1.9, 1.3, 2.1], vertical_alignment="center")
+head, universe_col, period_col, model_col, cost_col = st.columns([1.4, 1.3, 1.9, 1.3, 2.0],
+                                                                vertical_alignment="center")
 head.markdown("## Sharpee")
 head.caption("Cost-aware deep learning for statistical arbitrage")
+universe = universe_col.segmented_control(
+    "Universe", list(dd.UNIVERSES), default=dd.DEFAULT_UNIVERSE, key="universe", format_func=lambda u: f"{u} stocks",
+    help="150 stocks is the pre-registered primary universe. 400 stocks is the robustness check: same frozen "
+         "settings, retrained on a wider universe.") or dd.DEFAULT_UNIVERSE
 period = period_col.segmented_control("Period", list(dd.PERIODS), default="test", key="period",
                                       format_func=lambda p: "2020–23 test" if p == "test" else "2024–25 holdout")
 period = period or "test"
@@ -57,9 +63,9 @@ else:
                                                 format_func=lambda b: f"{b:.1%}"))
 st.divider()
 
-returns = ui.returns_for(period)
+returns = ui.returns_for(period, universe)
 available = dd.strategies_in(returns)
-ctx = ui.Context(period=period, cost=cost, returns=returns, available=available,
+ctx = ui.Context(universe=universe, period=period, cost=cost, returns=returns, available=available,
                  main=[s for s in dd.MAIN if s in available])
 
 nav.run()

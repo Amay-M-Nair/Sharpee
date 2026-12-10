@@ -11,7 +11,7 @@ from ui import Context, finish, rule_for, signals_for
 
 def render(ctx: Context):
     period = ctx.period
-    sigs = signals_for(period)
+    sigs = signals_for(period, ctx.universe)
     counts = sigs["ticker"].value_counts()
     tickers = sorted(counts[counts >= 60].index)
     ticker = st.selectbox("Stock", tickers, index=tickers.index("SBUX") if "SBUX" in tickers else 0)
@@ -36,11 +36,11 @@ def render(ctx: Context):
     st.caption("Dashed lines: OU enters a long below −1.25 or a short above +1.25. Dotted lines: it exits a "
                "long above −0.5 and a short below +0.75. Model scores are standardized across stocks each "
                "day and averaged over the 3 seeds; above 0 means the model leans long. Gaps are days the "
-               "stock was outside the 400-stock universe.")
+               f"stock was outside the {ctx.universe}-stock universe.")
 
     left, right = st.columns(2)
     with left:
-        rule = rule_for(period)
+        rule = rule_for(period, ctx.universe)
         fig = go.Figure([go.Scatter(x=rule.index, y=rule[s], name=dd.NAMES[s], mode="lines+markers",
                                     line=dict(color=dd.COLORS[s], width=2.4,
                                               dash="dot" if s in dd.BASELINES else None))
@@ -54,7 +54,7 @@ def render(ctx: Context):
                    "Beyond it they follow the move, which OU never does. Dotted lines are the non-neural "
                    "baselines. All stock-days, seeds averaged.")
     with right:
-        att = dd.load_attention()
+        att = dd.load_attention(ctx.universe)
         fig = go.Figure([go.Scatter(x=att.index, y=att[c], name=label, mode="lines+markers",
                                     line=dict(color=color, width=2.4))
                          for c, label, color in [("moderate", "moderate stretch, |s| < 2", "#58A6FF"),
@@ -63,5 +63,6 @@ def render(ctx: Context):
         fig.update_xaxes(title="day in the window (0 = decision day)")
         fig.update_layout(hovermode="closest")
         finish(fig, "Transformer attention by day", 360, "attention received")
-        st.caption("Last layer, test years, seed 0. Mostly the last few days, plus a peak about 12 days back, "
-                   "roughly one reversion half-life. The dotted line is uniform attention.")
+        peak = int(att["moderate"].loc[-20:-6].idxmax())   # the bump between the recent days and the far past
+        st.caption(f"Last layer, test years, seed 0. Mostly the last few days, plus a smaller peak about {-peak} "
+                   "days back, roughly one reversion half-life. The dotted line is uniform attention.")

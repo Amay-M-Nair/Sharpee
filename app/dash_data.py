@@ -11,9 +11,10 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-# The dashboard shows the 400-stock run (docs/robustness_universe_400.md); the 150-stock results are in the README
-DASH = ROOT / "reports" / "n400" / "dashboard"
-PHASE3 = ROOT / "reports" / "n400" / "phase3"
+# Both universes: 150 stocks is the pre-registered primary, 400 the robustness check
+# (docs/robustness_universe_400.md). Each has its own exported files and official results.
+UNIVERSES = {"150": ROOT / "reports", "400": ROOT / "reports" / "n400"}
+DEFAULT_UNIVERSE = "150"
 FIGURES = ROOT / "reports" / "figures"
 PERIODS_PER_YEAR = 252
 
@@ -28,6 +29,14 @@ REFERENCE = "#6E7681"  # zero lines, thresholds
 MAIN = ["ou", "ridge", "gbm", "mlp", "temporal_cnn", "transformer"]
 DEFAULT = ["ou", "gbm", "mlp", "transformer"]   # what busy charts show unless the viewer picks more
 PERIODS = {"test": "Test years 2020-2023", "holdout": "Holdout 2024-2025"}
+
+
+def dash_dir(universe: str = DEFAULT_UNIVERSE) -> Path:
+    return UNIVERSES[universe] / "dashboard"
+
+
+def phase3_dir(universe: str = DEFAULT_UNIVERSE) -> Path:
+    return UNIVERSES[universe] / "phase3"
 
 
 @dataclass(frozen=True)
@@ -47,10 +56,10 @@ class Costs:
         return f"spread tiers ×{self.spread_mult:g} + {self.borrow:.1%} borrow"
 
 
-def load_returns(period: str) -> pd.DataFrame:
+def load_returns(period: str, universe: str = DEFAULT_UNIVERSE) -> pd.DataFrame:
     """Daily columns per strategy and delay d: '<s>.gross_d', '.turnover_d', '.spread_d' (tiered spread cost
     at x1), '.short_d' (short notional); plus '<s>.net_exposure' and 'market.return'."""
-    return pd.read_parquet(DASH / f"returns_{period}.parquet").astype("float64")
+    return pd.read_parquet(dash_dir(universe) / f"returns_{period}.parquet").astype("float64")
 
 
 def strategies_in(returns: pd.DataFrame) -> list[str]:
@@ -121,45 +130,46 @@ def sharpe_vs_cost(returns: pd.DataFrame, strategies: list[str], costs, delay: i
                         index=list(index) if index is not None else costs)
 
 
-def _phase3(realistic: bool) -> Path:
+def _phase3(realistic: bool, universe: str) -> Path:
     """Official results: flat 5 bps, or the realistic-costs rerun (docs/realistic_costs.md)."""
-    return PHASE3 / "realistic" if realistic else PHASE3
+    return phase3_dir(universe) / "realistic" if realistic else phase3_dir(universe)
 
 
-def load_significance(period: str, realistic: bool = False) -> pd.DataFrame:
-    return pd.read_csv(_phase3(realistic) / f"{period}_significance.csv").set_index("strategy")
+def load_significance(period: str, realistic: bool = False, universe: str = DEFAULT_UNIVERSE) -> pd.DataFrame:
+    return pd.read_csv(_phase3(realistic, universe) / f"{period}_significance.csv").set_index("strategy")
 
 
-def load_neural_vs_baselines(period: str, realistic: bool = False) -> pd.DataFrame | None:
-    """Paired Sharpe difference, Transformer minus each baseline (the amendment's rules 4 and 5)."""
-    f = _phase3(realistic) / f"{period}_neural_vs_baselines.csv"
+def load_neural_vs_baselines(period: str, realistic: bool = False,
+                             universe: str = DEFAULT_UNIVERSE) -> pd.DataFrame | None:
+    """Paired Sharpe difference, Transformer minus each baseline (the amendment's rule 4)."""
+    f = _phase3(realistic, universe) / f"{period}_neural_vs_baselines.csv"
     return pd.read_csv(f).set_index("baseline") if f.exists() else None
 
 
-def load_power(period: str) -> pd.DataFrame:
-    """Minimum detectable effects at 80% power (scripts/power_analysis.py), net of 5 bps."""
-    power = pd.read_csv(PHASE3 / "power.csv")
+def load_power(period: str, universe: str = DEFAULT_UNIVERSE) -> pd.DataFrame:
+    """Minimum detectable effects at 80% power (sharpee power), net of 5 bps."""
+    power = pd.read_csv(phase3_dir(universe) / "power.csv")
     return power[power["period"] == period].reset_index(drop=True)
 
 
-def load_verdict(period: str, realistic: bool = False) -> str:
-    return (_phase3(realistic) / f"{period}_verdict.md").read_text(encoding="utf-8")
+def load_verdict(period: str, realistic: bool = False, universe: str = DEFAULT_UNIVERSE) -> str:
+    return (_phase3(realistic, universe) / f"{period}_verdict.md").read_text(encoding="utf-8")
 
 
-def verdict_line(period: str, realistic: bool = False) -> str:
+def verdict_line(period: str, realistic: bool = False, universe: str = DEFAULT_UNIVERSE) -> str:
     """The bolded verdict sentence from the verdict file."""
-    for line in load_verdict(period, realistic).splitlines():
+    for line in load_verdict(period, realistic, universe).splitlines():
         if line.startswith("**Verdict:"):
             return line.strip("*").replace("Verdict: ", "").rstrip(".")
     return ""
 
 
-def load_signals(period: str) -> pd.DataFrame:
-    return pd.read_parquet(DASH / f"signals_{period}.parquet")
+def load_signals(period: str, universe: str = DEFAULT_UNIVERSE) -> pd.DataFrame:
+    return pd.read_parquet(dash_dir(universe) / f"signals_{period}.parquet")
 
 
-def load_trials() -> pd.DataFrame:
-    return pd.read_csv(DASH / "trials.csv")
+def load_trials(universe: str = DEFAULT_UNIVERSE) -> pd.DataFrame:
+    return pd.read_csv(dash_dir(universe) / "trials.csv")
 
 
 def learned_rule(signals: pd.DataFrame, step: float = 0.5, limit: float = 3.0) -> pd.DataFrame:
@@ -173,6 +183,6 @@ def learned_rule(signals: pd.DataFrame, step: float = 0.5, limit: float = 3.0) -
     return out
 
 
-def load_attention() -> pd.DataFrame:
+def load_attention(universe: str = DEFAULT_UNIVERSE) -> pd.DataFrame:
     """Transformer attention received by each day of the 30-day window (test years, seed 0)."""
-    return pd.read_csv(DASH / "attention_test.csv", index_col="day")
+    return pd.read_csv(dash_dir(universe) / "attention_test.csv", index_col="day")

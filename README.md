@@ -37,27 +37,43 @@ Every result is out-of-sample, walk-forward and free of look-ahead. The pass/fai
 
 ## Key results
 
-Primary universe: the 150 most liquid point-in-time S&P 500 stocks each day. Net Sharpe ratios; neural models have 3 seeds combined.
+Two universes, both chosen point-in-time from the S&P 500 by liquidity each day:
+
+- **150 stocks:** the pre-registered primary result.
+- **400 stocks:** a [robustness check](#robustness-a-400-stock-universe) with the same frozen settings.
+
+Each cell reads **150 / 400**. Net Sharpe ratios; neural models have 3 seeds combined.
 
 | Strategy | How it trades | Gross Sharpe, 2020–23 | Net, 5 bps | Net, 10 bps | Turnover per day | Holdout 2024–25, net 5 bps |
 |---|---|---|---|---|---|---|
-| OU | Fixed s-score rules | **0.94** | +0.15 | −0.65 | 23.8% | −1.65 |
-| Ridge | Forecast, then trade | 0.70 | −0.32 | −1.34 | 52.6% | −0.81 |
-| Gradient boosting | Forecast, then trade | 0.84 | −1.77 | −4.37 | 100.5% | −2.17 |
-| MLP | Sharpe after costs | 0.55 | +0.16 | −0.23 | 19.0% | −0.48 |
-| Temporal CNN | Sharpe after costs | 0.34 | −0.12 | −0.58 | 20.8% | −0.78 |
-| **Transformer** | Sharpe after costs | 0.51 | **+0.17** | **−0.16** | **15.6%** | **−0.55** |
+| OU | Fixed s-score rules | 0.94 / 0.82 | +0.15 / −0.04 | −0.65 / −0.90 | 23.8% / 31.3% | −1.65 / −0.79 |
+| Ridge | Forecast, then trade | 0.69 / 0.98 | −0.32 / −0.64 | −1.34 / −2.25 | 52.6% / 86.3% | −0.81 / −1.81 |
+| Gradient boosting | Forecast, then trade | 0.84 / 1.05 | −1.77 / −1.14 | −4.37 / −3.33 | 100.5% / 106.5% | −2.17 / −2.78 |
+| MLP | Sharpe after costs | 0.55 / 0.74 | +0.16 / +0.40 | −0.23 / +0.07 | 19.0% / 17.8% | −0.48 / −0.95 |
+| Temporal CNN | Sharpe after costs | 0.34 / 0.57 | −0.12 / +0.20 | −0.58 / −0.17 | 20.8% / 19.9% | −0.78 / −1.44 |
+| **Transformer** | Sharpe after costs | **0.51 / 0.70** | **+0.17 / +0.39** | **−0.16 / +0.09** | **15.6% / 16.5%** | **−0.55 / −0.83** |
+
+**The pre-registered rules for the primary candidate, in both universes and both periods:**
+
+| Transformer, net of 5 bps | 2020–23, 150 stocks | 2020–23, 400 stocks | 2024–25, 150 stocks | 2024–25, 400 stocks |
+|---|---|---|---|---|
+| Net Sharpe (95% CI) | +0.17 (−0.72 to +1.08) | +0.39 (−0.66 to +1.39) | −0.55 (−1.79 to +0.59) | −0.83 (−2.15 to +0.44) |
+| Rule 1: PSR ≥ 0.95 | 0.64, fail | 0.79, fail | 0.22, fail | 0.12, fail |
+| Rule 2: DSR ≥ 0.95 | 0.24, fail | 0.40, fail | 0.07, fail | 0.03, fail |
+| Rule 3: minus OU, interval excludes 0 | +0.03 (−0.84 to +0.98), fail | +0.43 (−0.31 to +1.31), fail | +1.10 (−0.16 to +2.46), fail | −0.04 (−1.25 to +1.18), fail |
+| Rule 4: minus gradient boosting, interval above 0 | **+1.94 (+0.82 to +3.78), pass** | **+1.53 (+0.77 to +3.08), pass** | **+1.62 (+0.26 to +2.84), pass** | **+1.95 (+0.85 to +3.30), pass** |
+| Verdict | no reliable edge after costs | no reliable edge after costs | no reliable edge after costs | no reliable edge after costs |
 
 ![Net Sharpe against trading cost and execution delay](reports/figures/04_cost_and_delay.png)
 
 **What the evidence supports**
 
-1. **No reliable edge after costs.** The Transformer, named the primary candidate in advance, fails all three pre-registered rules. Its PSR is 0.64 and its DSR 0.24, both against a 0.95 bar. Its edge over OU is +0.03, with a 95% interval of −0.84 to +0.98. With four test years the design could only reliably detect a gap of about 1.3 Sharpe ([power analysis](#power-analysis-what-could-this-test-detect)), so this means "too small to see," not "proven zero."
-2. **Costs in the loss work.** The same Transformer trained without costs did worse in every seed (+0.17 vs −0.08 net) and traded about 50% more.
-3. **The learned models are more robust.** OU has the strongest raw signal but needs cheap, immediate execution. The Transformer trades a third less, so it degrades about half as fast as costs rise and barely notices a one-day delay.
-4. **Optimizing the objective beats forecast-then-trade.** Gradient boosting finds more raw signal than the networks (gross Sharpe 0.84 vs 0.51), then loses it by rebuilding the whole book every day. The Transformer beats it by +1.94 (95% CI +0.82 to +3.78), the one pre-registered comparison that passed.
+1. **No reliable edge after costs, in either universe.** The Transformer, named the primary candidate in advance, fails rules 1–3 everywhere. At 150 stocks its PSR is 0.64 and its DSR 0.24, both against a 0.95 bar, and its edge over OU is +0.03 (95% CI −0.84 to +0.98). At 400 stocks it does a little better (PSR 0.79, edge over OU +0.43), but still well short. With four test years the design could only reliably detect a gap of about 1.3 Sharpe ([power analysis](#power-analysis-what-could-this-test-detect)), so this means "too small to see," not "proven zero."
+2. **Costs in the loss work.** The same Transformer trained without costs did worse in every seed (+0.17 vs −0.08 net) and traded about 50% more. This ablation was run at 150 stocks only.
+3. **The learned models are more robust.** OU has the strongest raw signal but needs cheap, immediate execution. The Transformer trades a third less at 150 stocks and half as much at 400, so it degrades about half as fast as costs rise and barely notices a one-day delay.
+4. **Optimizing the objective beats forecast-then-trade.** Gradient boosting finds more raw signal than the networks (gross Sharpe 0.84 vs 0.51 at 150 stocks, 1.05 vs 0.70 at 400), then loses it by rebuilding the whole book every day. The Transformer beats it by +1.94 at 150 stocks and +1.53 at 400 on 2020–23, and by +1.62 and +1.95 on the 2024–25 holdout. That is rule 4, the one pre-registered comparison that passed, and it passed in all four cells.
 5. **The networks learned a rule OU can't express:** revert moderate residual moves, follow extreme ones, which are often news-driven. Ridge and gradient boosting learned it too, so the pattern is in the data.
-6. **The signal broke down in 2024–25.** Every strategy lost after costs, and OU and the networks lost even before them. At 150 stocks the learned models lost far less than OU, but this did not replicate at 400 stocks.
+6. **The signal broke down in 2024–25.** Every strategy lost after costs in both universes. At 150 stocks OU and the networks lost even before costs, and the learned models lost far less than OU. At 400 stocks they lost about as much as OU, so that advantage did not replicate.
 7. **Realistic costs change the numbers, not the verdict.** With per-stock spreads by liquidity and borrow fees on every short, the 150 most liquid names turn out cheaper than a flat 5 bps and the 400-stock names dearer. No strategy shows a reliable edge in either universe, and with costs doubled nothing stays positive ([details](#realistic-costs-spread-tiers-and-borrow-fees)).
 
 All portfolios are factor-hedged, with market beta of about 0.1 or less.
@@ -210,7 +226,7 @@ It runs in January 2027 with `sharpee --variant y2026 reproduce` (and `y2026_n40
 
 - **Look-ahead test:** scramble every price after a cutoff date, rebuild the whole pipeline, and assert that every residual, signal, weight and model score on or before the cutoff is unchanged.
 - **Synthetic sanity check:** with planted mean reversion, OU and all three networks must win (net Sharpe +19 to +22). With random-walk residuals, none may earn anything.
-- **165 tests:**
+- **174 tests:**
   - hand-worked P&L, cost, spread-tier, borrow-fee and timing examples;
   - the residual identity `wᵀ(ΦR) = (Φᵀw)ᵀR`;
   - eligibility rules and factor-neutral capping;
@@ -228,7 +244,7 @@ It runs in January 2027 with `sharpee --variant y2026 reproduce` (and `y2026_n40
 
 ## Interactive dashboard
 
-A dark-themed Streamlit app shows the **400-stock run**. A control strip switches between the 2020–2023 test years and the 2024–2025 holdout, and sets the cost model for every page: a **flat** cost per unit traded, or **realistic** costs with a spread-tier multiplier and a borrow rate. Every cost is linear, so all numbers are recomputed exactly.
+A dark-themed Streamlit app shows **both universes**. It opens on the 150-stock primary run, and a **Universe** switch moves to the 400-stock run. A control strip also switches between the 2020–2023 test years and the 2024–2025 holdout, and sets the cost model for every page: a **flat** cost per unit traded, or **realistic** costs with a spread-tier multiplier and a borrow rate. Every cost is linear, so all numbers are recomputed exactly.
 
 - **Overview:** the pre-registered verdict (and the realistic-cost verdict), headline numbers and confidence intervals.
 - **Strategies:** equity, drawdown, Sharpe against cost (or spread multiplier) and by year, and a one-day delay toggle.
@@ -254,7 +270,7 @@ python -m venv .venv                                    # isolated: no --system-
 pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121   # or .../whl/cpu
 pip install -r requirements.txt                         # the exact versions the results were produced with
 pip install -e . --no-deps
-pytest                                                  # 165 tests
+pytest                                                  # 174 tests
 ruff check .                                            # lint
 ```
 
@@ -313,8 +329,8 @@ src/sharpee/
   evaluation/     metrics, walk-forward folds, significance tests, strategy books, the pre-registered rules
 notebooks/        01 data, 02 residuals, 03 training, 04 results (outputs saved)
 scripts/          the original per-step scripts, now thin wrappers around `sharpee`
-tests/            165 tests, including the look-ahead test
-reports/          research report, findings write-up, figures, results; n400/ for the 400-stock run and dashboard data
+tests/            174 tests, including the look-ahead test
+reports/          research report, findings write-up, figures, results and dashboard/ data; n400/ the same for 400 stocks
 ```
 
 ## Roadmap

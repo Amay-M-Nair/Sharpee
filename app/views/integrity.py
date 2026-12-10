@@ -27,7 +27,7 @@ def render(ctx: Context):
                 "before any test-year model result existed, so they couldn't be adjusted after seeing results.")
 
     st.markdown("#### Every configuration tried")
-    t = dd.load_trials()
+    t = dd.load_trials(ctx.universe)
     t["strategy"] = t["model"].map(dd.NAMES)
     fig = go.Figure(go.Bar(x=t["val_sharpe"], y=t["strategy"] + ": " + t["config"], orientation="h",
                            marker_color=t["model"].map(dd.COLORS)))
@@ -55,9 +55,9 @@ def render(ctx: Context):
     else:
         st.caption("This ablation was run on the 150-stock universe only: trained without costs, the "
                    "Transformer did worse in all 3 seeds on 2020–2023 (−0.08 vs +0.17 net) and traded about "
-                   "50% more. See the README.")
+                   "50% more. Switch the universe to 150 stocks to see it.")
 
-    comp = dd.load_neural_vs_baselines(period)
+    comp = dd.load_neural_vs_baselines(period, universe=ctx.universe)
     if comp is not None:
         st.markdown("#### Amendment: does the neural part matter?")
         st.markdown(f"Committed in [`docs/phase3_amendment_baselines.md`]({REPO}/blob/main/docs/"
@@ -70,7 +70,7 @@ def render(ctx: Context):
             .style.format("{:+.2f}"))
 
     st.markdown("#### What could this test detect?")
-    pw = dd.load_power(period)
+    pw = dd.load_power(period, ctx.universe)
     years = pw["years"].iloc[0]
     label = pw["test"].str.replace("Transformer minus", "Transformer − ", regex=False)
     label = (label.where(pw["test"] != "Sharpe vs 0", "") + pw["strategy"]

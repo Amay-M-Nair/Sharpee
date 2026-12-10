@@ -13,7 +13,8 @@ REPO = "https://github.com/Amay-M-Nair/Sharpee"
 
 @dataclass
 class Context:
-    """What every page reads: the controls' state and the returns for the chosen period."""
+    """What every page reads: the controls' state and the returns for the chosen universe and period."""
+    universe: str          # "150" (pre-registered primary) or "400"
     period: str
     cost: dd.Costs
     returns: pd.DataFrame
@@ -22,23 +23,23 @@ class Context:
 
 
 @st.cache_data
-def returns_for(period):
-    return dd.load_returns(period)
+def returns_for(period, universe=dd.DEFAULT_UNIVERSE):
+    return dd.load_returns(period, universe)
 
 
 @st.cache_data
-def signals_for(period):
-    return dd.load_signals(period)
+def signals_for(period, universe=dd.DEFAULT_UNIVERSE):
+    return dd.load_signals(period, universe)
 
 
 @st.cache_data
-def significance_for(period, realistic=False):
-    return dd.load_significance(period, realistic)
+def significance_for(period, realistic=False, universe=dd.DEFAULT_UNIVERSE):
+    return dd.load_significance(period, realistic, universe)
 
 
 @st.cache_data
-def rule_for(period):
-    return dd.learned_rule(dd.load_signals(period))
+def rule_for(period, universe=dd.DEFAULT_UNIVERSE):
+    return dd.learned_rule(dd.load_signals(period, universe))
 
 
 def style(df: pd.DataFrame):
