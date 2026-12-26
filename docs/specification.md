@@ -28,8 +28,8 @@ stock-price prediction project.
 | Backtests, then paper trading | Live money |
 | OU, MLP, Transformer and simple baselines | Version 1's ridge, gradient boosting and temporal CNN |
 
-Everything is written from the start (D1). [Version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0) is a reference
-for comparison only.
+Everything is written from the start (D1). [Version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0) is abandoned. Its
+code and results stay under the tag `v1.0`.
 
 ## Parameters
 
@@ -44,7 +44,7 @@ for comparison only.
 | Statistical baseline | Ornstein–Uhlenbeck, fitted on 60 days | |
 | Neural models | MLP, then a compact Transformer | |
 | Portfolio size | 15 stocks, at most 10% each, total exposure at most 1 (D4) | Inside the proposed 10–20. 7.4 also tests 10, 20 and the full book |
-| Initial deployment | Backtest, then paper trading from 2027 (D3) | |
+| Initial deployment | Backtest, one final test on 2026, then paper trading (D3) | |
 | Framework | Python 3.11, PyTorch, OpenBB V5 | Providers that OpenBB does not cover are called directly |
 
 ## The two datasets
@@ -101,26 +101,84 @@ and none from 2020 on.
 | 2 | 2016–2020 | 2021–2022 | 2023 | 1,199 |
 | 3 | 2016–2021 | 2022–2023 | 2024 | 1,451 |
 | 4 | 2016–2022 | 2023–2024 | 2025 | 1,702 |
+| **Final test, once** | 2016–2023 | 2024–2025 | **2026** | 1,952 |
 
 - **Gap.** The last 60 trading days of each training and validation period are dropped. That is the longest input any model
   sees: the OU fit behind the s-score. A longer input would need a longer gap.
 - **2022–2025 are reused years.** Version 1 was tested on them, so results there are never called unseen.
-- **2026 is not a test year here.** It belongs to version 1's
-  [registered replication](https://github.com/Amay-M-Nair/Sharpee/blob/v1.0/docs/holdout_2026.md). No 2026 price is
-  downloaded before that is finished. Afterwards, 2026 is only recent history for paper trading.
-- **Paper trading from 2027 is the unseen test.**
+- **2026 is the final test, opened once.** No version of Sharpee has been run on it. Version 1 had registered a test on
+  2026 and was abandoned on 26 December 2026, before that test could run. No 2026 price is downloaded until every setting
+  is frozen and the test plan is public (7.5).
+- **Only the final set is used on 2026.** The development stocks were chosen at the end of that year.
+- **Paper trading comes after that**, on days that have not happened yet.
+
+## Gates
+
+Each phase ends with a gate. The answer is written in `docs/gates.md` before the next phase starts. These pass marks were set
+on 26 December 2026, before any data was downloaded.
+
+| Gate | Question | Pass mark |
+|---|---|---|
+| 0 | Is it clear what counts as success and as failure? | A reader can tell from this file alone |
+| 1 | Can free sources provide the required coverage? | At least 95% of index member-days have prices in each year from 2022 to 2025, **and** no company that failed while in the index in those years is missing |
+| 2 | Can the dataset be trusted and rebuilt? | Every validation check passes or has a written explanation, **and** a rebuild gives the same checksums |
+| 3 | Are the factors stable? | Average month-to-month factor overlap of at least 0.95, **and** an average correlation between residuals and SPY below 0.10 |
+| 4 | Do residuals mean-revert? | More fits pass the speed filter than in 95% of noise runs, **and** the signal's ranking of returns after the next open is positive, with its 95% interval above zero |
+| 5 | Can the engine be trusted? | Every engine test passes, **and** 200 random-signal books make zero before costs on average, within two standard errors |
+| 6 | Are the networks sound and frozen? | On a simulated market that reverts, both earn money after costs, with the 95% interval above zero. On noise, the interval before costs includes zero. Every setting is frozen with a checksum |
+| 7 | Is the conclusion supported? | Every number points to a logged run, **and** the wording follows the tables below |
+| 8 | Does live trading match the backtest? | 20 trading days in a row recorded on time, average turnover inside the middle 90% of the backtest's 20-day periods, **and** fills no worse on average than the slippage assumed |
+
+**How Gates 3 and 4 are measured**
+
+- Both use 2016–2021 only. Everything is measured on days after each PCA fit.
+- *Factor overlap* is the share of one month's five-factor space that the next month's fit keeps, from 0 to 1.
+- Gate 4 uses **every** S&P 500 member that has prices, not only the 100 in the universe. The result for the 100 is reported
+  beside it.
+- The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
+  least 100 of them.
+
+**Why these numbers.** [`calibrate_gates.py`](../scripts/calibrate_gates.py) tests both gates on simulated data:
+
+| Gate 3, simulated market | Average overlap | Correlation with the market | Passes |
+|---|---|---|---|
+| Factors never change | 0.991 | 0.012 | Yes |
+| Factors lose half their memory in 1 year | 0.981 | 0.029 | Yes |
+| Factors lose half their memory in 3 months | 0.934 | 0.027 | No |
+
+The correlation barely reacts to unstable factors. It is kept because it shows a broken hedge.
+
+| Gate 4, simulated effect | Yearly Sharpe before costs, 100 stocks | Passes with 100 stocks | Passes with 450 stocks |
+|---|---|---|---|
+| None, pure noise | 0.0 | 1% | 0% |
+| Weak | 0.3 | 2% | 12% |
+| Modest | 0.6 | 22% | 75% |
+| Clear | 1.1 | 82% | 100% |
+
+The simulated stocks are independent of each other, so the real gate will be somewhat weaker. A weak effect will probably
+be missed. That is acceptable, because it could not pay for its trading either: 5 bps cost version 1's OU rule about 0.8 of
+Sharpe a year.
 
 ## What the study can conclude
 
-| Result | Decided at | Wording |
-|---|---|---|
-| Residuals behave like noise | Gate 4 | "We found no mean reversion beyond noise" |
-| They revert, but costs take the profit | Phase 7 | "There is mean reversion, but it does not survive costs" |
-| A strategy earns money after costs on 2022–2025 | Phase 7 | "It survived costs on reused years", with its interval |
-| It also holds up in paper trading | Phase 8 | "Consistent with the backtest on unseen days", with its interval |
-| The interval is too wide to say | Phases 7 and 8 | "We cannot tell" |
+If Gate 4 fails: **"We found no mean reversion beyond noise."** Otherwise the wording depends on the Sharpe ratio after
+costs, on the final set with the 15-stock book, and on its 95% block-bootstrap interval:
 
-Each of these is a valid result, and it is reported whatever it is.
+| 2022–2025, reused years | Wording |
+|---|---|
+| Interval above zero, and Deflated Sharpe Ratio of at least 0.95 | "It survived costs on reused years" |
+| Interval below zero | "It does not survive costs" |
+| Anything else | "We cannot tell" |
+
+| 2026, unseen | Wording |
+|---|---|
+| Interval above zero | "Confirmed on unseen data" |
+| Interval below zero | "Contradicted by unseen data" |
+| Anything else | "One year does not settle it" |
+
+**What to expect.** The error of a yearly Sharpe ratio is about 0.5 over four years and 1.0 over one year. A strategy has to
+show a Sharpe of about 1.0 on 2022–2025, and about 2.0 on 2026, before its interval clears zero. "We cannot tell" is therefore
+the most likely answer, even for a strategy that works. Each result is reported whatever it is.
 
 ## Conventions
 
@@ -133,7 +191,6 @@ Each of these is a valid result, and it is reported whatever it is.
 
 | What | Where |
 |---|---|
-| Pass mark for each gate | 0.3, before Phase 1 starts |
 | Cost levels | 0.4 |
 | The main comparison and the smallest difference it can detect | 7.0, before any test year is opened |
 
@@ -143,3 +200,5 @@ Each of these is a valid result, and it is reported whatever it is.
 |---|---|---|
 | 26 December 2026 | First version | |
 | 26 December 2026 | Gap of 60 days instead of the 30 first planned | The s-score and OU inputs planned for the MLP look back 60 days |
+| 26 December 2026 | 2026 is the final test, before paper trading | Version 1 was abandoned, and its registered 2026 test was withdrawn without being run |
+| 26 December 2026 | Pass marks set. Gate 3 now asks for an overlap of 0.95, and Gate 4 uses all index members | On simulated data, the first proposal for Gate 3 could not fail, and Gate 4 on 100 stocks missed most modest effects |

@@ -9,8 +9,8 @@
 Sharpee is a statistical-arbitrage research project. It compares a classic mean-reversion rule with neural networks, under
 the same portfolio limits, execution and costs.
 
-> **This branch is a rebuild from the start, and it has no results yet.** The first version, with its results and
-> dashboard, is complete under the tag [`v1.0`](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
+> **Sharpee is being rebuilt from the start, and it has no results yet.** The first version is abandoned. Its code and
+> results stay under the tag [`v1.0`](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
 
 ## Plan
 
@@ -45,6 +45,7 @@ pytest
 | `configs/` | Settings |
 | `tests/` | Tests, run on GitHub on Windows and Linux |
 | `notebooks/`, `reports/` | Analysis and results |
+| `scripts/` | One-off checks, such as the calibration of the gates |
 | `app/` | Dashboard |
 | `data/`, `runs/` | Prices and model runs. They stay on your machine and are never committed |
 

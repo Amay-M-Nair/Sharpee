@@ -17,14 +17,14 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
-| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 2 |
+| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 3 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on free or paid data | 4 | 0 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
-| [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report | 5 | 0 |
+| [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report, final test on 2026 | 6 | 0 |
 | [8. Dashboard and paper trading](#phase-8-dashboard-and-paper-trading) | M6 | Dashboard, live paper record | 3 | 0 |
 
 ## What we already know
@@ -60,11 +60,11 @@ every stock. In a simulated 100-stock market, version 1 holds about 97 of them:
 Hedging again works, but the new weights only partly follow the original signal (correlation 0.55). So the small book
 needs its own step (5.1), and the full book stays as a reference.
 
-**4. The years 2020–2025 are no longer unseen.** Version 1 was tested on them. 2026 is reserved for version 1's
-[registered replication](https://github.com/Amay-M-Nair/Sharpee/blob/v1.0/docs/holdout_2026.md), which also says that any new model needs its own registration before 2026
-prices are downloaded.
+**4. The years 2020–2025 are no longer unseen, but 2026 is.** Version 1 was tested on 2020–2025. It had also registered a
+test on 2026, but it was abandoned on 26 December 2026, before that test could run. So 2026 can be our own final test, as long
+as nobody looks at it early.
 
-**What version 1 is used for.** It is a reference to compare with, not code to copy.
+**What version 1 is used for.** It is abandoned. Its lessons are used, not its code.
 
 | Phase | What version 1 had | What the new build must do better |
 |---|---|---|
@@ -76,18 +76,15 @@ prices are downloaded.
 | 7 | Test years 2020–2025 | New folds, more baselines |
 | 8 | Dashboard | Data and PCA pages, paper trading |
 
-Version 1's raw prices and trained models are not in this checkout. They were never on GitHub. The committed results
-and frozen settings are intact, and the January replication needs only those.
-
 ## Decisions
 
 Settled on 26 December 2026. The [specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
-| D1 | Start from empty, or build on version 1? | From the start, on the `overhaul` branch | The author's decision. Version 1 stays complete on `main` and under the tag `v1.0`. Ridge, gradient boosting and the temporal CNN are not rebuilt |
+| D1 | Start from empty, or build on version 1? | From the start, on the `overhaul` branch, which will replace `main` | The author's decision. Version 1 is abandoned and stays under the tag `v1.0`. Ridge, gradient boosting and the temporal CNN are not rebuilt |
 | D2 | What does "2016 onward" mean? | First trading decision in January 2016. Prices from October 2013 are used only as warm-up | Starting prices in 2016 loses the first 15 months to warm-up, or 27 months with a 504-day window |
-| D3 | What is the unseen test? | Paper trading in 2027. The walk-forward on 2022–2025 is reported as reused years | See finding 4. Version 1's 2026 test runs from `main` in January, as registered |
+| D3 | What is the unseen test? | 2026, opened once when everything is frozen (7.5). Then paper trading. The walk-forward on 2022–2025 is reported as reused years | See finding 4 |
 | D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
 | D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen. It is added to the repository in 0.2 |
 
@@ -99,6 +96,7 @@ Settled on 26 December 2026. The [specification](specification.md) holds the det
 | 2 | 2016–2020 | 2021–2022 | 2023 | 1,199 | 887 |
 | 3 | 2016–2021 | 2022–2023 | 2024 | 1,451 | 1,139 |
 | 4 | 2016–2022 | 2023–2024 | 2025 | 1,702 | 1,390 |
+| **Final test, once** | 2016–2023 | 2024–2025 | **2026** | 1,952 | 1,640 |
 
 Training days are counted after a 60-day gap at the end of the training period, which is the longest input any model
 sees. Validation ends with the same gap.
@@ -109,9 +107,8 @@ sees. Validation ends with the same gap.
 - A phase ends at its gate. The answer is written in `docs/gates.md` before the next phase starts.
 - A failed gate sends us back to the phase it names, **at most twice**. After that we write up the negative result.
   Without a limit, the loops in the proposal become a search for a lucky setting.
-- Work is committed on the `overhaul` branch. `main` keeps version 1. The pull request is merged only
-  after version 1's January replication. From then on, version 1 stays available under the tag `v1.0`.
-- **No download goes past 31 December 2025** until version 1's January replication is finished.
+- Work is committed on the `overhaul` branch. Merging the pull request makes `main` an exact copy of it.
+- **No download goes past 31 December 2025** until 7.5. Seeing 2026 early would spend the only unseen year.
 - Raw prices are never committed. The repository is public, and the providers restrict sharing.
 
 ---
@@ -132,13 +129,15 @@ sees. Validation ends with the same gap.
   - [x] Define two separate datasets: the 100 surviving **development** stocks, and the **final** set, which is the 100
     most traded S&P 500 members, chosen again each month, including companies that later left.
   - *Done when:* every parameter in the proposal's Phase 0 table has a final value.
-- [ ] **0.3 Gate thresholds (new)** · `docs/specification.md`
+- [x] **0.3 Gate thresholds (new)** · `docs/specification.md`, `scripts/calibrate_gates.py`
   - *Why added:* the proposal has gates but no numbers. A pass mark chosen after the result is not a test.
-  - [ ] Confirm or change the pass marks proposed at each gate below.
+  - [x] Set a pass mark for each gate, and the wording for each possible result.
+  - [x] Check on simulated data that noise fails, and that a real effect can pass.
   - *Done when:* each gate has a number or a yes/no rule, committed before Phase 1 starts.
 - [ ] **0.4 Settings** · `configs/`, `src/sharpee/config.py`
   - [ ] One file per topic: data, PCA, strategies, costs and evaluation. Check every value when it is loaded.
   - [ ] Write new results to `reports/`, each with the ID of its run.
+  - [ ] Refuse any date after 31 December 2025 until 7.5.
   - *Done when:* a wrong or unknown setting stops the program with a clear message.
 - [ ] **0.5 Experiment log (new)** · `src/sharpee/registry.py`
   - *Why added:* it appears in the proposal's architecture but in no phase. The Deflated Sharpe Ratio in 7.3 needs a
@@ -147,7 +146,7 @@ sees. Validation ends with the same gap.
   - [ ] Refuse to overwrite or delete a run.
   - *Done when:* a saved run opens again with the same numbers.
 
-**Gate 0:** Could someone else read the specification and know exactly what counts as success and as failure?
+**Gate 0: is it clear what counts as success and as failure?** Pass mark in the [specification](specification.md#gates).
 
 ## Phase 1: Data acquisition and feasibility
 
@@ -191,9 +190,9 @@ sees. Validation ends with the same gap.
   - [ ] Name every missing company and the reason.
   - *Done when:* the coverage report and the decision are written.
 
-**Gate 1: can free sources provide the required coverage?** Proposed pass mark: at least 95% of index member-days in each
-test year (2022–2025), with every gap named. Training years may be lower, and are reported.
-**If no:** buy one paid source, or limit the claims to the development set and say so. Purchases are your decision.
+**Gate 1: can free sources provide the required coverage?** Pass mark in the [specification](specification.md#gates).
+Training years may have less coverage, and it is reported.
+**If no:** buy one paid source, or drop the years that fail. Purchases are your decision.
 
 ## Phase 2: Data engineering and preprocessing
 
@@ -229,7 +228,7 @@ test year (2022–2025), with every gap named. Training years may be lower, and 
   - [ ] Build the final set month by month, using only what was known on the day of the choice.
   - *Done when:* changing a future price changes nothing in any past universe.
 
-**Gate 2:** Does every validation check pass or have a written explanation, and does a rebuild give the same checksums?
+**Gate 2: can the dataset be trusted and rebuilt?** Pass mark in the [specification](specification.md#gates).
 **If no:** stay in Phase 2.
 
 ## Phase 3: Statistical foundation and rolling PCA
@@ -254,9 +253,7 @@ test year (2022–2025), with every gap named. Training years may be lower, and 
   - [ ] Choose on these measures, never on profit. If two settings are close, take the simpler one.
   - *Done when:* one setting is fixed, with its reason.
 
-**Gate 3: are the factors stable?** Proposed pass mark: average correlation between residuals and SPY below 0.10 on days
-after the fit (version 1 had 0.02 to 0.06), and month-to-month factor overlap above the level found in a simulated market
-with constant factors, less 10%.
+**Gate 3: are the factors stable?** Pass mark in the [specification](specification.md#gates).
 **If no:** try the next setting from 3.3.
 
 ## Phase 4: OU model and classical baseline
@@ -277,16 +274,15 @@ with constant factors, less 10%.
   - [ ] Use only estimates available on that date.
   - *Done when:* a path worked by hand gives the expected trades.
 - [ ] **4.4 Is it real?** · `reports/mean_reversion.md`
-  - [ ] Run the whole pipeline on simulated markets whose residuals are pure noise, and put those numbers beside every
+  - [ ] Measure on every S&P 500 member that has prices. The 100 alone are too few to show a modest effect.
+  - [ ] Run the whole pipeline on at least 100 simulated markets whose residuals are pure noise, and put those numbers beside every
     real one: speed, half-life, autocorrelation, stability and signal frequency.
   - [ ] Measure how well the s-score ranks the next 1, 2, 5 and 10 days of residual returns.
   - [ ] Split the first day into overnight, which we cannot catch, and after the open, which we can.
   - [ ] Say plainly that version 1's 8.6-day half-life was not evidence, and why.
   - *Done when:* one page says how much mean reversion there is beyond noise. Profit follows in 5.5, once the engine exists.
 
-**Gate 4: do residuals mean-revert?** Proposed pass mark, on 2016–2021 only: the share of fits passing the speed filter is
-above 95% of the noise runs, **and** the signal's ranking of returns after the next open is positive, with its 95% interval
-above zero.
+**Gate 4: do residuals mean-revert?** Pass mark in the [specification](specification.md#gates).
 **If no:** return to 3.3, at most twice. After that, Phase 5 still gets built, and Phase 6 starts only if you decide so
 with this result in writing.
 
@@ -324,8 +320,7 @@ with this result in writing.
   - [ ] Show profit before costs, each cost, and what is left, with and without the extra delay.
   - *Done when:* one command reproduces the page, and no test year has been opened.
 
-**Gate 5: can the engine be trusted?** Proposed pass mark: every test in 5.4 passes, and random signals lose what their
-trading costs and nothing more, within two standard errors.
+**Gate 5: can the engine be trusted?** Pass mark in the [specification](specification.md#gates).
 **If no:** stay in Phase 5. Nothing that follows is meaningful.
 
 ## Phase 6: Deep learning models
@@ -355,7 +350,7 @@ trading costs and nothing more, within two standard errors.
   - [ ] Commit the frozen settings with checksums.
   - *Done when:* a changed setting stops every later command.
 
-**Gate 6:** Do both networks pass the simulated-market checks, and is every setting frozen?
+**Gate 6: are the networks sound and frozen?** Pass mark in the [specification](specification.md#gates).
 **If no:** simplify the model. Do not add settings beyond the limit.
 
 ## Phase 7: Walk-forward evaluation and robustness
@@ -364,7 +359,7 @@ trading costs and nothing more, within two standard errors.
 
 - [ ] **7.0 Publish the test plan (new)** · `docs/test_protocol.md`
   - *Why added:* rules written after the results can be bent to fit them. Version 1 did this well.
-  - [ ] Name one main comparison and the wording for each outcome, including "we cannot tell".
+  - [ ] Name one main comparison for 2022–2025 and one for 2026. The wording is already in the specification.
   - [ ] State how small a difference the test can detect. In version 1, four years could detect a Sharpe difference of about
     1.3 between the Transformer and OU.
   - *Done when:* it is on GitHub before any test year is opened.
@@ -388,9 +383,16 @@ trading costs and nothing more, within two standard errors.
   - [ ] Show every variant, including those that look bad.
   - *Done when:* the report compares OU, MLP and Transformer, and each number points to a logged run.
 
-**Gate 7:** Can every sentence of the conclusion be traced to a logged run?
+- [ ] **7.5 Open 2026, once (new)** · `reports/final_test.md`
+  - *Why added:* it is the only past year that no version of Sharpee has seen.
+  - [ ] Train the final fold and freeze it **before** any 2026 price is downloaded.
+  - [ ] Check for look-ahead once more, then lift the date limit and download 2026 as a new snapshot.
+  - [ ] Run every strategy once, on the final set only, and read the result with the specification's table.
+  - *Done when:* the result is published, whatever it is.
+
+**Gate 7: is the conclusion supported?** Pass mark in the [specification](specification.md#gates).
 **If the models overfit:** the proposal's arrow goes back to Phase 6. That is allowed only while the test years are closed.
-Once 7.1 has run, the result stands. Any later model is a new study, with new data.
+Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model is a new study, with new data.
 
 ## Phase 8: Dashboard and paper trading
 
@@ -402,6 +404,7 @@ Once 7.1 has run, the result stands. Any later model is a new study, with new da
   - [ ] Show saved results only. Publish no raw prices.
   - *Done when:* a test checks that its numbers match the report.
 - [ ] **8.2 Paper trading** · `src/sharpee/paper/`
+  - [ ] Start after 7.5, because the models need recent prices as input.
   - [ ] After each close: download, validate, score, and save target weights **before** the next open.
   - [ ] Record the assumed fill, the real opening price, the costs and the slippage.
   - [ ] Mark a missed day as missed. Never fill it in later.
@@ -413,7 +416,7 @@ Once 7.1 has run, the result stands. Any later model is a new study, with new da
   - [ ] Compare each month. One year can detect only a very large difference, so read it as a check, not as proof.
   - *Done when:* the dashboard shows the live record beside that range.
 
-**Gate 8:** Do the live fills, costs and turnover match what the backtest assumed?
+**Gate 8: does live trading match the backtest?** Pass mark in the [specification](specification.md#gates).
 
 ---
 
@@ -426,7 +429,7 @@ Once 7.1 has run, the result stands. Any later model is a new study, with new da
 | Free data misses failed companies | Gate 1. OHLC.io may cover the test years for free |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
-| The overhaul disturbs version 1's 2026 test | It runs from `main`, and no overhaul download goes past 2025 before it is finished |
+| 2026 is seen too early | The code refuses later dates until 7.5, and a test guards it |
 
 ## Gaps in the proposal
 
