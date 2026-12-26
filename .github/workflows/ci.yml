@@ -1,5 +1,6 @@
 name: CI
 
+# Pushes to the overhaul branch are covered by its open pull request.
 on:
   push:
     branches: [main]
@@ -7,7 +8,11 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
 
@@ -17,15 +22,9 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      # The tests use small synthetic markets, so the CPU build of PyTorch is enough.
-      # Installing it first keeps pip from pulling the multi-GB CUDA wheels.
-      - name: Install CPU PyTorch
-        run: pip install "torch==$(sed -n 's/^torch==//p' requirements.txt)" --index-url https://download.pytorch.org/whl/cpu
-
-      - name: Install pinned dependencies
-        run: |
-          pip install -r requirements.txt
-          pip install -e . --no-deps
+      # The same single command as in the README
+      - name: Install
+        run: pip install -r requirements.txt -e .
 
       - name: Lint
         run: ruff check .

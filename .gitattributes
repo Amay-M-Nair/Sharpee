@@ -1,2 +1,4 @@
-# Frozen settings are checked against SHA256SUMS byte for byte; never convert line endings
+# The same line endings on Windows and Linux
+* text=auto eol=lf
+# Frozen settings are checked byte for byte; never convert them
 configs/frozen/** -text
