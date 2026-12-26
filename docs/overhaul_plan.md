@@ -17,7 +17,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
-| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 0 |
+| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 1 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on free or paid data | 4 | 0 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
@@ -119,11 +119,11 @@ Training days are counted after a 30-day gap at the end of the training period. 
 
 *Goal: decide what we are testing, and how it will be judged, before seeing any result.*
 
-- [ ] **0.1 Clean start (new)** · `pyproject.toml`, `src/`, `tests/`, `.github/workflows/`
+- [x] **0.1 Clean start (new)** · `pyproject.toml`, `src/`, `tests/`, `.github/workflows/`
   - *Why added:* a build from the start needs an empty branch and a tested skeleton before the first line of research.
-  - [ ] Remove version 1's code, settings, reports and dashboard from the `overhaul` branch only.
-  - [ ] Create the new folder structure, and pin the package versions.
-  - [ ] Run the tests and the linter on GitHub at every push.
+  - [x] Remove version 1's code, settings, reports and dashboard from the `overhaul` branch only.
+  - [x] Create the new folder structure, and pin the package versions.
+  - [x] Run the tests and the linter on GitHub at every push.
   - *Done when:* a fresh clone installs with one command, the checks pass, and `main` is unchanged.
 - [ ] **0.2 Research specification** · `docs/specification.md`
   - [ ] Write down the question, the three rules and the scope: US stocks, daily data, SPY as benchmark, no live money.
