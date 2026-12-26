@@ -157,7 +157,8 @@ sees. Validation ends with the same gap.
   - [x] Never overwrite a run, and notice any record that was changed or removed. `sharpee runs` checks this on GitHub at
     every push.
   - [x] Commit the records, so that the log survives this computer. Large tables stay local, with their checksums logged.
-  - [x] Put the number of its run on every report.
+  - [x] Put the number of its run on every report, and check with a test that the specification's calibration tables equal
+    the run they name.
   - [x] Record the universe of each run, and refuse to tune or to report results on the development set (D6).
   - *Done when:* a saved run opens again with the same numbers.
 

@@ -180,7 +180,7 @@ code reads them, and a test keeps both the same.
 - The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
   least 100 of them.
 
-**Why these numbers.** [`calibrate_gates.py`](../scripts/calibrate_gates.py) tests both gates on simulated data (run 0001):
+**Why these numbers.** [`calibrate_gates.py`](../scripts/calibrate_gates.py) tests both gates on simulated data (run 0002):
 
 | Gate 3, simulated market | Average overlap | Correlation with the market | Passes |
 |---|---|---|---|
