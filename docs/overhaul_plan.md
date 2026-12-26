@@ -1,0 +1,434 @@
+# Sharpee overhaul plan
+
+This plan turns the nine-phase proposal of 26 December 2026 into subphases with tasks, a finish line for each, and a
+gate at the end of each phase. Phase and subphase numbers match the proposal. Anything marked **(new)** is not in the
+proposal and says why it was added.
+
+**Research question:** can statistical and deep learning models find mean-reverting opportunities in equity residuals,
+and build a market-neutral portfolio with positive risk-adjusted returns after trading costs?
+
+**The three rules**
+
+1. No deep learning before the statistical baseline.
+2. No performance claims from biased data.
+3. No model gets special treatment in the backtester.
+
+## Status
+
+| Phase | Milestone | What it delivers | Subphases | Done |
+|---|---|---|---|---|
+| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 0 |
+| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on free or paid data | 4 | 0 |
+| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
+| [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
+| [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
+| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
+| [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
+| [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report | 5 | 0 |
+| [8. Dashboard and paper trading](#phase-8-dashboard-and-paper-trading) | M6 | Dashboard, live paper record | 3 | 0 |
+
+## What we already know
+
+Everything is built again from the start. Version 1 is not the base for it, but four findings from version 1 change how
+the work should be done.
+
+**1. Version 1 has not shown that residuals mean-revert.** Its report says 95% of OU fits revert, with a median
+half-life of 8.6 days. The same code run on pure random noise gives almost the same numbers (checked 26 December 2026,
+60,000 simulated 60-day windows):
+
+| | Fits with 0 < b < 1 | Pass the speed filter | Median half-life |
+|---|---|---|---|
+| Version 1, real residuals | 95.4–95.6% | 78.5–79.1% | 8.5–8.6 days |
+| Pure noise | 95.5% | 78.2% | 8.9 days |
+
+A short window makes any series look as if it reverts. The proposal's second challenge is therefore still open, and
+Phase 4 has to compare every number with noise.
+
+**2. Trading at the next open will probably hurt OU.** Version 1 trades at the same close it uses for the signal. One
+extra day of delay cut OU's Sharpe on 2020–2023 from 0.94 to 0.36 before costs, and from +0.15 to −0.44 after 5 bps. The
+next open lies between those two cases.
+
+**3. A 10–20 stock portfolio loses the PCA hedge unless we rebuild it.** The PCA mapping spreads each hedge over nearly
+every stock. In a simulated 100-stock market, version 1 holds about 97 of them:
+
+| Book | Factor risk per $1 held, per year |
+|---|---|
+| Full book, as in version 1 | 0.0% |
+| 15 largest positions, simply kept | 8.7% on average, 22.6% at worst |
+| 15 largest positions, hedged again among themselves | 0.0% |
+
+Hedging again works, but the new weights only partly follow the original signal (correlation 0.55). So the small book
+needs its own step (5.1), and the full book stays as a reference.
+
+**4. The years 2020–2025 are no longer unseen.** Version 1 was tested on them. 2026 is reserved for version 1's
+[registered replication](https://github.com/Amay-M-Nair/Sharpee/blob/v1.0/docs/holdout_2026.md), which also says that any new model needs its own registration before 2026
+prices are downloaded.
+
+**What version 1 is used for.** It is a reference to compare with, not code to copy.
+
+| Phase | What version 1 had | What the new build must do better |
+|---|---|---|
+| 1–2 | Yahoo prices in dated snapshots | Raw prices, corporate actions, checksums, a second source, delisted companies |
+| 3 | Correlation PCA, 252 days, 5 factors | Compare settings and measure stability |
+| 4 | OU rule | Prove mean reversion against noise |
+| 5 | Trades at the signal's own close, about 97 stocks held | Fill at the next open, a 15-stock book, every cost separate |
+| 6 | Networks trained on Sharpe only | More MLP inputs, and forecast training to compare with |
+| 7 | Test years 2020–2025 | New folds, more baselines |
+| 8 | Dashboard | Data and PCA pages, paper trading |
+
+Version 1's raw prices and trained models are not in this checkout. They were never on GitHub. The committed results
+and frozen settings are intact, and the January replication needs only those.
+
+## Decisions
+
+Settled on 26 December 2026.
+
+| | Question | Decision | Why |
+|---|---|---|---|
+| D1 | Start from empty, or build on version 1? | From the start, on the `overhaul` branch | The author's decision. Version 1 stays complete on `main` and under the tag `v1.0`. Ridge, gradient boosting and the temporal CNN are not rebuilt |
+| D2 | What does "2016 onward" mean? | First trading decision in January 2016. Prices from October 2013 are used only as warm-up | Starting prices in 2016 loses the first 15 months to warm-up, or 27 months with a 504-day window |
+| D3 | What is the unseen test? | Paper trading in 2027. The walk-forward on 2022–2025 is reported as reused years | See finding 4. Version 1's 2026 test runs from `main` in January, as registered |
+| D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
+| D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen. It is added to the repository in 0.2 |
+
+**Proposed folds.** Tuning uses fold 1 only.
+
+| Fold | Train | Validate | Test | Training days (D2) | If prices start in 2016 |
+|---|---|---|---|---|---|
+| 1 | 2016–2019 | 2020–2021 | 2022 | 976 | 664 |
+| 2 | 2016–2020 | 2021–2022 | 2023 | 1,229 | 917 |
+| 3 | 2016–2021 | 2022–2023 | 2024 | 1,481 | 1,169 |
+| 4 | 2016–2022 | 2023–2024 | 2025 | 1,732 | 1,420 |
+
+Training days are counted after a 30-day gap at the end of the training period. Validation ends with the same gap.
+
+## How we work
+
+- One subphase at a time, in order. A subphase is done when its *Done when* line is true.
+- A phase ends at its gate. The answer is written in `docs/gates.md` before the next phase starts.
+- A failed gate sends us back to the phase it names, **at most twice**. After that we write up the negative result.
+  Without a limit, the loops in the proposal become a search for a lucky setting.
+- Work is committed on the `overhaul` branch. `main` keeps version 1. The pull request is merged only
+  after version 1's January replication. From then on, version 1 stays available under the tag `v1.0`.
+- **No download goes past 31 December 2025** until version 1's January replication is finished.
+- Raw prices are never committed. The repository is public, and the providers restrict sharing.
+
+---
+
+## Phase 0: Research design and scope
+
+*Goal: decide what we are testing, and how it will be judged, before seeing any result.*
+
+- [ ] **0.1 Clean start (new)** · `pyproject.toml`, `src/`, `tests/`, `.github/workflows/`
+  - *Why added:* a build from the start needs an empty branch and a tested skeleton before the first line of research.
+  - [ ] Remove version 1's code, settings, reports and dashboard from the `overhaul` branch only.
+  - [ ] Create the new folder structure, and pin the package versions.
+  - [ ] Run the tests and the linter on GitHub at every push.
+  - *Done when:* a fresh clone installs with one command, the checks pass, and `main` is unchanged.
+- [ ] **0.2 Research specification** · `docs/specification.md`
+  - [ ] Write down the question, the three rules and the scope: US stocks, daily data, SPY as benchmark, no live money.
+  - [ ] Record D1 to D5, and add the list of 100 development stocks.
+  - [ ] Define two separate datasets: the 100 surviving **development** stocks, and the **final** set, which is the 100
+    most traded S&P 500 members of each day, including companies that later left.
+  - *Done when:* every parameter in the proposal's Phase 0 table has a final value.
+- [ ] **0.3 Gate thresholds (new)** · `docs/specification.md`
+  - *Why added:* the proposal has gates but no numbers. A pass mark chosen after the result is not a test.
+  - [ ] Confirm or change the pass marks proposed at each gate below.
+  - *Done when:* each gate has a number or a yes/no rule, committed before Phase 1 starts.
+- [ ] **0.4 Settings** · `configs/`, `src/sharpee/config.py`
+  - [ ] One file per topic: data, PCA, strategies, costs and evaluation. Check every value when it is loaded.
+  - [ ] Write new results to `reports/`, each with the ID of its run.
+  - *Done when:* a wrong or unknown setting stops the program with a clear message.
+- [ ] **0.5 Experiment log (new)** · `src/sharpee/registry.py`
+  - *Why added:* it appears in the proposal's architecture but in no phase. The Deflated Sharpe Ratio in 7.3 needs a
+    count of every attempt, including OU's.
+  - [ ] Give each run an ID and save its settings, seed, code version, dataset version, dates and results.
+  - [ ] Refuse to overwrite or delete a run.
+  - *Done when:* a saved run opens again with the same numbers.
+
+**Gate 0:** Could someone else read the specification and know exactly what counts as success and as failure?
+
+## Phase 1: Data acquisition and feasibility
+
+*Goal: find out whether free data is good enough. This is the biggest risk.*
+
+- [ ] **1.1 Data sources** · `docs/data_sources.md`
+
+  Checked on 26 December 2026:
+
+  | Provider | Use | What we found |
+  |---|---|---|
+  | Yahoo Finance | Main prices | Had no prices for 250 of 884 past members since 2008. Year-end coverage of the index rose from 79% in 2016 to 98% in 2025 |
+  | OHLC.io | Second source, delisted stocks | Free: 100 stocks a day, five years back (now December 2021), personal use only. Says it keeps the history of stocks that stopped trading |
+  | Alpha Vantage | Listing and delisting dates | Free: 25 requests a day. Only the last 100 days of prices are free, so it cannot supply history |
+  | `fja05680/sp500` | Index membership by day | Already used in version 1 |
+  | FNSPID archive | Older delisted stocks | From the earlier dropped plan, not checked again: covers 57% of the days Yahoo lacks, non-commercial use |
+  | Sharadar, Norgate | Paid fallback | Both include delisted stocks. Published prices disagree, so ask the vendors at Gate 1 |
+
+  - [ ] Write one interface that every provider implements, so that a provider can be replaced without touching PCA,
+    OU or the models.
+  - [ ] Use OpenBB V5 (5.0.0, September 2026) behind that interface, and check that it installs with our pinned
+    packages. If not, give it its own environment. Its Yahoo connector is a separate AGPL package, so keep it optional.
+  - [ ] Call Alpha Vantage directly. Its OpenBB connector still requires the older core and does not install with V5.
+  - [ ] Get free keys for OHLC.io and Alpha Vantage (**you** create these accounts), kept in a git-ignored `.env`.
+  - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
+- [ ] **1.2 Small feasibility test** · `notebooks/`, `reports/feasibility.md`
+  - [ ] Download AAPL, NVDA, JPM, XOM, PFE and SPY.
+  - [ ] Use two companies that left instead of one: Twitter (bought for cash in 2022) and SVB Financial (failed in 2023).
+    They need different final returns.
+  - [ ] Add Meta, which changed its ticker from FB in 2022.
+  - [ ] Answer the proposal's seven questions for every stock and provider, in one table.
+  - [ ] Do OHLC.io first. Its free window moves forward daily, so waiting costs us the start of 2022, a test year.
+  - *Done when:* the table has no empty cell.
+- [ ] **1.3 Data fields** · `docs/data_sources.md`
+  - [ ] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.
+  - [ ] Keep raw prices and corporate actions in separate tables.
+  - [ ] Give each company a permanent ID, because tickers are reused. Yahoo's `CPWR` is no longer Compuware.
+  - *Done when:* the feasibility sample is stored in this schema.
+- [ ] **1.4 Data decision** · `docs/gates.md`
+  - [ ] Count how many member-days have prices, per year, for the final set.
+  - [ ] Name every missing company and the reason.
+  - *Done when:* the coverage report and the decision are written.
+
+**Gate 1: can free sources provide the required coverage?** Proposed pass mark: at least 95% of index member-days in each
+test year (2022–2025), with every gap named. Training years may be lower, and are reported.
+**If no:** buy one paid source, or limit the claims to the development set and say so. Purchases are your decision.
+
+## Phase 2: Data engineering and preprocessing
+
+*Goal: a dataset that can be rebuilt exactly, and that catches its own errors.*
+
+- [ ] **2.1 Ingestion pipeline** · `src/sharpee/ingestion/`
+  - [ ] Save each download in a new folder with its own ID. Never overwrite one.
+  - [ ] Store a checksum per file and check it on opening.
+  - [ ] Send data that fails validation to a quarantine folder with an error report.
+  - *Done when:* a second download leaves the first unchanged, and one altered byte is caught.
+- [ ] **2.2 Validation** · `src/sharpee/validation/`
+  - [ ] Check for all nine problems in the proposal: duplicates, missing sessions, invalid prices, jumps, wrong splits,
+    odd volume, ticker changes, delistings and calendar differences.
+  - [ ] Compare Yahoo with OHLC.io from 2022, with extra care on opening prices, because we trade at the open.
+  - [ ] Never fill a missing price with the previous close.
+  - [ ] Apply the $5 minimum to the price **as traded that day**. Version 1 used the adjusted price, so a later split could
+    remove a stock from the past.
+  - *Done when:* each check catches an error planted on purpose.
+- [ ] **2.3 Storage** · `data/`
+  - [ ] Use the proposal's layout: `raw/<provider>/`, `processed/`, `reference/` and `manifests/`.
+  - [ ] Record the source, date, adjustment method, symbol map and date range in each manifest.
+  - [ ] Extend `.gitignore` to every folder with prices. Manifests hold no prices and may be committed.
+  - *Done when:* one command rebuilds the processed data from a snapshot with identical checksums.
+- [ ] **2.4 Corporate actions and delistings (new)** · `src/sharpee/preprocessing/`
+  - *Why added:* it is a box in the proposal's pipeline without tasks, and Rule 2 depends on it.
+  - [ ] Build total returns from raw prices, splits and dividends, and compare them with the provider's adjusted close.
+  - [ ] Give every company that left a final return: the cash price for a takeover, the real last price for a failure. If
+    it is unknown, use −30% and test −100%.
+  - *Done when:* NVIDIA's splits, one spin-off, Twitter and SVB match a calculation by hand.
+- [ ] **2.5 Full download (new)** · `reports/coverage.md`
+  - *Why added:* the proposal forbids the full download before Gate 1 but never schedules it.
+  - [ ] Download the 100 development stocks and SPY, then every index member since October 2013.
+  - [ ] Build the final set day by day, using only what was known that day.
+  - *Done when:* changing a future price changes nothing in any past universe.
+
+**Gate 2:** Does every validation check pass or have a written explanation, and does a rebuild give the same checksums?
+**If no:** stay in Phase 2.
+
+## Phase 3: Statistical foundation and rolling PCA
+
+*Goal: remove what stocks have in common, and know how stable that removal is.*
+
+- [ ] **3.1 Returns** · `src/sharpee/features/returns.py`
+  - [ ] Signals: simple close-to-close total returns.
+  - [ ] Profit: from the open after the signal to the next open, dividends included.
+  - *Done when:* both match an example by hand that contains a split and a dividend.
+- [ ] **3.2 Rolling PCA** · `src/sharpee/features/pca_residuals.py`
+  - [ ] Each month: standardize inside the window, take the top factors, and compute `ε = (I − BQᵀ)R`.
+  - [ ] Write the normalization of `Q` and `B` into the specification.
+  - [ ] Support correlation PCA, covariance PCA and shrinkage.
+  - *Done when:* it recovers planted factors in a simulated market, and changing future prices changes no past residual.
+- [ ] **3.3 Compare PCA settings** · `notebooks/`, `reports/pca.md`
+  - [ ] Start from 100 stocks, 252 days, 5 factors and correlation. Change **one thing at a time**: 3, 8 or 10 factors,
+    60 stocks, 504 days, covariance, shrinkage. That is 7 variants instead of 64 combinations.
+  - [ ] Report the proposal's six measures: explained variance, eigenvalues, subspace stability, residual correlation,
+    residual autocorrelation and factor exposure.
+  - [ ] Use training years only, and only days **after** each fit. Inside the fitting window, residuals look too good.
+  - [ ] Choose on these measures, never on profit. If two settings are close, take the simpler one.
+  - *Done when:* one setting is fixed, with its reason.
+
+**Gate 3: are the factors stable?** Proposed pass mark: average correlation between residuals and SPY below 0.10 on days
+after the fit (version 1 had 0.02 to 0.06), and month-to-month factor overlap above the level found in a simulated market
+with constant factors, less 10%.
+**If no:** try the next setting from 3.3.
+
+## Phase 4: OU model and classical baseline
+
+*Goal: find out whether there is any mean reversion to trade. This gate decides whether deep learning is worth building.*
+
+- [ ] **4.1 Residual price series** · `src/sharpee/strategies/ou_strategy.py`
+  - [ ] Add up the last 60 residuals per stock and fit an AR(1).
+  - [ ] Correct the known bias of short windows, which makes everything look faster than it is.
+  - *Done when:* on simulated paths with half-lives of 10 and 20 days, the corrected estimate is close to the truth.
+    Version 1's fit gives 5.2 and 6.7.
+- [ ] **4.2 s-score**
+  - [ ] Compute `s = (x − μ) / σ_eq`, and skip stocks whose fit is not mean-reverting.
+  - *Done when:* it matches an example by hand.
+- [ ] **4.3 Trading signals** · `configs/baseline.yaml`
+  - [ ] Enter beyond ±1.25, leave on the way back to equilibrium (−0.50 for longs, +0.75 for shorts), and reject half-lives
+    over about 21 days.
+  - [ ] Use only estimates available on that date.
+  - *Done when:* a path worked by hand gives the expected trades.
+- [ ] **4.4 Is it real?** · `reports/mean_reversion.md`
+  - [ ] Run the whole pipeline on simulated markets whose residuals are pure noise, and put those numbers beside every
+    real one: speed, half-life, autocorrelation, stability and signal frequency.
+  - [ ] Measure how well the s-score ranks the next 1, 2, 5 and 10 days of residual returns.
+  - [ ] Split the first day into overnight, which we cannot catch, and after the open, which we can.
+  - [ ] Say plainly that version 1's 8.6-day half-life was not evidence, and why.
+  - *Done when:* one page says how much mean reversion there is beyond noise. Profit follows in 5.5, once the engine exists.
+
+**Gate 4: do residuals mean-revert?** Proposed pass mark, on 2016–2021 only: the share of fits passing the speed filter is
+above 95% of the noise runs, **and** the signal's ranking of returns after the next open is positive, with its 95% interval
+above zero.
+**If no:** return to 3.3, at most twice. After that, Phase 5 still gets built, and Phase 6 starts only if you decide so
+with this result in writing.
+
+## Phase 5: Portfolio construction and backtesting engine
+
+*Goal: an engine we trust more than any result it produces.*
+
+- [ ] **5.1 Portfolio construction** · `src/sharpee/portfolio/`
+  - [ ] Build the full reference book: map residual positions to stock weights with the PCA projection.
+  - [ ] Add the small book: choose the 15 strongest positions, then find the nearest weights with no factor exposure and
+    equal long and short sides.
+  - [ ] Apply limits: total exposure at most 1, at most 10% per stock, turnover, minimum liquidity.
+  - [ ] Report sector exposure. Free sector labels are today's, not historical, so they are for monitoring only.
+  - [ ] Treat all signals alike (Rule 3). Version 1 centred model scores but not OU's, inside the portfolio code. Here,
+    centring belongs to each strategy.
+  - *Done when:* factor and net exposure are zero, within rounding, after every limit has been applied.
+- [ ] **5.2 Execution** · `src/sharpee/backtest/engine.py`
+  - [ ] Signal at the close of day `t`, fill at the open of `t+1`, profit until the open of `t+2`.
+  - [ ] Log the signal time, fill time and fill price of each trade.
+  - [ ] Keep the old position when a stock has no opening price.
+  - *Done when:* a three-day example by hand matches, and a fill before its signal raises an error.
+- [ ] **5.3 Costs** · `src/sharpee/backtest/costs.py`
+  - [ ] Separate settings for commission, spread, slippage, market impact, borrow fee and financing.
+  - [ ] A list of stocks that cannot be shorted. Free history does not exist, so reports state that assumption.
+  - [ ] A switch for one extra day of delay.
+  - *Done when:* the parts add up exactly to the difference between gross and net profit.
+- [ ] **5.4 Engine validation** · `tests/`
+  - [ ] One test for each of the proposal's eight points: look-ahead, timing, positions, turnover, costs, delistings,
+    exposure limits and missing data.
+  - [ ] OU earns money on a simulated market that reverts, and nothing before costs on noise.
+  - *Done when:* all pass on GitHub at every push.
+- [ ] **5.5 First OU result (new)** · `reports/ou_baseline.md`
+  - *Why added:* the proposal asks for OU's returns in 4.4, before the engine that computes them exists.
+  - [ ] Run OU on validation years 2020–2021, for both books, beside 200 random-signal portfolios.
+  - [ ] Show profit before costs, each cost, and what is left, with and without the extra delay.
+  - *Done when:* one command reproduces the page, and no test year has been opened.
+
+**Gate 5: can the engine be trusted?** Proposed pass mark: every test in 5.4 passes, and random signals lose what their
+trading costs and nothing more, within two standard errors.
+**If no:** stay in Phase 5. Nothing that follows is meaningful.
+
+## Phase 6: Deep learning models
+
+*Goal: find out whether a network sees something that OU misses.*
+
+- [ ] **6.1 MLP** · `src/sharpee/models/mlp.py`
+  - [ ] Inputs: the last 30 residuals, rolling volatility, the s-score and the OU parameters. Version 1 used only the
+    residuals.
+  - [ ] Output: one score per stock.
+  - *Done when:* it earns money on the simulated market that reverts, and nothing on noise.
+- [ ] **6.2 Transformer** · `src/sharpee/models/transformer.py`
+  - [ ] Start with 30 days, 2 layers, 4 heads and size 64. Try 3 layers once, in tuning.
+  - *Done when:* it passes the same two checks as the MLP.
+- [ ] **6.3 Training objectives** · `src/sharpee/training/`
+  - [ ] A first: predict the residual return after the next open.
+  - [ ] B second: maximize Sharpe after costs.
+  - [ ] Train B on the full book, because choosing 15 stocks has no useful gradient. Judge A and B on both books.
+  - *Done when:* A and B are compared on validation years, with the same portfolio, costs and seeds.
+- [ ] **6.4 Safeguards**
+  - [ ] Keep the splits in time order, with a gap at least as long as the input window.
+  - [ ] Stop early on validation, use three seeds, and log gradients, loss, turnover and concentration.
+  - *Done when:* a test shows that no input window crosses from one period into the next.
+- [ ] **6.5 Tune, then freeze (new)** · `configs/frozen/`
+  - *Why added:* 7.1 says to freeze the parameters, and this is where it has to happen.
+  - [ ] Try at most 8 settings per model, on fold 1 only. Choose by the average over seeds.
+  - [ ] Commit the frozen settings with checksums.
+  - *Done when:* a changed setting stops every later command.
+
+**Gate 6:** Do both networks pass the simulated-market checks, and is every setting frozen?
+**If no:** simplify the model. Do not add settings beyond the limit.
+
+## Phase 7: Walk-forward evaluation and robustness
+
+*Goal: an honest answer, with its uncertainty.*
+
+- [ ] **7.0 Publish the test plan (new)** · `docs/test_protocol.md`
+  - *Why added:* rules written after the results can be bent to fit them. Version 1 did this well.
+  - [ ] Name one main comparison and the wording for each outcome, including "we cannot tell".
+  - [ ] State how small a difference the test can detect. In version 1, four years could detect a Sharpe difference of about
+    1.3 between the Transformer and OU.
+  - *Done when:* it is on GitHub before any test year is opened.
+- [ ] **7.1 Walk-forward** · `src/sharpee/evaluation/walk_forward.py`
+  - [ ] Run the four folds from the table above, on the final dataset.
+  - [ ] Run the development set as well, to show how much its survivors flatter the result.
+  - *Done when:* one table shows every strategy, by year and for all years together.
+- [ ] **7.2 Baselines** · `src/sharpee/strategies/`
+  - [ ] Equal-weight, a market-neutral reference, random signals, OU, MLP and Transformer. Momentum is optional.
+  - [ ] Define the market-neutral reference as a plain 5-day reversal, hedged the same way. It is the simplest version of
+    our own idea.
+  - *Done when:* all use the same portfolio, execution and cost code.
+- [ ] **7.3 Metrics** · `src/sharpee/evaluation/metrics.py`
+  - [ ] Sharpe, Sortino, drawdown, turnover, net return, beta, exposure, cost drag, concentration, PSR, DSR and
+    block-bootstrap intervals.
+  - [ ] Take the number of attempts for the DSR from the experiment log.
+  - *Done when:* each metric matches an example by hand.
+- [ ] **7.4 Robustness and report** · `reports/README.md`
+  - [ ] Test the proposal's eight points: market regimes, higher costs, delays, PCA windows, number of factors, portfolio
+    size (10, 15, 20 and full), seeds, and universe.
+  - [ ] Show every variant, including those that look bad.
+  - *Done when:* the report compares OU, MLP and Transformer, and each number points to a logged run.
+
+**Gate 7:** Can every sentence of the conclusion be traced to a logged run?
+**If the models overfit:** the proposal's arrow goes back to Phase 6. That is allowed only while the test years are closed.
+Once 7.1 has run, the result stands. Any later model is a new study, with new data.
+
+## Phase 8: Dashboard and paper trading
+
+*Goal: something people can open, and the only truly unseen test.*
+
+- [ ] **8.1 Dashboard** · `app/`
+  - [ ] Five sections in Streamlit: Overview (equity, Sharpe, drawdown), Data (coverage, validation), PCA (eigenvalues,
+    loadings, residuals), Strategies (OU, MLP and Transformer signals) and Portfolio (holdings, exposure, costs).
+  - [ ] Show saved results only. Publish no raw prices.
+  - *Done when:* a test checks that its numbers match the report.
+- [ ] **8.2 Paper trading** · `src/sharpee/paper/`
+  - [ ] After each close: download, validate, score, and save target weights **before** the next open.
+  - [ ] Record the assumed fill, the real opening price, the costs and the slippage.
+  - [ ] Mark a missed day as missed. Never fill it in later.
+  - [ ] Commit each day's record, so that the timestamps prove it was not written afterwards.
+  - *Done when:* 20 trading days in a row are recorded on time.
+- [ ] **8.3 Live against expected (new)**
+  - *Why added:* it is step 6 of the proposal's paper trading, and it needs a rule of its own.
+  - [ ] Write down in advance the range of returns the backtest predicts.
+  - [ ] Compare each month. One year can detect only a very large difference, so read it as a check, not as proof.
+  - *Done when:* the dashboard shows the live record beside that range.
+
+**Gate 8:** Do the live fills, costs and turnover match what the backtest assumed?
+
+---
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| There is no mean reversion beyond noise | Gate 4 finds out before any network is built. A clear "no" is a valid result |
+| Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
+| Free data misses failed companies | Gate 1. OHLC.io may cover the test years for free |
+| The small book follows the signal poorly | The full book is always shown beside it |
+| Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
+| The overhaul disturbs version 1's 2026 test | It runs from `main`, and no overhaul download goes past 2025 before it is finished |
+
+## Gaps in the proposal
+
+- The PDF goes from section 3 to section 6, so sections 4 and 5 are missing. If they contain requirements, they still
+  have to be added.
+- The top of the storage diagram in 2.3 is cut off. The visible part is used here.
