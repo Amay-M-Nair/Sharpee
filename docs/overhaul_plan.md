@@ -79,7 +79,7 @@ the fallback if this overhaul fails.
 
 ## Decisions
 
-Settled on 26 December 2026. The [specification](specification.md) holds the details, and it wins if the two differ.
+D1 to D5 were settled on 26 December 2026, and D6 a day later. The [specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
@@ -88,6 +88,7 @@ Settled on 26 December 2026. The [specification](specification.md) holds the det
 | D3 | What is the unseen test? | 2026, opened once when everything is frozen (7.5). Then paper trading. The walk-forward on 2022–2025 is reported as reused years | See finding 4 |
 | D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
 | D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen. It is added to the repository in 0.2 |
+| D6 | Which stocks does each stage use? | The 100 development stocks only to build and debug. PCA, OU, both networks and the evaluation use the point-in-time universe | The author's decision. A model trained on survivors learns from companies that were known to do well |
 
 **Proposed folds.** Tuning uses fold 1 only.
 
@@ -107,7 +108,10 @@ sees. Validation ends with the same gap.
 - One subphase at a time, in order. A subphase is done when its *Done when* line is true.
 - A phase ends at its gate. The answer is written in `docs/gates.md` before the next phase starts.
 - **Software decides every gate that has a number.** Each phase adds its part of a `sharpee gate` command, which measures the
-  result, compares it with `configs/gates.yaml` and writes the answer. What needs a person is written beside it.
+  result, compares it with `configs/gates.yaml` and writes the answer. What needs a person is written beside it. It refuses
+  runs on the development set.
+- **The development stocks are for building and debugging only.** Everything that estimates, trains, chooses or judges uses the
+  point-in-time universe (D6).
 - A failed gate sends us back to the phase it names, **at most twice**. After that we write up the negative result.
   Without a limit, the loops in the proposal become a search for a lucky setting.
 - **All work is committed and pushed on the `overhaul` branch only. `main` is not touched.** It holds version 1, the fallback.
@@ -130,8 +134,9 @@ sees. Validation ends with the same gap.
 - [x] **0.2 Research specification** · `docs/specification.md`
   - [x] Write down the question, the three rules and the scope: US stocks, daily data, SPY as benchmark, no live money.
   - [x] Record D1 to D5, and add the list of 100 development stocks.
-  - [x] Define two separate datasets: the 100 surviving **development** stocks, and the **final** set, which is the 100
+  - [x] Define two separate datasets: the 100 surviving **development** stocks, and the **point-in-time** set, the 100
     most traded S&P 500 members, chosen again each month, including companies that later left.
+  - [x] Fix which of the two each stage uses (D6).
   - *Done when:* every parameter in the proposal's Phase 0 table has a final value.
 - [x] **0.3 Gate thresholds (new)** · `docs/specification.md`, `scripts/calibrate_gates.py`
   - *Why added:* the proposal has gates but no numbers. A pass mark chosen after the result is not a test.
@@ -153,6 +158,7 @@ sees. Validation ends with the same gap.
     every push.
   - [x] Commit the records, so that the log survives this computer. Large tables stay local, with their checksums logged.
   - [x] Put the number of its run on every report.
+  - [x] Record the universe of each run, and refuse to tune or to report results on the development set (D6).
   - *Done when:* a saved run opens again with the same numbers.
 
 **Gate 0: is it clear what counts as success and as failure?** Pass mark in the [specification](specification.md#gates).
@@ -195,7 +201,7 @@ sees. Validation ends with the same gap.
   - [ ] Give each company a permanent ID, because tickers are reused. Yahoo's `CPWR` is no longer Compuware.
   - *Done when:* the feasibility sample is stored in this schema.
 - [ ] **1.4 Data decision** · `docs/gates.md`
-  - [ ] Count how many member-days have prices, per year, for the final set.
+  - [ ] Count how many member-days have prices, per year from 2016, for the whole index.
   - [ ] Name every missing company and the reason.
   - *Done when:* the coverage report and the decision are written.
 
@@ -235,7 +241,8 @@ Training years may have less coverage, and it is reported.
 - [ ] **2.5 Full download (new)** · `reports/coverage.md`
   - *Why added:* the proposal forbids the full download before Gate 1 but never schedules it.
   - [ ] Download the 100 development stocks and SPY, then every index member since October 2013.
-  - [ ] Build the final set month by month, using only what was known on the day of the choice.
+  - [ ] Build the point-in-time set month by month, using only what was known on the day of the choice.
+  - [ ] Let the loader hand over the name of the universe with the prices, so that a run cannot be logged under the wrong one.
   - *Done when:* changing a future price changes nothing in any past universe.
 
 **Gate 2: can the dataset be trusted and rebuilt?** Pass mark in the [specification](specification.md#gates).
@@ -255,7 +262,7 @@ Training years may have less coverage, and it is reported.
   - [ ] Support correlation PCA, covariance PCA and shrinkage.
   - *Done when:* it recovers planted factors in a simulated market, and changing future prices changes no past residual.
 - [ ] **3.3 Compare PCA settings** · `notebooks/`, `reports/pca.md`
-  - [ ] Start from 100 stocks, 252 days, 5 factors and correlation. Change **one thing at a time**: 3, 8 or 10 factors,
+  - [ ] Use the point-in-time universe. Start from 100 stocks, 252 days, 5 factors and correlation. Change **one thing at a time**: 3, 8 or 10 factors,
     60 stocks, 504 days, covariance, shrinkage. That is 7 variants instead of 64 combinations.
   - [ ] Report the proposal's six measures: explained variance, eigenvalues, subspace stability, residual correlation,
     residual autocorrelation and factor exposure.
@@ -326,7 +333,7 @@ with this result in writing.
   - *Done when:* all pass on GitHub at every push.
 - [ ] **5.5 First OU result (new)** · `reports/ou_baseline.md`
   - *Why added:* the proposal asks for OU's returns in 4.4, before the engine that computes them exists.
-  - [ ] Run OU on validation years 2020–2021, for both books, beside 200 random-signal portfolios.
+  - [ ] Run OU on the point-in-time universe, on validation years 2020–2021, for both books, beside 200 random-signal portfolios.
   - [ ] Show profit before costs, each cost, and what is left, with and without the extra delay.
   - *Done when:* one command reproduces the page, and no test year has been opened.
 
@@ -336,6 +343,9 @@ with this result in writing.
 ## Phase 6: Deep learning models
 
 *Goal: find out whether a network sees something that OU misses.*
+
+Both networks are trained, tuned and frozen on the point-in-time universe (D6). The development stocks only show that the
+training code runs.
 
 - [ ] **6.1 MLP** · `src/sharpee/models/mlp.py`
   - [ ] Inputs: the last 30 residuals, rolling volatility, the s-score and the OU parameters. Version 1 used only the
@@ -353,7 +363,9 @@ with this result in writing.
 - [ ] **6.4 Safeguards**
   - [ ] Keep the splits in time order, with a gap at least as long as the input window.
   - [ ] Stop early on validation, use three seeds, and log gradients, loss, turnover and concentration.
-  - *Done when:* a test shows that no input window crosses from one period into the next.
+  - [ ] Use a stock as a training example only in the months when it was in the universe.
+  - *Done when:* a test shows that no input window crosses from one period into the next, and that no example comes from a
+    month when its stock was outside the universe.
 - [ ] **6.5 Tune, then freeze (new)** · `configs/frozen/`
   - *Why added:* 7.1 says to freeze the parameters, and this is where it has to happen.
   - [ ] Try at most 8 settings per model, on fold 1 only. Choose by the average over seeds.
@@ -374,8 +386,8 @@ with this result in writing.
     1.3 between the Transformer and OU.
   - *Done when:* it is on GitHub before any test year is opened.
 - [ ] **7.1 Walk-forward** · `src/sharpee/evaluation/walk_forward.py`
-  - [ ] Run the four folds from the table above, on the final dataset.
-  - [ ] Run the development set as well, to show how much its survivors flatter the result.
+  - [ ] Run the four folds from the table above, on the point-in-time set.
+  - [ ] Run the development set as well, as a check and never as a result, to show how much its survivors flatter it.
   - *Done when:* one table shows every strategy, by year and for all years together.
 - [ ] **7.2 Baselines** · `src/sharpee/strategies/`
   - [ ] Equal-weight, a market-neutral reference, random signals, OU, MLP and Transformer. Momentum is optional.
@@ -397,7 +409,7 @@ with this result in writing.
   - *Why added:* it is the only past year that no version of Sharpee has seen.
   - [ ] Train the final fold and freeze it **before** any 2026 price is downloaded.
   - [ ] Check for look-ahead once more, then lift the date limit and download 2026 as a new snapshot.
-  - [ ] Run every strategy once, on the final set only, and read the result with the specification's table.
+  - [ ] Run every strategy once, on the point-in-time set only, and read the result with the specification's table.
   - *Done when:* the result is published, whatever it is.
 
 **Gate 7: is the conclusion supported?** Pass mark in the [specification](specification.md#gates).

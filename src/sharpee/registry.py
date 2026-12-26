@@ -1,6 +1,6 @@
 """The experiment log: every run gets a number and a record that is never changed, including runs that fail.
 
-    with new_run("tuning", model="ou", dataset="...", first=..., last=..., seed=0, settings=settings) as run:
+    with new_run("tuning", model="ou", dataset="...", universe="point_in_time", first=..., last=..., seed=0) as run:
         run.metrics(sharpe=0.41)
         run.save_table("daily", returns)
 
@@ -30,11 +30,22 @@ import pandas as pd
 from .config import ROOT, Settings, load_settings, require_open
 
 PURPOSES = {
-    "check": "tests the code or a method; says nothing about the market",
+    "check": "tests the code, the data or a method; chooses no setting and supports no performance claim",
     "tuning": "an attempt to choose settings; each one counts for the Deflated Sharpe Ratio",
     "result": "a frozen strategy on the years it is judged on",
 }
 SIMULATED = "simulated"            # the dataset name for runs that read no market data
+
+# Which stocks a run reads. Fixed here and not in configs/, so no settings file can turn survivors into evidence.
+POINT_IN_TIME = "point_in_time"
+DEVELOPMENT = "development"
+UNIVERSES = {
+    POINT_IN_TIME: "the most traded S&P 500 members, chosen again each month from what was known then",
+    DEVELOPMENT: "100 companies chosen in 2026, when it was known who had done well; to build and debug only",
+    "index_members": "every S&P 500 member of the day that has prices, for Gate 4",
+}
+DEVELOPMENT_LABEL = "Development set, survivors only"
+
 CODE = ["src", "configs", "scripts", "pyproject.toml", "requirements.txt"]
 
 
@@ -135,6 +146,7 @@ class Run:
     number: int
     places: Places
     start_checksum: str
+    universe: str | None = None
     _metrics: dict = field(default_factory=dict)
     _tables: dict = field(default_factory=dict)
 
@@ -158,10 +170,11 @@ class Run:
         self._tables[name] = _file_checksum(path)
 
     def write_report(self, name: str, text: str) -> Path:
-        """reports/<name>, ending with the number of the run that produced it."""
+        """reports/<name>, ending with the number of the run that produced it. Results on survivors say so."""
         path = self.places.reports / name
+        label = f" {DEVELOPMENT_LABEL}." if self.universe == DEVELOPMENT else ""
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"{text.rstrip()}\n\n*Run {self.name}, {datetime.now(UTC):%Y-%m-%d}.*\n",
+        path.write_text(f"{text.rstrip()}\n\n*Run {self.name}, {datetime.now(UTC):%Y-%m-%d}.{label}*\n",
                         encoding="utf-8", newline="\n")
         return path
 
@@ -180,11 +193,13 @@ class Run:
         return False                      # the error still stops the program
 
 
-def new_run(purpose: str, *, model: str, dataset: str, first: date | None = None, last: date | None = None,
-            seed: int | None = None, settings: Settings | None = None, choices: dict | None = None,
-            note: str = "", allow_uncommitted: bool = False, places: Places | None = None) -> Run:
+def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = None, first: date | None = None,
+            last: date | None = None, seed: int | None = None, settings: Settings | None = None,
+            choices: dict | None = None, note: str = "", allow_uncommitted: bool = False,
+            places: Places | None = None) -> Run:
     """Give the run a number and write its start record.
 
+    universe: one of UNIVERSES. Tuning runs and results need "point_in_time". Simulated data has none.
     first, last: the days the run looks at. Only a run on simulated data may leave them out.
     choices: what this attempt tries, for example {"entry": 1.5}. Runs of one model with equal settings and choices are
     one attempt, whatever their seeds.
@@ -198,6 +213,12 @@ def new_run(purpose: str, *, model: str, dataset: str, first: date | None = None
         if first > last:
             raise RegistryError(f"the run starts on {first}, after it ends on {last}")
         require_open(last)
+    if dataset == SIMULATED and universe:
+        raise RegistryError("a run on simulated data has no universe")
+    if dataset != SIMULATED and universe not in UNIVERSES:
+        raise RegistryError(f"a run on market data needs its universe, one of {', '.join(UNIVERSES)}, not {universe!r}")
+    if universe and universe != POINT_IN_TIME and purpose != "check":
+        raise RegistryError(f"a {purpose} run needs the universe {POINT_IN_TIME}; {universe} is for checks only")
     changed = _git(places.root, "status", "--porcelain", "--", *[c for c in CODE if (places.root / c).exists()])
     if changed and not allow_uncommitted:
         raise RegistryError(f"commit the code first, or this run could never be repeated:\n{changed}")
@@ -206,8 +227,8 @@ def new_run(purpose: str, *, model: str, dataset: str, first: date | None = None
 
     pins = places.root / "requirements.txt"
     content = {
-        "purpose": purpose, "model": model, "dataset": dataset, "first": first, "last": last, "seed": seed,
-        "note": note,
+        "purpose": purpose, "model": model, "dataset": dataset, "universe": universe,
+        "first": first, "last": last, "seed": seed, "note": note,
         "settings": asdict(settings or load_settings()), "choices": choices or {},
         "code": _git(places.root, "rev-parse", "HEAD"), "uncommitted_changes": bool(changed),
         "python": platform.python_version(), "requirements": _file_checksum(pins) if pins.exists() else None,
@@ -231,7 +252,7 @@ def new_run(purpose: str, *, model: str, dataset: str, first: date | None = None
             if not target.exists():
                 raise
             continue
-        return Run(number, places, checksum(numbered))
+        return Run(number, places, checksum(numbered), universe)
 
 
 # ---------------------------------------------------------------- reading

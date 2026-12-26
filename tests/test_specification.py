@@ -5,6 +5,8 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from sharpee.registry import DEVELOPMENT_LABEL
+
 ROOT = Path(__file__).parents[1]
 SPEC = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
 
@@ -35,6 +37,15 @@ def test_every_gate_has_a_question_and_a_pass_mark():
     rows = re.findall(r"^\| (\d) \| (.+?) \| (.+?) \|$", section("Gates"), re.M)
     assert [int(n) for n, _, _ in rows] == list(range(9))
     assert all(question.endswith("?") and mark for _, question, mark in rows)
+
+
+def test_only_the_first_stage_uses_the_surviving_stocks():
+    row = r"^\| ([^|]+?) \| (100 surviving stocks|Point-in-time universe) \|"
+    stages = dict(re.findall(row, section("The two datasets"), re.M))
+    assert list(stages) == ["Initial development", "Statistical baseline", "MLP training", "Transformer training",
+                            "Final evaluation"]
+    assert [s for s, universe in stages.items() if universe == "100 surviving stocks"] == ["Initial development"]
+    assert f'"{DEVELOPMENT_LABEL}"' in section("The two datasets")
 
 
 def test_the_status_table_matches_the_plan():

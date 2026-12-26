@@ -39,7 +39,8 @@ def runs(_):
     for r in logged:
         shown = [f"{k} {v:.4g}" if isinstance(v, float) else f"{k} {v}" for k, v in r.metrics.items()][:4]
         what = ", ".join(shown) or (r.result or {}).get("error") or ""
-        print(f"{r.number:04d}  {r.start['started'][:10]}  {r.start['purpose']:6}  {r.start['model']:16}  "
+        stocks = r.start.get("universe") or r.start["dataset"]           # run 0001 is older than the universe field
+        print(f"{r.number:04d}  {r.start['started'][:10]}  {r.start['purpose']:6}  {r.start['model']:16}  {stocks:13}  "
               f"{r.status:10}  {what}")
     print(f"{len(logged)} runs, {attempts()} settings tried while tuning. No record was changed or removed.")
 

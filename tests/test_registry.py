@@ -156,6 +156,36 @@ def test_wrong_purposes_and_dates_are_refused(places):
     assert start(places, first=None, last=None).number == 1      # simulated data has no dates
 
 
+MARKET = {"dataset": "yahoo-20270101"}
+
+
+@pytest.mark.parametrize("purpose", ["tuning", "result"])
+@pytest.mark.parametrize("universe", ["development", "index_members"])
+def test_only_the_point_in_time_universe_can_choose_or_judge(places, purpose, universe):
+    with pytest.raises(RegistryError, match=f"{purpose} run needs the universe point_in_time; {universe} is"):
+        start(places, purpose=purpose, universe=universe, **MARKET)
+    assert all_runs(places) == []
+    start(places, purpose="check", universe=universe, **MARKET)
+    start(places, purpose=purpose, universe="point_in_time", **MARKET)
+    assert [r.start["universe"] for r in all_runs(places)] == [universe, "point_in_time"]
+
+
+def test_a_run_on_market_data_names_its_universe(places):
+    for wrong in (None, "", "final"):
+        with pytest.raises(RegistryError, match="needs its universe, one of point_in_time, development, index_members"):
+            start(places, purpose="check", universe=wrong, **MARKET)
+    with pytest.raises(RegistryError, match="simulated data has no universe"):
+        start(places, universe="point_in_time")
+    assert all_runs(places) == []
+
+
+def test_a_report_on_the_development_set_says_so(places):
+    with start(places, purpose="check", universe="development", **MARKET) as run:
+        assert "Development set, survivors only.*" in run.write_report("a.md", "# A").read_text(encoding="utf-8")
+    with start(places, universe="point_in_time", **MARKET) as run:
+        assert "survivors" not in run.write_report("b.md", "# B").read_text(encoding="utf-8")
+
+
 def test_code_must_be_committed_first(places):
     (places.root / "src" / "code.py").write_text("x = 2\n")
     with pytest.raises(RegistryError, match="commit the code first"):

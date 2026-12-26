@@ -51,15 +51,39 @@ developed. It stays unchanged on `main`, as the fallback if this project fails.
 
 They are stored, run and reported separately.
 
-| | Development set | Final set |
+| | Development set | Point-in-time set |
 |---|---|---|
-| **Purpose** | Build and debug the code | Every performance claim |
+| **Purpose** | Build and debug the code | Everything that estimates, trains, chooses or judges |
 | **Stocks** | The same 100 companies throughout | The 100 most traded S&P 500 members, chosen again each month |
 | **Companies that left the market** | None | Included, with their final return |
 | **Known bias** | Large. The companies were chosen in 2026, when it was known who had done well | Only from prices that no source has, listed by name |
 | **Label on every result** | "Development set, survivors only" | Share of member-days that have prices |
 
-**Choosing the final set.** On the last trading day of each month, using only what was known then, a stock qualifies if it
+**Which stage uses which:**
+
+| Stage | Universe | Purpose | In the plan |
+|---|---|---|---|
+| Initial development | 100 surviving stocks | Build and debug | While code is being written, in any phase |
+| Statistical baseline | Point-in-time universe | Estimate PCA and OU | 3.3, 4.4 and 5.5, with Gates 3 and 4 |
+| MLP training | Point-in-time universe | Learn residual patterns | 6.1 and 6.3–6.5 |
+| Transformer training | Point-in-time universe | Learn temporal dependencies | 6.2–6.5 |
+| Final evaluation | Point-in-time universe | Compare strategies fairly | Phase 7, 2026 included |
+
+- **The development set decides nothing.** No setting, gate or trained model may come from it. It appears in one report only
+  (7.1), to show how much survivors flatter a result.
+- **Training on the point-in-time universe** means that a stock is an example only in the months when it was in the universe.
+  Its earlier prices may be used as input. A company that later failed or was bought stays in until its last day, with its
+  final return.
+- **Gate 4 uses every index member of the day**, not only the 100. That is point-in-time as well.
+- **The experiment log enforces this.** Every run on market data names its universe, and a tuning run or a result on anything
+  but the point-in-time universe is refused.
+
+**The training years have a weak spot.** Yahoo had prices for 79% of the index at the end of 2016, and for 98% in 2025. The
+free window of OHLC.io starts in December 2021, so it cannot fill 2016–2021. Companies that left are the ones most often
+missing. Without the stocks that fell and never came back, prices can look more mean-reverting than they were. Every
+PCA, OU and training result therefore shows its coverage for each year it uses.
+
+**Choosing the point-in-time set.** On the last trading day of each month, using only what was known then, a stock qualifies if it
 
 1. is a member of the S&P 500 on that day,
 2. has prices on at least 98% of the days that PCA and OU need (312, or 564 with the longer PCA window),
@@ -126,7 +150,7 @@ About half of the book is short, so a borrowing fee of 10% costs roughly 5% of t
 - **2026 is the final test, opened once.** No version of Sharpee has been run on it. Version 1 had registered a test on
   2026, but work on it stopped on 26 December 2026, before that test could run. No 2026 price is downloaded until every setting
   is frozen and the test plan is public (7.5).
-- **Only the final set is used on 2026.** The development stocks were chosen at the end of that year.
+- **Only the point-in-time set is used on 2026.** The development stocks were chosen at the end of that year.
 - **Paper trading comes after that**, on days that have not happened yet.
 
 ## Gates
@@ -180,7 +204,7 @@ Sharpe a year.
 ## What the study can conclude
 
 If Gate 4 fails: **"We found no mean reversion beyond noise."** Otherwise the wording depends on the Sharpe ratio after
-costs, on the final set with the 15-stock book, and on its 95% block-bootstrap interval:
+costs, on the point-in-time set with the 15-stock book, and on its 95% block-bootstrap interval:
 
 | 2022–2025, reused years | Wording |
 |---|---|
@@ -211,6 +235,7 @@ the most likely answer, even for a strategy that works. Each result is reported 
 
 | What | Where |
 |---|---|
+| Whether the training years 2016–2021 also need a minimum price coverage in Gate 1 | Before Phase 1 starts |
 | The main comparison and the smallest difference it can detect | 7.0, before any test year is opened |
 
 ## Change log
@@ -223,3 +248,4 @@ the most likely answer, even for a strategy that works. Each result is reported 
 | 26 December 2026 | Pass marks set. Gate 3 now asks for an overlap of 0.95, and Gate 4 uses all index members | On simulated data, the first proposal for Gate 3 could not fail, and Gate 4 on 100 stocks missed most modest effects |
 | 27 December 2026 | Cost levels set | Planned for 0.4 |
 | 27 December 2026 | Borrowing fee of 5% in the severe scenario instead of 2%, and a new scenario at 10% | The author's cost sheet |
+| 27 December 2026 | Each stage has a fixed universe: PCA, OU and both networks are estimated and trained on the point-in-time set. The "final set" is now called the point-in-time set | The author's table. Before, only performance claims were tied to it |
