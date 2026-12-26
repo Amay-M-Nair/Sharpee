@@ -28,8 +28,8 @@ stock-price prediction project.
 | Backtests, then paper trading | Live money |
 | OU, MLP, Transformer and simple baselines | Version 1's ridge, gradient boosting and temporal CNN |
 
-Everything is written from the start (D1). [Version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0) is abandoned. Its
-code and results stay under the tag `v1.0`.
+Everything is written from the start (D1). [Version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0) is no longer
+developed. It stays unchanged on `main`, as the fallback if this project fails.
 
 ## Parameters
 
@@ -107,7 +107,7 @@ and none from 2020 on.
   sees: the OU fit behind the s-score. A longer input would need a longer gap.
 - **2022–2025 are reused years.** Version 1 was tested on them, so results there are never called unseen.
 - **2026 is the final test, opened once.** No version of Sharpee has been run on it. Version 1 had registered a test on
-  2026 and was abandoned on 26 December 2026, before that test could run. No 2026 price is downloaded until every setting
+  2026, but work on it stopped on 26 December 2026, before that test could run. No 2026 price is downloaded until every setting
   is frozen and the test plan is public (7.5).
 - **Only the final set is used on 2026.** The development stocks were chosen at the end of that year.
 - **Paper trading comes after that**, on days that have not happened yet.
@@ -200,5 +200,5 @@ the most likely answer, even for a strategy that works. Each result is reported 
 |---|---|---|
 | 26 December 2026 | First version | |
 | 26 December 2026 | Gap of 60 days instead of the 30 first planned | The s-score and OU inputs planned for the MLP look back 60 days |
-| 26 December 2026 | 2026 is the final test, before paper trading | Version 1 was abandoned, and its registered 2026 test was withdrawn without being run |
+| 26 December 2026 | 2026 is the final test, before paper trading | Work on version 1 stopped before its registered 2026 test was run |
 | 26 December 2026 | Pass marks set. Gate 3 now asks for an overlap of 0.95, and Gate 4 uses all index members | On simulated data, the first proposal for Gate 3 could not fail, and Gate 4 on 100 stocks missed most modest effects |

@@ -61,10 +61,11 @@ Hedging again works, but the new weights only partly follow the original signal 
 needs its own step (5.1), and the full book stays as a reference.
 
 **4. The years 2020–2025 are no longer unseen, but 2026 is.** Version 1 was tested on 2020–2025. It had also registered a
-test on 2026, but it was abandoned on 26 December 2026, before that test could run. So 2026 can be our own final test, as long
+test on 2026, but work on it stopped on 26 December 2026, before that test could run. So 2026 can be our own final test, as long
 as nobody looks at it early.
 
-**What version 1 is used for.** It is abandoned. Its lessons are used, not its code.
+**What version 1 is used for.** It is no longer developed. Its lessons are used here, not its code. It stays on `main` as
+the fallback if this overhaul fails.
 
 | Phase | What version 1 had | What the new build must do better |
 |---|---|---|
@@ -82,7 +83,7 @@ Settled on 26 December 2026. The [specification](specification.md) holds the det
 
 | | Question | Decision | Why |
 |---|---|---|---|
-| D1 | Start from empty, or build on version 1? | From the start, on the `overhaul` branch, which will replace `main` | The author's decision. Version 1 is abandoned and stays under the tag `v1.0`. Ridge, gradient boosting and the temporal CNN are not rebuilt |
+| D1 | Start from empty, or build on version 1? | From the start, on the `overhaul` branch. `main` keeps version 1 as the fallback, and is replaced only if the overhaul succeeds | The author's decision. Ridge, gradient boosting and the temporal CNN are not rebuilt |
 | D2 | What does "2016 onward" mean? | First trading decision in January 2016. Prices from October 2013 are used only as warm-up | Starting prices in 2016 loses the first 15 months to warm-up, or 27 months with a 504-day window |
 | D3 | What is the unseen test? | 2026, opened once when everything is frozen (7.5). Then paper trading. The walk-forward on 2022–2025 is reported as reused years | See finding 4 |
 | D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
@@ -107,7 +108,8 @@ sees. Validation ends with the same gap.
 - A phase ends at its gate. The answer is written in `docs/gates.md` before the next phase starts.
 - A failed gate sends us back to the phase it names, **at most twice**. After that we write up the negative result.
   Without a limit, the loops in the proposal become a search for a lucky setting.
-- Work is committed on the `overhaul` branch. Merging the pull request makes `main` an exact copy of it.
+- **All work is committed and pushed on the `overhaul` branch only. `main` is not touched.** It holds version 1, the fallback.
+  The pull request stays a draft, and is merged only when the author decides that the overhaul has succeeded.
 - **No download goes past 31 December 2025** until 7.5. Seeing 2026 early would spend the only unseen year.
 - Raw prices are never committed. The repository is public, and the providers restrict sharing.
 
@@ -429,6 +431,7 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 | Free data misses failed companies | Gate 1. OHLC.io may cover the test years for free |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
+| The overhaul fails | Work goes back to `main`, which is unchanged. Version 1's data download needs one repair first: its index membership file was renamed on 21 December 2026 |
 | 2026 is seen too early | The code refuses later dates until 7.5, and a test guards it |
 
 ## Gaps in the proposal
