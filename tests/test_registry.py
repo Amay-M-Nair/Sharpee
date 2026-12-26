@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -80,6 +81,15 @@ def test_a_run_that_fails_is_recorded_and_still_stops_the_program(places):
         1 / 0  # noqa: B018
     assert open_run(1, places).status == "failed"
     assert open_run(1, places).result["error"] == "ZeroDivisionError: division by zero"
+
+
+def test_a_failure_does_not_publish_local_folders(places):
+    secret, inside = Path.home() / "Downloads" / "prices.csv", places.root / "data" / "x.parquet"
+    with pytest.raises(FileNotFoundError), start(places):
+        raise FileNotFoundError(2, f"missing {inside} and {secret.as_posix()}", str(secret))
+    error = open_run(1, places).result["error"]
+    assert "prices.csv" in error and "x.parquet" in error
+    assert Path.home().name not in error and str(places.root) not in error
 
 
 def test_a_broken_number_makes_the_run_fail(places):

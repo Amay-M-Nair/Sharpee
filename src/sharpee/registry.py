@@ -104,6 +104,14 @@ def _read(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _without_folders(text: str, root: Path) -> str:
+    """Records are public, so an error message must not show where the project or the user's files are."""
+    for folder, short in ((root, "<project>"), (Path.home(), "<home>")):
+        for form in {str(folder), str(folder).replace("\\", "\\\\"), folder.as_posix()}:
+            text = text.replace(form, short)
+    return text
+
+
 def _git(root: Path, *args: str) -> str:
     done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", check=False)
     if done.returncode:
@@ -167,7 +175,8 @@ class Run:
         return self
 
     def __exit__(self, kind, error, _):
-        self._finish("failed" if kind else "finished", f"{kind.__name__}: {error}" if kind else None)
+        message = _without_folders(f"{kind.__name__}: {error}", self.places.root) if kind else None
+        self._finish("failed" if kind else "finished", message)
         return False                      # the error still stops the program
 
 

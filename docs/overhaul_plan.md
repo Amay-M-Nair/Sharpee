@@ -17,7 +17,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
-| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 4 |
+| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on free or paid data | 4 | 0 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
@@ -144,12 +144,15 @@ sees. Validation ends with the same gap.
   - [x] Refuse any date after 31 December 2025 until 7.5. The limit is in the code, so no settings file can lift it.
   - [x] Keep the settings and the specification the same, with a test.
   - *Done when:* a wrong or unknown setting stops the program with a clear message.
-- [ ] **0.5 Experiment log (new)** · `src/sharpee/registry.py`
+- [x] **0.5 Experiment log (new)** · `src/sharpee/registry.py`, `reports/runs/`
   - *Why added:* it appears in the proposal's architecture but in no phase. The Deflated Sharpe Ratio in 7.3 needs a
     count of every attempt, including OU's.
-  - [ ] Give each run an ID and save its settings, seed, code version, dataset version, dates and results.
-  - [ ] Refuse to overwrite or delete a run.
-  - [ ] Write new results to `reports/`, each with the ID of its run.
+  - [x] Give each run a number and save its settings, seed, code version, dataset version, dates and results. Runs that fail
+    or never finish are recorded too.
+  - [x] Never overwrite a run, and notice any record that was changed or removed. `sharpee runs` checks this on GitHub at
+    every push.
+  - [x] Commit the records, so that the log survives this computer. Large tables stay local, with their checksums logged.
+  - [x] Put the number of its run on every report.
   - *Done when:* a saved run opens again with the same numbers.
 
 **Gate 0: is it clear what counts as success and as failure?** Pass mark in the [specification](specification.md#gates).

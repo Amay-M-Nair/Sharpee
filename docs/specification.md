@@ -156,7 +156,7 @@ code reads them, and a test keeps both the same.
 - The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
   least 100 of them.
 
-**Why these numbers.** [`calibrate_gates.py`](../scripts/calibrate_gates.py) tests both gates on simulated data:
+**Why these numbers.** [`calibrate_gates.py`](../scripts/calibrate_gates.py) tests both gates on simulated data (run 0001):
 
 | Gate 3, simulated market | Average overlap | Correlation with the market | Passes |
 |---|---|---|---|
@@ -203,7 +203,8 @@ the most likely answer, even for a strategy that works. Each result is reported 
 - Returns are simple, not logarithmic, and a year has 252 trading days.
 - Costs are in basis points per dollar traded, counting buys and sells.
 - Every setting is in [`configs/`](../configs/). A wrong or unknown one stops the program.
-- Every run records its settings, seed, code version and dataset version (0.5).
+- Every run is logged in [`reports/runs/`](../reports/runs/) with its settings, seed, code version and dataset version, even
+  if it fails. Only committed code can be run for the log.
 - A missing price stays missing. It is never filled with the previous close.
 
 ## Decided later
