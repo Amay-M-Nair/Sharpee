@@ -4,7 +4,7 @@ Everything here is simulated. No market data is read, so running it cannot influ
 
     python scripts/calibrate_gates.py          # both gates, about a minute
     python scripts/calibrate_gates.py gate3    # one of them
-    python scripts/calibrate_gates.py --log    # and record the pass rates in the experiment log
+    python scripts/calibrate_gates.py --log    # and record the results in the experiment log
 """
 
 import os
@@ -123,8 +123,8 @@ def gate3_run(job) -> tuple[float, float, float]:
 
 
 def gate4(pool) -> dict:
-    """Print the table and return the pass rates."""
-    rates = {}
+    """Print the table and return every number that the specification quotes."""
+    results = {}
     print(f"Gate 4: {DAYS} days. IC = mean daily rank correlation of the signal with the return two days later")
     for stocks in (100, 450):
         noise = np.array(list(pool.map(gate4_run, [(i, stocks, 0.0) for i in range(NOISE_RUNS)], chunksize=5)))
@@ -135,27 +135,30 @@ def gate4(pool) -> dict:
                 gate4_run, [(1000 + i, stocks, share) for i in range(EFFECT_RUNS)], chunksize=5)))
             fits, signal = runs[:, 0] > bar, runs[:, 1] - 1.96 * runs[:, 2] > 0
             both = fits & signal
-            rates[f"gate4_{stocks}_stocks_share_{share:g}"] = both.mean()
+            name = f"gate4_{stocks}_stocks_share_{share:g}"
+            results |= {name: both.mean(), f"{name}_sharpe": runs[:, 3].mean()}
             print(f"    reverting share {share:4.0%}: fits {runs[:, 0].mean():.3f}  IC {runs[:, 1].mean():+.4f} "
                   f"(error {runs[:, 2].mean():.4f})  Sharpe {runs[:, 3].mean():+.2f} "
                   f" | passes on fits {fits.mean():4.0%}, on signal {signal.mean():4.0%}, on both {both.mean():4.0%}")
-    return rates
+    return results
 
 
 def gate3(pool) -> dict:
-    """Print the table and return the pass rates."""
-    rates = {}
+    """Print the table and return every number that the specification quotes."""
+    results = {}
     mark = SETTINGS.gates.factors
     print("Gate 3: 100 stocks, 5 factors, 252 days, refit monthly")
     for label, drift in (("constant factors", None), ("half-life 5 years", 1260), ("half-life 1 year", 252),
                          ("half-life 3 months", 63)):
         g = np.array(list(pool.map(gate3_run, [(i, drift) for i in range(20)], chunksize=2)))
         passed = (g[:, 0] >= mark.min_overlap) & (g[:, 2] < mark.max_market_correlation)
-        rates[f"gate3_{label.replace(' ', '_')}"] = passed.mean()
+        name = f"gate3_{label.replace(' ', '_')}"
+        results |= {name: passed.mean(), f"{name}_overlap": g[:, 0].mean(),
+                    f"{name}_market_correlation": g[:, 2].mean()}
         print(f"    {label:18s}: overlap mean {g[:, 0].mean():.3f} (runs {g[:, 0].min():.3f} to {g[:, 0].max():.3f}), "
               f"lowest month {g[:, 1].mean():.3f}, |correlation with the market| {g[:, 2].mean():.3f} "
               f"(at most {g[:, 2].max():.3f}) | passes {passed.mean():4.0%}")
-    return rates
+    return results
 
 
 def main(args: list[str]):
