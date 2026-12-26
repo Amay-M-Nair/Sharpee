@@ -13,9 +13,12 @@ from concurrent.futures import ProcessPoolExecutor
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # one thread per worker process
 import numpy as np  # noqa: E402
 
+from sharpee.config import load_settings  # noqa: E402
+
+SETTINGS = load_settings()
 DAYS = 1512        # 2016-2021, the years Gates 3 and 4 may look at
-WINDOW = 60        # days in one OU fit
-KAPPA_MIN = 252 / 30
+WINDOW = SETTINGS.strategies.ou.window
+MIN_SPEED = SETTINGS.strategies.ou.min_speed
 NOISE_RUNS, EFFECT_RUNS = 100, 40
 
 
@@ -39,7 +42,7 @@ def ou_scores(eps: np.ndarray, block: int = 50) -> tuple[np.ndarray, np.ndarray]
     b_ok = np.where(ok, b, 0.5)
     sigma_eq = np.sqrt(np.maximum(v1 - b_ok**2 * v0, 1e-18) / (1 - b_ok**2))
     s = (x1[n - 1:] - (m1 - b_ok * m0) / (1 - b_ok)) / sigma_eq
-    passes = ok & (-np.log(b_ok) * 252 > KAPPA_MIN)
+    passes = ok & (-np.log(b_ok) * 252 > MIN_SPEED)
     return np.where(passes, s, 0.0), passes
 
 
@@ -83,7 +86,7 @@ def gate3_run(job) -> tuple[float, float, float]:
     """Monthly correlation PCA on a simulated market -> mean and lowest factor overlap, residual correlation with it."""
     seed, drift = job
     rng = np.random.default_rng(seed)
-    n, k, w = 100, 5, 252
+    n, k, w = SETTINGS.data.universe_size, SETTINGS.pca.factors, SETTINGS.pca.window
     # the first factor takes about 37% of the variance and five factors about 52%, as in real large US stocks
     size = np.sqrt([0.36, 0.045, 0.04, 0.035, 0.03])
     load = rng.normal(size=(n, k))
@@ -121,7 +124,7 @@ def gate4(pool):
     print(f"Gate 4: {DAYS} days. IC = mean daily rank correlation of the signal with the return two days later")
     for stocks in (100, 450):
         noise = np.array(list(pool.map(gate4_run, [(i, stocks, 0.0) for i in range(NOISE_RUNS)], chunksize=5)))
-        bar = np.quantile(noise[:, 0], 0.95)
+        bar = np.quantile(noise[:, 0], SETTINGS.gates.mean_reversion.noise_quantile)
         print(f"  {stocks} stocks: 95% of noise runs have fewer than {bar:.3f} of fits passing")
         for share in (0.0, 0.02, 0.05, 0.10):
             runs = noise if share == 0 else np.array(list(pool.map(
@@ -134,13 +137,15 @@ def gate4(pool):
 
 
 def gate3(pool):
+    mark = SETTINGS.gates.factors
     print("Gate 3: 100 stocks, 5 factors, 252 days, refit monthly")
     for label, drift in (("constant factors", None), ("half-life 5 years", 1260), ("half-life 1 year", 252),
                          ("half-life 3 months", 63)):
         g = np.array(list(pool.map(gate3_run, [(i, drift) for i in range(20)], chunksize=2)))
         print(f"    {label:18s}: overlap mean {g[:, 0].mean():.3f} (runs {g[:, 0].min():.3f} to {g[:, 0].max():.3f}), "
               f"lowest month {g[:, 1].mean():.3f}, |correlation with the market| {g[:, 2].mean():.3f} "
-              f"(at most {g[:, 2].max():.3f})")
+              f"(at most {g[:, 2].max():.3f}) | passes "
+              f"{((g[:, 0] >= mark.min_overlap) & (g[:, 2] < mark.max_market_correlation)).mean():4.0%}")
 
 
 if __name__ == "__main__":

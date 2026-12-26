@@ -1,0 +1,11 @@
+# Which prices are used, and which stocks qualify (specification: The two datasets)
+first_price_date: 2013-10-01      # warm-up only: enough for 504 days of PCA and 60 of OU before 2016
+first_decision_date: 2016-01-01
+last_date: 2025-12-31             # the code refuses anything later until 7.5, whatever is written here
+benchmark: SPY                    # also defines the trading calendar
+development_universe: configs/development_universe.csv
+
+universe_size: 100                # most traded S&P 500 members, chosen again each month
+min_price: 5.0                    # dollars, at the price as traded that day
+min_history: 0.98                 # share of the days needed by PCA and OU that must have a price
+dollar_volume_days: 20            # the ranking uses the median over this many days

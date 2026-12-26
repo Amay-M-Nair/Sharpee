@@ -93,6 +93,21 @@ and none from 2020 on.
 | Fill the trade | At the open of day `t+1` |
 | Earn the return | From the open of `t+1` to the open of `t+2`, dividends included |
 
+## Costs
+
+These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
+
+| Scenario | Per dollar traded | Borrowing, per year | Extra days of delay |
+|---|---|---|---|
+| `base` | 5 bps | 0.5% | 0 |
+| `free` | 0 bps | 0.0% | 0 |
+| `double` | 10 bps | 1.0% | 0 |
+| `severe` | 20 bps | 2.0% | 0 |
+| `late` | 5 bps | 0.5% | 1 |
+
+The 5 bps are commission 0.5, spread 1.5 and slippage 3.0. Most of it is slippage, because we trade at the open, when prices
+are least settled. The base level is the same as in version 1.
+
 ## Periods
 
 | Fold | Train | Validate | Test | Training days |
@@ -115,7 +130,8 @@ and none from 2020 on.
 ## Gates
 
 Each phase ends with a gate. The answer is written in `docs/gates.md` before the next phase starts. These pass marks were set
-on 26 December 2026, before any data was downloaded.
+on 26 December 2026, before any data was downloaded. The numbers are also in [`gates.yaml`](../configs/gates.yaml), where the
+code reads them, and a test keeps both the same.
 
 | Gate | Question | Pass mark |
 |---|---|---|
@@ -184,6 +200,7 @@ the most likely answer, even for a strategy that works. Each result is reported 
 
 - Returns are simple, not logarithmic, and a year has 252 trading days.
 - Costs are in basis points per dollar traded, counting buys and sells.
+- Every setting is in [`configs/`](../configs/). A wrong or unknown one stops the program.
 - Every run records its settings, seed, code version and dataset version (0.5).
 - A missing price stays missing. It is never filled with the previous close.
 
@@ -191,7 +208,6 @@ the most likely answer, even for a strategy that works. Each result is reported 
 
 | What | Where |
 |---|---|
-| Cost levels | 0.4 |
 | The main comparison and the smallest difference it can detect | 7.0, before any test year is opened |
 
 ## Change log
@@ -202,3 +218,4 @@ the most likely answer, even for a strategy that works. Each result is reported 
 | 26 December 2026 | Gap of 60 days instead of the 30 first planned | The s-score and OU inputs planned for the MLP look back 60 days |
 | 26 December 2026 | 2026 is the final test, before paper trading | Work on version 1 stopped before its registered 2026 test was run |
 | 26 December 2026 | Pass marks set. Gate 3 now asks for an overlap of 0.95, and Gate 4 uses all index members | On simulated data, the first proposal for Gate 3 could not fail, and Gate 4 on 100 stocks missed most modest effects |
+| 27 December 2026 | Cost levels set | Planned for 0.4 |

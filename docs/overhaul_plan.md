@@ -17,7 +17,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
-| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 3 |
+| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 4 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on free or paid data | 4 | 0 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
@@ -106,6 +106,8 @@ sees. Validation ends with the same gap.
 
 - One subphase at a time, in order. A subphase is done when its *Done when* line is true.
 - A phase ends at its gate. The answer is written in `docs/gates.md` before the next phase starts.
+- **Software decides every gate that has a number.** Each phase adds its part of a `sharpee gate` command, which measures the
+  result, compares it with `configs/gates.yaml` and writes the answer. What needs a person is written beside it.
 - A failed gate sends us back to the phase it names, **at most twice**. After that we write up the negative result.
   Without a limit, the loops in the proposal become a search for a lucky setting.
 - **All work is committed and pushed on the `overhaul` branch only. `main` is not touched.** It holds version 1, the fallback.
@@ -136,16 +138,18 @@ sees. Validation ends with the same gap.
   - [x] Set a pass mark for each gate, and the wording for each possible result.
   - [x] Check on simulated data that noise fails, and that a real effect can pass.
   - *Done when:* each gate has a number or a yes/no rule, committed before Phase 1 starts.
-- [ ] **0.4 Settings** · `configs/`, `src/sharpee/config.py`
-  - [ ] One file per topic: data, PCA, strategies, costs and evaluation. Check every value when it is loaded.
-  - [ ] Write new results to `reports/`, each with the ID of its run.
-  - [ ] Refuse any date after 31 December 2025 until 7.5.
+- [x] **0.4 Settings** · `configs/`, `src/sharpee/config.py`
+  - [x] One file per topic: data, PCA, strategies, portfolio, costs, evaluation and gates. Check every value when it is loaded.
+  - [x] Set the cost levels.
+  - [x] Refuse any date after 31 December 2025 until 7.5. The limit is in the code, so no settings file can lift it.
+  - [x] Keep the settings and the specification the same, with a test.
   - *Done when:* a wrong or unknown setting stops the program with a clear message.
 - [ ] **0.5 Experiment log (new)** · `src/sharpee/registry.py`
   - *Why added:* it appears in the proposal's architecture but in no phase. The Deflated Sharpe Ratio in 7.3 needs a
     count of every attempt, including OU's.
   - [ ] Give each run an ID and save its settings, seed, code version, dataset version, dates and results.
   - [ ] Refuse to overwrite or delete a run.
+  - [ ] Write new results to `reports/`, each with the ID of its run.
   - *Done when:* a saved run opens again with the same numbers.
 
 **Gate 0: is it clear what counts as success and as failure?** Pass mark in the [specification](specification.md#gates).
@@ -203,6 +207,7 @@ Training years may have less coverage, and it is reported.
 - [ ] **2.1 Ingestion pipeline** · `src/sharpee/ingestion/`
   - [ ] Save each download in a new folder with its own ID. Never overwrite one.
   - [ ] Store a checksum per file and check it on opening.
+  - [ ] Call `require_open` before every download, so that no provider can deliver 2026 early.
   - [ ] Send data that fails validation to a quarantine folder with an error report.
   - *Done when:* a second download leaves the first unchanged, and one altered byte is caught.
 - [ ] **2.2 Validation** · `src/sharpee/validation/`

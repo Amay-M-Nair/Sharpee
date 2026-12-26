@@ -1,0 +1,5 @@
+# Rolling PCA, refitted at the start of each month. 3.3 compares other values and may replace these.
+window: 252                       # trading days
+factors: 5
+matrix: correlation               # or covariance
+shrinkage: false

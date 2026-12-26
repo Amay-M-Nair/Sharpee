@@ -36,7 +36,10 @@ Then check it:
 ```
 ruff check .
 pytest
+sharpee settings
 ```
+
+The last command checks every file in `configs/` and prints the values that would run.
 
 ## Folders
 
