@@ -23,13 +23,14 @@ dependencies = [
 sharpee = "sharpee.cli:main"
 
 [project.optional-dependencies]
-dev = ["packaging>=24.0", "pytest>=9.0", "ruff>=0.13"]
+dev = ["packaging>=24.0", "pytest>=9.0", "pytest-xdist>=3.8", "ruff>=0.13"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-n 4"          # four tests at a time
 
 [tool.ruff]
 line-length = 120

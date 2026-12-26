@@ -14,7 +14,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      # The full history, because the check of the experiment log looks for changed or removed records in it
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v6
         with:
@@ -34,3 +37,6 @@ jobs:
 
       - name: Settings
         run: sharpee settings
+
+      - name: Experiment log
+        run: sharpee runs

@@ -2,6 +2,8 @@
 #    uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 -o requirements.txt
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
+execnet==2.1.2
+    # via pytest-xdist
 iniconfig==2.3.1
     # via pytest
 numpy==2.4.6 ; python_full_version < '3.12'
@@ -19,12 +21,18 @@ packaging==26.4
 pandas==3.1.2
     # via sharpee (pyproject.toml)
 pluggy==1.7.0
-    # via pytest
+    # via
+    #   pytest
+    #   pytest-xdist
 pyarrow==27.0.0
     # via sharpee (pyproject.toml)
 pygments==2.21.1
     # via pytest
 pytest==9.2.0
+    # via
+    #   sharpee (pyproject.toml)
+    #   pytest-xdist
+pytest-xdist==3.9.0
     # via sharpee (pyproject.toml)
 python-dateutil==4.0.0
     # via pandas

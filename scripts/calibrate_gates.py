@@ -4,6 +4,7 @@ Everything here is simulated. No market data is read, so running it cannot influ
 
     python scripts/calibrate_gates.py          # both gates, about a minute
     python scripts/calibrate_gates.py gate3    # one of them
+    python scripts/calibrate_gates.py --log    # and record the pass rates in the experiment log
 """
 
 import os
@@ -14,6 +15,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # one thread per worker proc
 import numpy as np  # noqa: E402
 
 from sharpee.config import load_settings  # noqa: E402
+from sharpee.registry import SIMULATED, new_run  # noqa: E402
 
 SETTINGS = load_settings()
 DAYS = 1512        # 2016-2021, the years Gates 3 and 4 may look at
@@ -120,7 +122,9 @@ def gate3_run(job) -> tuple[float, float, float]:
     return float(np.mean(overlap)), float(np.min(overlap)), float(np.mean(corr))
 
 
-def gate4(pool):
+def gate4(pool) -> dict:
+    """Print the table and return the pass rates."""
+    rates = {}
     print(f"Gate 4: {DAYS} days. IC = mean daily rank correlation of the signal with the return two days later")
     for stocks in (100, 450):
         noise = np.array(list(pool.map(gate4_run, [(i, stocks, 0.0) for i in range(NOISE_RUNS)], chunksize=5)))
@@ -131,25 +135,45 @@ def gate4(pool):
                 gate4_run, [(1000 + i, stocks, share) for i in range(EFFECT_RUNS)], chunksize=5)))
             fits, signal = runs[:, 0] > bar, runs[:, 1] - 1.96 * runs[:, 2] > 0
             both = fits & signal
+            rates[f"gate4_{stocks}_stocks_share_{share:g}"] = both.mean()
             print(f"    reverting share {share:4.0%}: fits {runs[:, 0].mean():.3f}  IC {runs[:, 1].mean():+.4f} "
                   f"(error {runs[:, 2].mean():.4f})  Sharpe {runs[:, 3].mean():+.2f} "
                   f" | passes on fits {fits.mean():4.0%}, on signal {signal.mean():4.0%}, on both {both.mean():4.0%}")
+    return rates
 
 
-def gate3(pool):
+def gate3(pool) -> dict:
+    """Print the table and return the pass rates."""
+    rates = {}
     mark = SETTINGS.gates.factors
     print("Gate 3: 100 stocks, 5 factors, 252 days, refit monthly")
     for label, drift in (("constant factors", None), ("half-life 5 years", 1260), ("half-life 1 year", 252),
                          ("half-life 3 months", 63)):
         g = np.array(list(pool.map(gate3_run, [(i, drift) for i in range(20)], chunksize=2)))
+        passed = (g[:, 0] >= mark.min_overlap) & (g[:, 2] < mark.max_market_correlation)
+        rates[f"gate3_{label.replace(' ', '_')}"] = passed.mean()
         print(f"    {label:18s}: overlap mean {g[:, 0].mean():.3f} (runs {g[:, 0].min():.3f} to {g[:, 0].max():.3f}), "
               f"lowest month {g[:, 1].mean():.3f}, |correlation with the market| {g[:, 2].mean():.3f} "
-              f"(at most {g[:, 2].max():.3f}) | passes "
-              f"{((g[:, 0] >= mark.min_overlap) & (g[:, 2] < mark.max_market_correlation)).mean():4.0%}")
+              f"(at most {g[:, 2].max():.3f}) | passes {passed.mean():4.0%}")
+    return rates
+
+
+def main(args: list[str]):
+    gates = {"gate3": gate3, "gate4": gate4}
+    names = [a for a in args if a != "--log"] or list(gates)
+
+    def measure() -> dict:
+        with ProcessPoolExecutor(max_workers=6) as pool:
+            return {k: v for name in names for k, v in gates[name](pool).items()}
+
+    if "--log" not in args:
+        measure()
+        return
+    with new_run("check", model="gate-calibration", dataset=SIMULATED, settings=SETTINGS, seed=0,
+                 note="How often simulated noise and simulated effects pass Gates 3 and 4") as run:
+        run.metrics(**measure())
+    print(f"logged as run {run.name}")
 
 
 if __name__ == "__main__":
-    gates = {"gate3": gate3, "gate4": gate4}
-    with ProcessPoolExecutor(max_workers=6) as executor:
-        for name in sys.argv[1:] or gates:
-            gates[name](executor)
+    main(sys.argv[1:])
