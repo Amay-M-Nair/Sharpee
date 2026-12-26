@@ -14,6 +14,7 @@ the same portfolio limits, execution and costs.
 
 ## Plan
 
+[docs/specification.md](docs/specification.md) says what is tested, on which data and under which rules.
 [docs/overhaul_plan.md](docs/overhaul_plan.md) lists every phase, what is done, and the gate that each phase has to pass.
 Three rules hold throughout:
 

@@ -17,7 +17,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
-| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 1 |
+| [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 2 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on free or paid data | 4 | 0 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
@@ -81,7 +81,7 @@ and frozen settings are intact, and the January replication needs only those.
 
 ## Decisions
 
-Settled on 26 December 2026.
+Settled on 26 December 2026. The [specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
@@ -95,12 +95,13 @@ Settled on 26 December 2026.
 
 | Fold | Train | Validate | Test | Training days (D2) | If prices start in 2016 |
 |---|---|---|---|---|---|
-| 1 | 2016–2019 | 2020–2021 | 2022 | 976 | 664 |
-| 2 | 2016–2020 | 2021–2022 | 2023 | 1,229 | 917 |
-| 3 | 2016–2021 | 2022–2023 | 2024 | 1,481 | 1,169 |
-| 4 | 2016–2022 | 2023–2024 | 2025 | 1,732 | 1,420 |
+| 1 | 2016–2019 | 2020–2021 | 2022 | 946 | 634 |
+| 2 | 2016–2020 | 2021–2022 | 2023 | 1,199 | 887 |
+| 3 | 2016–2021 | 2022–2023 | 2024 | 1,451 | 1,139 |
+| 4 | 2016–2022 | 2023–2024 | 2025 | 1,702 | 1,390 |
 
-Training days are counted after a 30-day gap at the end of the training period. Validation ends with the same gap.
+Training days are counted after a 60-day gap at the end of the training period, which is the longest input any model
+sees. Validation ends with the same gap.
 
 ## How we work
 
@@ -125,11 +126,11 @@ Training days are counted after a 30-day gap at the end of the training period. 
   - [x] Create the new folder structure, and pin the package versions.
   - [x] Run the tests and the linter on GitHub at every push.
   - *Done when:* a fresh clone installs with one command, the checks pass, and `main` is unchanged.
-- [ ] **0.2 Research specification** · `docs/specification.md`
-  - [ ] Write down the question, the three rules and the scope: US stocks, daily data, SPY as benchmark, no live money.
-  - [ ] Record D1 to D5, and add the list of 100 development stocks.
-  - [ ] Define two separate datasets: the 100 surviving **development** stocks, and the **final** set, which is the 100
-    most traded S&P 500 members of each day, including companies that later left.
+- [x] **0.2 Research specification** · `docs/specification.md`
+  - [x] Write down the question, the three rules and the scope: US stocks, daily data, SPY as benchmark, no live money.
+  - [x] Record D1 to D5, and add the list of 100 development stocks.
+  - [x] Define two separate datasets: the 100 surviving **development** stocks, and the **final** set, which is the 100
+    most traded S&P 500 members, chosen again each month, including companies that later left.
   - *Done when:* every parameter in the proposal's Phase 0 table has a final value.
 - [ ] **0.3 Gate thresholds (new)** · `docs/specification.md`
   - *Why added:* the proposal has gates but no numbers. A pass mark chosen after the result is not a test.
@@ -161,7 +162,7 @@ Training days are counted after a 30-day gap at the end of the training period. 
   | Yahoo Finance | Main prices | Had no prices for 250 of 884 past members since 2008. Year-end coverage of the index rose from 79% in 2016 to 98% in 2025 |
   | OHLC.io | Second source, delisted stocks | Free: 100 stocks a day, five years back (now December 2021), personal use only. Says it keeps the history of stocks that stopped trading |
   | Alpha Vantage | Listing and delisting dates | Free: 25 requests a day. Only the last 100 days of prices are free, so it cannot supply history |
-  | `fja05680/sp500` | Index membership by day | Already used in version 1 |
+  | `fja05680/sp500` | Index membership by day | Renamed its file and rebuilt its history in December 2026. Pin one exact version |
   | FNSPID archive | Older delisted stocks | From the earlier dropped plan, not checked again: covers 57% of the days Yahoo lacks, non-commercial use |
   | Sharadar, Norgate | Paid fallback | Both include delisted stocks. Published prices disagree, so ask the vendors at Gate 1 |
 
@@ -225,7 +226,7 @@ test year (2022–2025), with every gap named. Training years may be lower, and 
 - [ ] **2.5 Full download (new)** · `reports/coverage.md`
   - *Why added:* the proposal forbids the full download before Gate 1 but never schedules it.
   - [ ] Download the 100 development stocks and SPY, then every index member since October 2013.
-  - [ ] Build the final set day by day, using only what was known that day.
+  - [ ] Build the final set month by month, using only what was known on the day of the choice.
   - *Done when:* changing a future price changes nothing in any past universe.
 
 **Gate 2:** Does every validation check pass or have a written explanation, and does a rebuild give the same checksums?
