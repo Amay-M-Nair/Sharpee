@@ -1,5 +1,5 @@
 # Trading costs: assumptions, not quotes from a broker. Every strategy pays the same.
-# *_bps are basis points per dollar traded, on buys and sells. *_per_year are yearly rates.
+# *_bps are basis points per dollar traded, one-way: paid on each buy and each sell. *_per_year are yearly rates.
 book_size: 1000000                # dollars; used to compare our trades with each stock's daily volume
 
 base:                             # 5 bps in total, plus borrowing
@@ -15,5 +15,6 @@ base:                             # 5 bps in total, plus borrowing
 scenarios:
   free: {commission_bps: 0.0, spread_bps: 0.0, slippage_bps: 0.0, borrow_per_year: 0.0}
   double: {commission_bps: 1.0, spread_bps: 3.0, slippage_bps: 6.0, borrow_per_year: 0.01}
-  severe: {commission_bps: 1.0, spread_bps: 6.0, slippage_bps: 8.0, impact_bps: 5.0, borrow_per_year: 0.02}
+  severe: {commission_bps: 1.0, spread_bps: 6.0, slippage_bps: 8.0, impact_bps: 5.0, borrow_per_year: 0.05}
+  extreme_borrow: {borrow_per_year: 0.10}   # only borrowing changes
   late: {delay_days: 1}

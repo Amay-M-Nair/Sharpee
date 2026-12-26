@@ -97,16 +97,18 @@ and none from 2020 on.
 
 These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
 
-| Scenario | Per dollar traded | Borrowing, per year | Extra days of delay |
+| Scenario | Per dollar traded, one-way | Borrowing for shorts, per year | Extra days of delay |
 |---|---|---|---|
 | `base` | 5 bps | 0.5% | 0 |
 | `free` | 0 bps | 0.0% | 0 |
 | `double` | 10 bps | 1.0% | 0 |
-| `severe` | 20 bps | 2.0% | 0 |
+| `severe` | 20 bps | 5.0% | 0 |
+| `extreme_borrow` | 5 bps | 10.0% | 0 |
 | `late` | 5 bps | 0.5% | 1 |
 
 The 5 bps are commission 0.5, spread 1.5 and slippage 3.0. Most of it is slippage, because we trade at the open, when prices
 are least settled. The base level is the same as in version 1.
+About half of the book is short, so a borrowing fee of 10% costs roughly 5% of the book per year.
 
 ## Periods
 
@@ -219,3 +221,4 @@ the most likely answer, even for a strategy that works. Each result is reported 
 | 26 December 2026 | 2026 is the final test, before paper trading | Work on version 1 stopped before its registered 2026 test was run |
 | 26 December 2026 | Pass marks set. Gate 3 now asks for an overlap of 0.95, and Gate 4 uses all index members | On simulated data, the first proposal for Gate 3 could not fail, and Gate 4 on 100 stocks missed most modest effects |
 | 27 December 2026 | Cost levels set | Planned for 0.4 |
+| 27 December 2026 | Borrowing fee of 5% in the severe scenario instead of 2%, and a new scenario at 10% | The author's cost sheet |
