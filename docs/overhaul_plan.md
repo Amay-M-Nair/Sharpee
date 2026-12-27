@@ -18,7 +18,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
-| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on free or paid data | 4 | 0 |
+| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 0 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
@@ -79,7 +79,8 @@ the fallback if this overhaul fails.
 
 ## Decisions
 
-D1 to D5 were settled on 26 December 2026, and D6 a day later. The [specification](specification.md) holds the details, and it wins if the two differ.
+D1 to D5 were settled on 26 December 2026, and D6 and D7 a day later. The [specification](specification.md) holds the
+details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
@@ -89,6 +90,7 @@ D1 to D5 were settled on 26 December 2026, and D6 a day later. The [specificatio
 | D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
 | D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen. It is added to the repository in 0.2 |
 | D6 | Which stocks does each stage use? | The 100 development stocks only to build and debug. PCA, OU, both networks and the evaluation use the point-in-time universe | The author's decision. A model trained on survivors learns from companies that were known to do well |
+| D7 | Which data sources? | Free ones only, with yfinance as the main source. Nothing in this plan needs a purchase | The author's decision: this is a personal project |
 
 **Proposed folds.** Tuning uses fold 1 only.
 
@@ -170,23 +172,31 @@ sees. Validation ends with the same gap.
 
 - [ ] **1.1 Data sources** · `docs/data_sources.md`
 
-  Checked on 26 December 2026:
+  Checked on 27 December 2026. "Gap" means companies that left the market and are missing from Yahoo, about 135 of them:
 
   | Provider | Use | What we found |
   |---|---|---|
-  | Yahoo Finance | Main prices | Had no prices for 250 of 884 past members since 2008. Year-end coverage of the index rose from 79% in 2016 to 98% in 2025 |
-  | OHLC.io | Second source, delisted stocks | Free: 100 stocks a day, five years back (now December 2021), personal use only. Says it keeps the history of stocks that stopped trading |
-  | Alpha Vantage | Listing and delisting dates | Free: 25 requests a day. Only the last 100 days of prices are free, so it cannot supply history |
+  | yfinance (Yahoo) | Main prices | Has every index member that is still listed, but few that left: 81% of member-days in 2016, 97% in 2025 |
+  | Alpaca, free plan | Fills the gap. Second opinion on opening prices | Daily prices since 2016, 200 requests a minute. Its staff say that delisted symbols stay in the database. **Not tested yet:** that needs a free account. Personal use only |
+  | FNSPID archive | Reserve for the gap, and prices from before 2016 | Holds about half of the gap for 2016–2023, nothing later. Its licence allows non-commercial use |
+  | OHLC.io, free plan | Reserve for the gap | 100 stocks a day, back to December 2021. Personal use only |
+  | Sharadar's free list of securities | IDs, ticker changes, first and last trading days | Covers 99.9% of index member-days. The prices themselves are paid, except for the 30 Dow Jones companies |
   | `fja05680/sp500` | Index membership by day | Renamed its file and rebuilt its history in December 2026. Pin one exact version |
-  | FNSPID archive | Older delisted stocks | From the earlier dropped plan, not checked again: covers 57% of the days Yahoo lacks, non-commercial use |
-  | Sharadar, Norgate | Paid fallback | Both include delisted stocks. Published prices disagree, so ask the vendors at Gate 1 |
+
+  Looked at and not used:
+
+  | Provider | Why not |
+  |---|---|
+  | Tiingo, free plan | Would close the gap, but its terms forbid saving any data and training models on it |
+  | Alpha Vantage | Only the last 100 days of prices are free. Sharadar's free list replaces its listing dates |
+  | Sharadar prices, Norgate, EODHD | Paid (D7) |
 
   - [ ] Write one interface that every provider implements, so that a provider can be replaced without touching PCA,
     OU or the models.
   - [ ] Use OpenBB V5 (5.0.0, September 2026) behind that interface, and check that it installs with our pinned
     packages. If not, give it its own environment. Its Yahoo connector is a separate AGPL package, so keep it optional.
-  - [ ] Call Alpha Vantage directly. Its OpenBB connector still requires the older core and does not install with V5.
-  - [ ] Get free keys for OHLC.io and Alpha Vantage (**you** create these accounts), kept in a git-ignored `.env`.
+  - [ ] Read the terms of a source before using it: may we store the data, and train models on it?
+  - [ ] Get a free Alpaca key (**you** create the account, paper trading only), kept in a git-ignored `.env`.
   - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
 - [ ] **1.2 Small feasibility test** · `notebooks/`, `reports/feasibility.md`
   - [ ] Download AAPL, NVDA, JPM, XOM, PFE and SPY.
@@ -194,7 +204,8 @@ sees. Validation ends with the same gap.
     They need different final returns.
   - [ ] Add Meta, which changed its ticker from FB in 2022.
   - [ ] Answer the proposal's seven questions for every stock and provider, in one table.
-  - [ ] Do OHLC.io first. Its free window moves forward daily, so waiting costs us the start of 2022, a test year.
+  - [ ] Test Alpaca first, on companies that left: Twitter, SVB, First Republic, Celgene and Time Warner. If it lacks them, try
+    FNSPID and OHLC.io, whose free window moves forward every day.
   - *Done when:* the table has no empty cell.
 - [ ] **1.3 Data fields** · `docs/data_sources.md`
   - [ ] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.
@@ -207,8 +218,7 @@ sees. Validation ends with the same gap.
   - *Done when:* the coverage report and the decision are written.
 
 **Gate 1: can free sources provide the required coverage?** Pass mark in the [specification](specification.md#gates).
-Training years may have less coverage, and it is reported.
-**If no:** buy one paid source, or drop the years that fail. Purchases are your decision.
+**If no:** add another free source, or start the study in the first year that passes. Nothing is bought (D7).
 
 ## Phase 2: Data engineering and preprocessing
 
@@ -223,7 +233,9 @@ Training years may have less coverage, and it is reported.
 - [ ] **2.2 Validation** · `src/sharpee/validation/`
   - [ ] Check for all nine problems in the proposal: duplicates, missing sessions, invalid prices, jumps, wrong splits,
     odd volume, ticker changes, delistings and calendar differences.
-  - [ ] Compare Yahoo with OHLC.io from 2022, with extra care on opening prices, because we trade at the open.
+  - [ ] Compare Yahoo with Alpaca from 2016, with extra care on opening prices, because we trade at the open.
+  - [ ] Write a rule for days with unreliable opening prices before any strategy runs. On 24 January 2023, an error at the New
+    York Stock Exchange skipped many opening auctions, and sources differ by up to 12% on that day's open.
   - [ ] Never fill a missing price with the previous close.
   - [ ] Apply the $5 minimum to the price **as traded that day**. Version 1 used the adjusted price, so a later split could
     remove a stock from the past.
@@ -449,7 +461,7 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 |---|---|
 | There is no mean reversion beyond noise | Gate 4 finds out before any network is built. A clear "no" is a valid result |
 | Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
-| Free data misses failed companies | Gate 1. OHLC.io may cover the test years for free |
+| Free data misses failed companies | Gate 1, for every year from 2016. Three free sources can fill the gap, and Alpaca is tested first (1.2) |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
 | The overhaul fails | Work goes back to `main`, which is unchanged. Version 1's data download needs one repair first: its index membership file was renamed on 21 December 2026 |

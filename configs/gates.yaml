@@ -1,8 +1,9 @@
-# Pass marks, set on 26 December 2026 before any data was downloaded (specification: Gates).
+# Pass marks, set on 26 December 2026 before any data was downloaded (specification: Gates). Gate 1 was made
+# stricter a day later: it now covers the training years.
 # Gates 0, 2 and 7 are yes/no questions and have no number.
 coverage:                         # Gate 1
   min_share: 0.95                 # of index member-days with a price, in each of these years
-  years: [2022, 2023, 2024, 2025]
+  years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]     # training years too
 factors:                          # Gate 3
   first_year: 2016
   last_year: 2021

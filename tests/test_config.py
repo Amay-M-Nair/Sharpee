@@ -55,7 +55,7 @@ MISTAKES = [
     ("evaluation.yaml", "test: 2025}", "test: 2026}", "fold 4 must train"),
     ("evaluation.yaml", "seeds: [0, 1, 2]", "seeds: [0, 1, 1]", "the seeds must differ"),
     ("evaluation.yaml", "seeds: [0, 1, 2]", "seeds: []", "seeds must be a list of one or more values"),
-    ("gates.yaml", "years: [2022, 2023, 2024, 2025]", "years: [2022]", "coverage years must be the test years"),
+    ("gates.yaml", "years: [2016, 2017, ", "years: [", "coverage years must run from the first decision"),
     ("gates.yaml", "min_overlap: 0.95", "min_overlap: 95", "min_overlap must be at most 1"),
 ]
 
@@ -140,7 +140,9 @@ def test_parameters_match_the_specification():
 def test_pass_marks_match_the_specification():
     s = load_settings()
     g = s.gates
-    assert f"At least {g.coverage.min_share:.0%}" in SPEC and "from 2022 to 2025" in SPEC
+    years = g.coverage.years
+    gate1 = re.search(r"^\| 1 \| Can free.*$", SPEC, re.M)[0]
+    assert f"At least {g.coverage.min_share:.0%}" in gate1 and f"from {years[0]} to {years[-1]}" in gate1
     assert f"overlap of at least {g.factors.min_overlap}" in SPEC
     assert f"SPY below {g.factors.max_market_correlation:.2f}" in SPEC
     assert f"than in {g.mean_reversion.noise_quantile:.0%} of noise runs" in SPEC

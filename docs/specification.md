@@ -78,10 +78,18 @@ They are stored, run and reported separately.
 - **The experiment log enforces this.** Every run on market data names its universe, and a tuning run or a result on anything
   but the point-in-time universe is refused.
 
-**The training years have a weak spot.** Yahoo had prices for 79% of the index at the end of 2016, and for 98% in 2025. The
-free window of OHLC.io starts in December 2021, so it cannot fill 2016–2021. Companies that left are the ones most often
-missing. Without the stocks that fell and never came back, prices can look more mean-reverting than they were. Every
-PCA, OU and training result therefore shows its coverage for each year it uses.
+**Prices come from free sources only.** yfinance is the main source. It drops most companies that left the market, so others
+fill that gap. The plan lists [what each one offers](overhaul_plan.md#phase-1-data-acquisition-and-feasibility).
+
+| Share of index member-days with prices | 2016 | 2018 | 2020 | 2022 | 2024 | 2025 |
+|---|---|---|---|---|---|---|
+| yfinance alone, measured on 27 December 2026 | 81.2% | 86.5% | 90.8% | 93.7% | 96.0% | 97.3% |
+
+- **Why it matters.** Without the stocks that fell and never came back, prices can look more mean-reverting than they were.
+  Gate 1 therefore asks for the same coverage in the training years as in the test years, and every PCA, OU and training result
+  shows its coverage for each year it uses.
+- **What stays weak.** The free source for companies that left starts in January 2016. Those without older prices from
+  elsewhere cannot be chosen before about April 2017, because PCA and OU need 312 days first.
 
 **Choosing the point-in-time set.** On the last trading day of each month, using only what was known then, a stock qualifies if it
 
@@ -156,13 +164,13 @@ About half of the book is short, so a borrowing fee of 10% costs roughly 5% of t
 ## Gates
 
 Each phase ends with a gate. The answer is written in `docs/gates.md` before the next phase starts. These pass marks were set
-on 26 December 2026, before any data was downloaded. The numbers are also in [`gates.yaml`](../configs/gates.yaml), where the
-code reads them, and a test keeps both the same.
+on 26 December 2026, before any data was downloaded, and Gate 1 was made stricter a day later. The numbers are also in
+[`gates.yaml`](../configs/gates.yaml), where the code reads them, and a test keeps both the same.
 
 | Gate | Question | Pass mark |
 |---|---|---|
 | 0 | Is it clear what counts as success and as failure? | A reader can tell from this file alone |
-| 1 | Can free sources provide the required coverage? | At least 95% of index member-days have prices in each year from 2022 to 2025, **and** no company that failed while in the index in those years is missing |
+| 1 | Can free sources provide the required coverage? | At least 95% of index member-days have prices in each year from 2016 to 2025, **and** no company that failed while in the index in those years is missing |
 | 2 | Can the dataset be trusted and rebuilt? | Every validation check passes or has a written explanation, **and** a rebuild gives the same checksums |
 | 3 | Are the factors stable? | Average month-to-month factor overlap of at least 0.95, **and** an average correlation between residuals and SPY below 0.10 |
 | 4 | Do residuals mean-revert? | More fits pass the speed filter than in 95% of noise runs, **and** the signal's ranking of returns after the next open is positive, with its 95% interval above zero |
@@ -235,7 +243,6 @@ the most likely answer, even for a strategy that works. Each result is reported 
 
 | What | Where |
 |---|---|
-| Whether the training years 2016–2021 also need a minimum price coverage in Gate 1 | Before Phase 1 starts |
 | The main comparison and the smallest difference it can detect | 7.0, before any test year is opened |
 
 ## Change log
@@ -249,3 +256,5 @@ the most likely answer, even for a strategy that works. Each result is reported 
 | 27 December 2026 | Cost levels set | Planned for 0.4 |
 | 27 December 2026 | Borrowing fee of 5% in the severe scenario instead of 2%, and a new scenario at 10% | The author's cost sheet |
 | 27 December 2026 | Each stage has a fixed universe: PCA, OU and both networks are estimated and trained on the point-in-time set. The "final set" is now called the point-in-time set | The author's table. Before, only performance claims were tied to it |
+| 27 December 2026 | Free data sources only | The author's decision: this is a personal project |
+| 27 December 2026 | Gate 1 asks for 95% coverage from 2016 on, not only from 2022 | PCA, OU and the networks learn from 2016–2021, so missing companies matter there too. Coverage had been measured by then, but no result |

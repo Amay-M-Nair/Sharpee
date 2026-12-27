@@ -334,7 +334,8 @@ def problems_between(s: Settings) -> list[str]:
          "evaluation.yaml: only final_test may use a year that is still closed")
     need(len(set(e.seeds)) == len(e.seeds), "evaluation.yaml: the seeds must differ")
     g = s.gates
-    need(set(g.coverage.years) == set(tests), "gates.yaml: coverage years must be the test years")
+    need(g.coverage.years == tuple(range(d.first_decision_date.year, tests[-1] + 1)),
+         "gates.yaml: coverage years must run from the first decision to the last test year")
     for name in ("factors", "mean_reversion"):
         gate = getattr(g, name)
         need(gate.first_year <= gate.last_year < tests[0],
