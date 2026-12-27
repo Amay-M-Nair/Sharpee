@@ -74,6 +74,16 @@ def test_no_phase_starts_before_the_last_gate_is_passed():
             assert set(range(int(number))) <= passed, f"phase {number} has started, but an earlier gate is still open"
 
 
+def test_every_data_source_is_fully_described():
+    text = (ROOT / "docs" / "data_sources.md").read_text(encoding="utf-8")
+    entries = re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    assert len(entries) == 6 and entries[-1][0] == "Looked at and not used"
+    needed = {"Use", "Access", "Limits", "Adjustment", "Storing", "Training models", "Known problems"}
+    for name, entry in entries[:-1]:
+        rows = dict(re.findall(r"^\| (.+?) \| (.+) \|$", entry, re.M))
+        assert set(rows) >= needed, name
+
+
 def test_only_a_success_may_be_called_confirmed():
     conclude = section("What the study can conclude")
     verdicts = re.findall(r"^\| \*\*(.+?)\*\* \| (.+?) \| \"(.+?)\" \|$", conclude, re.M)

@@ -43,6 +43,9 @@ sharpee runs
 `sharpee settings` checks every file in `configs/` and prints the values that would run. `sharpee runs` lists every logged
 experiment and checks that no record was changed or removed.
 
+Prices come from free sources only. Most need no account, and [docs/data_sources.md](docs/data_sources.md) says how to get the
+one free key. `sharpee sources` tests the connections.
+
 ## Folders
 
 | Folder | Contents |

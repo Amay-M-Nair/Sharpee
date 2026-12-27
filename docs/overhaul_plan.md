@@ -172,51 +172,38 @@ sees. Validation ends with the same gap.
 
 *Goal: find out whether free data is good enough. This is the biggest risk.*
 
-- [ ] **1.1 Data sources** · `docs/data_sources.md`
-
-  Checked on 27 December 2026. "Gap" means companies that left the market and are missing from Yahoo, about 135 of them:
-
-  | Provider | Use | What we found |
-  |---|---|---|
-  | yfinance (Yahoo) | Main prices | Has every index member that is still listed, but few that left: 81% of member-days in 2016, 97% in 2025 |
-  | Alpaca, free plan | Fills the gap. Second opinion on opening prices | Daily prices since 2016, 200 requests a minute. Its staff say that delisted symbols stay in the database. **Not tested yet:** that needs a free account. Personal use only |
-  | FNSPID archive | Reserve for the gap, and prices from before 2016 | Holds about half of the gap for 2016–2023, nothing later. Its licence allows non-commercial use |
-  | OHLC.io, free plan | Reserve for the gap | 100 stocks a day, back to December 2021. Personal use only |
-  | Sharadar's free list of securities | IDs, ticker changes, first and last trading days | Covers 99.9% of index member-days. The prices themselves are paid, except for the 30 Dow Jones companies |
-  | `fja05680/sp500` | Index membership by day | Renamed its file and rebuilt its history in December 2026. Pin one exact version |
-
-  Looked at and not used:
-
-  | Provider | Why not |
-  |---|---|
-  | Tiingo, free plan | Would close the gap, but its terms forbid saving any data and training models on it |
-  | Alpha Vantage | Only the last 100 days of prices are free. Sharadar's free list replaces its listing dates |
-  | Sharadar prices, Norgate, EODHD | Paid (D7) |
-
-  - [ ] Write one interface that every provider implements, so that a provider can be replaced without touching PCA,
-    OU or the models.
-  - [ ] Use OpenBB V5 (5.0.0, September 2026) behind that interface, and check that it installs with our pinned
-    packages. If not, give it its own environment. Its Yahoo connector is a separate AGPL package, so keep it optional.
-  - [ ] Read the terms of a source before using it: may we store the data, and train models on it?
-  - [ ] Get a free Alpaca key (**you** create the account, paper trading only), kept in a git-ignored `.env`.
+- [ ] **1.1 Data sources** · [`docs/data_sources.md`](data_sources.md), `src/sharpee/ingestion/`
+  - [x] Write one interface that every provider implements, so that a provider can be replaced without touching PCA,
+    OU or the models. It tells "this source has nothing" apart from "the request failed".
+  - [x] Connect yfinance and Alpaca. `sharpee sources` tests both.
+  - [x] Read the terms of a source before using it: may we store the data, and train models on it?
+  - [x] Keep keys in a git-ignored `.env`.
+  - [ ] Decide whether OpenBB V5 is used (**your** decision). It installs with our packages, but its Yahoo connector only calls
+    yfinance. It would bring 117 packages instead of 22, is under the AGPL licence, and has no connector for Alpaca.
   - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
 - [ ] **1.2 Small feasibility test** · `notebooks/`, `reports/feasibility.md`
+  - [ ] Open a free Alpaca account and put its key into `.env` (**you** do this, [here is how](data_sources.md#alpaca)).
   - [ ] Download AAPL, NVDA, JPM, XOM, PFE and SPY.
   - [ ] Use two companies that left instead of one: Twitter (bought for cash in 2022) and SVB Financial (failed in 2023).
     They need different final returns.
   - [ ] Add Meta, which changed its ticker from FB in 2022.
   - [ ] Answer the proposal's seven questions for every stock and provider, in one table.
-  - [ ] Test Alpaca first, on companies that left: Twitter, SVB, First Republic, Celgene and Time Warner. If it lacks them, try
-    FNSPID and OHLC.io, whose free window moves forward every day.
+  - [ ] Test Alpaca first, on companies that left: Twitter, SVB, Signature Bank, Celgene and Time Warner. **SVB decides:** no
+    other free source has it, and Gate 1 does not pass without it.
+  - [ ] Check that Alpaca's answers include the last day asked for, and that FB until 2021 is Facebook.
   - *Done when:* the table has no empty cell.
 - [ ] **1.3 Data fields** · `docs/data_sources.md`
   - [ ] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.
   - [ ] Keep raw prices and corporate actions in separate tables.
   - [ ] Give each company a permanent ID, because tickers are reused. Yahoo's `CPWR` is no longer Compuware.
+  - [ ] Turn Yahoo's prices back into prices as traded, for the $5 minimum. Splits from 2026 are already in them, but asking
+    for those would open closed days. Comparing one open day with Alpaca gives the same factor.
   - *Done when:* the feasibility sample is stored in this schema.
 - [ ] **1.4 Data decision** · `docs/gates.md`
   - [ ] Count how many member-days have prices, per year from 2016, for the whole index.
   - [ ] Name every missing company and the reason.
+  - [ ] Decide which source is the main one from 2016 on (**your** decision). With Alpaca, every stock would come from the
+    same source, whether it survived or not, and its terms allow personal use. Yahoo's ask for permission first.
   - *Done when:* the coverage report and the decision are written.
 
 **Gate 1: can free sources provide the required coverage?** Pass mark in the [specification](specification.md#gates).
@@ -464,7 +451,7 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 |---|---|
 | There is no mean reversion beyond noise | Gate 4 finds out before any network is built. A clear "no" is a valid result |
 | Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
-| Free data misses failed companies | Gate 1, for every year from 2016. Three free sources can fill the gap, and Alpaca is tested first (1.2) |
+| Free data misses failed companies | Gate 1, for every year from 2016. Alpaca is tested first (1.2), because no other free source has SVB |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
 | The overhaul fails | Work goes back to `main`, which is unchanged. Version 1's data download needs one repair first: its index membership file was renamed on 21 December 2026 |

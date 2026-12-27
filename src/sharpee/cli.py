@@ -2,13 +2,16 @@
 
     sharpee settings     # check every settings file, then print the values that would run
     sharpee runs         # list every logged run, and check that no record was changed or removed
+    sharpee sources      # ask every data source for a few known days, which also tests the keys in .env
 """
 
 import argparse
 import sys
 from dataclasses import fields, is_dataclass
+from datetime import date
 
 from .config import LAST_OPEN_DATE, ConfigError, load_settings
+from .ingestion import SOURCES, NoData, ProviderError, open_provider
 from .registry import RegistryError, all_runs, attempts, problems
 
 
@@ -45,15 +48,32 @@ def runs(_):
     print(f"{len(logged)} runs, {attempts()} settings tried while tuning. No record was changed or removed.")
 
 
+def sources(_):
+    first, last, expected = date(2025, 12, 22), date(2025, 12, 31), 7          # without Christmas Day
+    broken = []
+    for name in SOURCES:
+        try:
+            days = len(open_provider(name).fetch("AAPL", first, last).prices)
+            answer = "works" if days == expected else f"returned {days} days instead of {expected}"
+        except (ProviderError, NoData) as error:
+            answer = str(error)
+        if answer != "works":
+            broken.append(name)
+        print(f"{name:10}  {answer}")
+    if broken:
+        raise ProviderError(f"not usable yet: {', '.join(broken)}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sharpee", description="Statistical arbitrage research on US stocks.")
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
     commands.add_parser("settings", help="check and print the settings").set_defaults(run=settings)
     commands.add_parser("runs", help="list every run and check the log").set_defaults(run=runs)
+    commands.add_parser("sources", help="test the connection to every data source").set_defaults(run=sources)
     args = parser.parse_args(argv)
     try:
         args.run(args)
-    except (ConfigError, RegistryError) as error:
+    except (ConfigError, RegistryError, ProviderError) as error:
         print(f"sharpee: {error}", file=sys.stderr)
         return 1
     return 0

@@ -79,7 +79,7 @@ They are stored, run and reported separately.
   but the point-in-time universe is refused.
 
 **Prices come from free sources only.** yfinance is the main source. It drops most companies that left the market, so others
-fill that gap. The plan lists [what each one offers](overhaul_plan.md#phase-1-data-acquisition-and-feasibility).
+fill that gap. [Data sources](data_sources.md) says what each one offers and allows.
 
 | Share of index member-days with prices | 2016 | 2018 | 2020 | 2022 | 2024 | 2025 |
 |---|---|---|---|---|---|---|
