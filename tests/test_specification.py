@@ -64,6 +64,26 @@ def test_the_calibration_tables_equal_the_run_they_name():
         assert cells(start) == [f"{sharpe:.1f}", f"{logged[small]:.0%}", f"{logged[large]:.0%}"]
 
 
+def test_no_phase_starts_before_the_last_gate_is_passed():
+    plan, gates = ((ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("overhaul_plan.md", "gates.md"))
+    passed = {int(n) for n in re.findall(r"^## Gate (\d): .+\n\n\*\*Passed on \d+ \w+ \d{4}\.\*\*", gates, re.M)}
+    phases = re.findall(r"^## Phase (\d): (.*?)(?=^## |\Z)", plan, re.M | re.S)
+    assert [int(n) for n, _ in phases] == list(range(9))
+    for number, text in phases:
+        if "[x]" in text:
+            assert set(range(int(number))) <= passed, f"phase {number} has started, but an earlier gate is still open"
+
+
+def test_only_a_success_may_be_called_confirmed():
+    conclude = section("What the study can conclude")
+    verdicts = re.findall(r"^\| \*\*(.+?)\*\* \| (.+?) \| \"(.+?)\" \|$", conclude, re.M)
+    assert [name for name, _, _ in verdicts] == ["Success", "Promising", "No answer", "Failure", "Failure"]
+    assert [name for name, _, wording in verdicts if "confirmed" in wording] == ["Success"]
+    periods = re.findall(r"^\| .+? \| (Good|Bad|In between) \| \"(.+?)\" \|$", conclude, re.M)
+    assert [result for result, _ in periods] == ["Good", "Bad", "In between"] * 2
+    assert not any("confirmed" in wording.lower() for _, wording in periods)
+
+
 def test_the_status_table_matches_the_plan():
     plan = (ROOT / "docs" / "overhaul_plan.md").read_text(encoding="utf-8")
     boxes = re.findall(r"^- \[([ x])\] \*\*(\d)\.\d", plan, re.M)
@@ -86,11 +106,13 @@ def test_the_stocks_that_need_care_are_in_the_universe():
 
 
 def test_links_in_the_documents_work():
-    for doc in [ROOT / "README.md", ROOT / "docs" / "specification.md", ROOT / "docs" / "overhaul_plan.md"]:
-        text = doc.read_text(encoding="utf-8")
-        anchors = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
+    texts = {d.resolve(): d.read_text(encoding="utf-8") for d in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")]}
+    anchors = {d: {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
+               for d, text in texts.items()}
+    for doc, text in texts.items():
         for link in re.findall(r"\]\(([^)]+)\)", text):
-            if link.startswith("#"):
-                assert link[1:] in anchors, f"{doc.name}: {link}"
-            elif not link.startswith("http"):
-                assert (doc.parent / link.split("#")[0]).exists(), f"{doc.name}: {link}"
+            if link.startswith("http"):
+                continue
+            path, _, anchor = link.partition("#")
+            target = (doc.parent / path).resolve() if path else doc
+            assert target.exists() and (not anchor or anchor in anchors[target]), f"{doc.name}: {link}"

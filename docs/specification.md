@@ -211,24 +211,37 @@ Sharpe a year.
 
 ## What the study can conclude
 
-If Gate 4 fails: **"We found no mean reversion beyond noise."** Otherwise the wording depends on the Sharpe ratio after
-costs, on the point-in-time set with the 15-stock book, and on its 95% block-bootstrap interval:
+**Each strategy gets its own verdict:** OU, the MLP and the Transformer. Which one counts as the main result is named in 7.0,
+before any test year is opened.
 
-| 2022–2025, reused years | Wording |
-|---|---|
-| Interval above zero, and Deflated Sharpe Ratio of at least 0.95 | "It survived costs on reused years" |
-| Interval below zero | "It does not survive costs" |
-| Anything else | "We cannot tell" |
+**Step 1: judge each period.** This uses the Sharpe ratio after costs, on the point-in-time set with the 15-stock book, and
+its 95% block-bootstrap interval. *Above zero* means that the whole interval is, even its low end.
 
-| 2026, unseen | Wording |
-|---|---|
-| Interval above zero | "Confirmed on unseen data" |
-| Interval below zero | "Contradicted by unseen data" |
-| Anything else | "One year does not settle it" |
+| 2022–2025, reused years | Result | Wording |
+|---|---|---|
+| Interval above zero, and Deflated Sharpe Ratio of at least 0.95 | Good | "It survived costs on reused years" |
+| Interval below zero | Bad | "It does not survive costs" |
+| Anything else | In between | "We cannot tell" |
+
+| 2026, unseen | Result | Wording |
+|---|---|---|
+| Interval above zero | Good | "It survived costs on unseen data" |
+| Interval below zero | Bad | "It lost money on unseen data" |
+| Anything else | In between | "One year does not settle it" |
+
+**Step 2: combine both periods into one verdict.** Until 2026 has been opened, only the wording for 2022–2025 may be used.
+
+| Verdict | When | Wording |
+|---|---|---|
+| **Success** | Both periods are good | "It survived costs, and unseen data confirmed it" |
+| **Promising** | One is good, the other is in between | "It survived costs in one of two periods, which is not proof" |
+| **No answer** | Both are in between | "We cannot tell" |
+| **Failure** | Gate 4 finds nothing beyond noise, after at most two retries | "We found no mean reversion beyond noise" |
+| **Failure** | Either period is bad | "It does not survive costs" |
 
 **What to expect.** The error of a yearly Sharpe ratio is about 0.5 over four years and 1.0 over one year. A strategy has to
-show a Sharpe of about 1.0 on 2022–2025, and about 2.0 on 2026, before its interval clears zero. "We cannot tell" is therefore
-the most likely answer, even for a strategy that works. Each result is reported whatever it is.
+show a Sharpe of about 1.0 on 2022–2025, and about 2.0 on 2026, before its interval clears zero. *No answer* is therefore the
+most likely verdict, even for a strategy that works. Each result is reported whatever it is.
 
 ## Conventions
 
@@ -243,7 +256,7 @@ the most likely answer, even for a strategy that works. Each result is reported 
 
 | What | Where |
 |---|---|
-| The main comparison and the smallest difference it can detect | 7.0, before any test year is opened |
+| Which strategy counts as the main result, the main comparison, and the smallest difference it can detect | 7.0, before any test year is opened |
 
 ## Change log
 
@@ -258,3 +271,4 @@ the most likely answer, even for a strategy that works. Each result is reported 
 | 27 December 2026 | Each stage has a fixed universe: PCA, OU and both networks are estimated and trained on the point-in-time set. The "final set" is now called the point-in-time set | The author's table. Before, only performance claims were tied to it |
 | 27 December 2026 | Free data sources only | The author's decision: this is a personal project |
 | 27 December 2026 | Gate 1 asks for 95% coverage from 2016 on, not only from 2022 | PCA, OU and the networks learn from 2016–2021, so missing companies matter there too. Coverage had been measured by then, but no result |
+| 27 December 2026 | Each strategy gets one verdict, which combines 2022–2025 with 2026 | Two points were unclear at Gate 0. A strategy could fail on 2022–2025 and still be called confirmed because of 2026, and nothing said whose result counts |

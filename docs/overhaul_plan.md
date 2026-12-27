@@ -108,7 +108,8 @@ sees. Validation ends with the same gap.
 ## How we work
 
 - One subphase at a time, in order. A subphase is done when its *Done when* line is true.
-- A phase ends at its gate. The answer is written in `docs/gates.md` before the next phase starts.
+- A phase ends at its gate. The answer is written in [`docs/gates.md`](gates.md) before the next phase starts, and a test
+  checks that.
 - **Software decides every gate that has a number.** Each phase adds its part of a `sharpee gate` command, which measures the
   result, compares it with `configs/gates.yaml` and writes the answer. What needs a person is written beside it. It refuses
   runs on the development set.
@@ -165,6 +166,7 @@ sees. Validation ends with the same gap.
   - *Done when:* a saved run opens again with the same numbers.
 
 **Gate 0: is it clear what counts as success and as failure?** Pass mark in the [specification](specification.md#gates).
+**Passed on 27 December 2026**, with two fixes ([answer](gates.md)).
 
 ## Phase 1: Data acquisition and feasibility
 
@@ -394,7 +396,8 @@ training code runs.
 
 - [ ] **7.0 Publish the test plan (new)** · `docs/test_protocol.md`
   - *Why added:* rules written after the results can be bent to fit them. Version 1 did this well.
-  - [ ] Name one main comparison for 2022–2025 and one for 2026. The wording is already in the specification.
+  - [ ] Name the strategy that counts as the main result, one main comparison for 2022–2025 and one for 2026. The verdicts are
+    already in the specification.
   - [ ] State how small a difference the test can detect. In version 1, four years could detect a Sharpe difference of about
     1.3 between the Transformer and OU.
   - *Done when:* it is on GitHub before any test year is opened.
@@ -422,7 +425,7 @@ training code runs.
   - *Why added:* it is the only past year that no version of Sharpee has seen.
   - [ ] Train the final fold and freeze it **before** any 2026 price is downloaded.
   - [ ] Check for look-ahead once more, then lift the date limit and download 2026 as a new snapshot.
-  - [ ] Run every strategy once, on the point-in-time set only, and read the result with the specification's table.
+  - [ ] Run every strategy once, on the point-in-time set only, and give each one its verdict from the specification.
   - *Done when:* the result is published, whatever it is.
 
 **Gate 7: is the conclusion supported?** Pass mark in the [specification](specification.md#gates).
