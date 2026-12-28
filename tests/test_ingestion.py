@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import requests
+import yfinance as yf
 
 from sharpee import cli
 from sharpee.config import ROOT, ConfigError
@@ -20,6 +21,12 @@ from sharpee.ingestion.provider import ACTIONS, PRICES
 
 FIRST, LAST = date(2021, 3, 1), date(2021, 3, 3)
 DAYS = pd.DatetimeIndex(["2021-03-01", "2021-03-02", "2021-03-03"], name="date")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def own_yfinance_cache(tmp_path_factory):
+    """yfinance has one cache for the whole computer. Test processes that create it together can lock each other out."""
+    yf.set_tz_cache_location(str(tmp_path_factory.mktemp("yfinance")))
 
 
 class Internet(requests.Session):
