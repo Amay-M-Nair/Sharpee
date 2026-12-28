@@ -5,7 +5,9 @@ day's first regular trade on any exchange, so it can differ a little from the of
 not the official one either.
 
 A ticker means the company that carried it on the last day asked for. FB until 2021 is therefore Facebook, and META
-until 2025 is the same company, with its years as FB.
+until 2025 is the same company, with its years as FB. But Alpaca does not know every ticker change, and it joins two
+companies into one series where a ticker was taken over, such as FOXA in 2019. So each ticker of a company has to be
+asked for on its own, for the days that configs/index_members.csv gives.
 """
 
 import time
