@@ -29,6 +29,7 @@ cannot pass for 2023.
 | Adjustment | Prices, volume and dividends are adjusted for every split up to today. Spin-offs are listed as splits, such as 1.281 for General Electric in January 2023. `adj_close` is also adjusted for dividends |
 | Storing | Yahoo's terms ask for permission before data is collected by a program. yfinance calls itself a tool for research and education, and Yahoo's service meant for personal use only |
 | Training models | Not mentioned |
+| Tested | All seven stocks that it had in the [feasibility test](../reports/feasibility.md) were complete and right from October 2013 on, but it had none of the five companies that left |
 | Known problems | Lacks most companies that left: it covers 81% of index member-days in 2016 and 97% in 2025. Old tickers go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank, but only what was left of its shares after it had failed. A missing volume is reported as 0 |
 
 ## Alpaca
@@ -37,7 +38,7 @@ cannot pass for 2023.
 |---|---|
 | Use | Companies that left the market since 2016, and a second opinion on opening prices. **Not tested yet:** that is 1.2 |
 | Access | A free account for paper trading, which anyone can open with an email address |
-| Limits | Prices since January 2016. 200 requests a minute |
+| Limits | Prices since January 2016. 200 requests a minute. Its pages disagree on whether a free account gets old prices from [all exchanges](https://docs.alpaca.markets/docs/market-data-faq) or [only from IEX](https://docs.alpaca.markets/docs/historical-stock-data-1), a small one. 1.2 will show it |
 | Adjustment | As traded. `adj_close` is adjusted for splits, dividends and spin-offs |
 | Storing | Personal and non-commercial use only. Copies for publication or distribution are forbidden. A private copy is not mentioned |
 | Training models | Not mentioned |
@@ -47,11 +48,12 @@ It also lists mergers with the price paid, which 2.4 needs for final returns.
 
 **Getting the key**
 
-1. Open an account at [alpaca.markets](https://alpaca.markets) and choose paper trading only. An email address is enough.
-2. Create API keys for the paper account in the dashboard, and copy both parts at once.
-3. Open the file `.env` in the project folder and paste them after the two names. If the file is missing, copy
+1. [Sign up](https://app.alpaca.markets/signup) for paper trading only. An email address is enough, and no money is needed.
+2. In the dashboard, choose the paper account in the upper left corner.
+3. Create the API keys on the right side of the home page, and copy both parts at once. The secret one is shown only once.
+4. Open the file `.env` in the project folder and paste them after the two names. If the file is missing, copy
    [`.env.example`](../.env.example) first. Git ignores `.env`, so it stays on your computer.
-4. Run `sharpee sources`. It should say that both sources work.
+5. Run `sharpee sources`. It should say that both sources work.
 
 ## FNSPID
 

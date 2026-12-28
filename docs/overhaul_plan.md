@@ -183,7 +183,7 @@ sees. Validation ends with the same gap.
   - [x] Keep keys in a git-ignored `.env`.
   - [x] Decide whether OpenBB V5 is used: **no** (D8). yfinance and Alpaca are called directly.
   - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
-- [ ] **1.2 Small feasibility test** · `scripts/feasibility.py`, `reports/feasibility.md`
+- [ ] **1.2 Small feasibility test** · `scripts/feasibility.py`, [`reports/feasibility.md`](../reports/feasibility.md)
   - [ ] Open a free Alpaca account and put its key into `.env` (**you** do this, [here is how](data_sources.md#alpaca)).
   - [x] Write one test for every source. It compares the answers with company filings and official notices, and records
     what it could not test.
@@ -195,6 +195,7 @@ sees. Validation ends with the same gap.
   - [ ] Test Alpaca first, on companies that left: Twitter, SVB, Signature Bank, Celgene and Time Warner. **SVB decides:** no
     other free source has it, and Gate 1 does not pass without it.
   - [ ] Check that Alpaca's answers include the last day asked for, and that FB until 2021 is Facebook.
+  - *So far:* yfinance is tested. Alpaca waits for its key.
   - *Done when:* the table has no empty cell.
 - [ ] **1.3 Data fields** · `docs/data_sources.md`
   - [ ] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.

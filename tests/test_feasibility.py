@@ -12,6 +12,7 @@ import pytest
 from sharpee.config import ROOT
 from sharpee.ingestion import Download, MissingKey, NoData, Provider, ProviderError
 from sharpee.ingestion.provider import PRICES, problems
+from sharpee.registry import open_run
 from sharpee.validation.calendar import sessions
 
 
@@ -183,6 +184,12 @@ def test_other_changes_come_from_alpacas_list(listed, expected):
     assert feasibility.ask_events(source, STOCK) == expected
     assert source.asked[0]["end"] == "2025-12-31"
     assert feasibility.ask_events(Source(None), STOCK) == set()
+
+
+def test_the_report_equals_the_run_it_names():
+    text = (ROOT / "reports" / "feasibility.md").read_text(encoding="utf-8")
+    page, number = re.fullmatch(r"(.+)\n\n\*Run (\d{4}), \d{4}-\d\d-\d\d\.\*\n", text, re.S).groups()
+    assert page == feasibility.report(open_run(int(number)).metrics["answers"])
 
 
 def test_every_stock_says_where_its_facts_come_from():
