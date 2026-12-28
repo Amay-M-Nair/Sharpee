@@ -18,7 +18,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
-| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 1 |
+| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 2 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
@@ -183,19 +183,18 @@ sees. Validation ends with the same gap.
   - [x] Keep keys in a git-ignored `.env`.
   - [x] Decide whether OpenBB V5 is used: **no** (D8). yfinance and Alpaca are called directly.
   - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
-- [ ] **1.2 Small feasibility test** · `scripts/feasibility.py`, [`reports/feasibility.md`](../reports/feasibility.md)
-  - [ ] Open a free Alpaca account and put its key into `.env` (**you** do this, [here is how](data_sources.md#alpaca)).
+- [x] **1.2 Small feasibility test** · `scripts/feasibility.py`, [`reports/feasibility.md`](../reports/feasibility.md)
+  - [x] Open a free Alpaca account and put its key into `.env` (**you** do this, [here is how](data_sources.md#alpaca)).
   - [x] Write one test for every source. It compares the answers with company filings and official notices, and records
     what it could not test.
-  - [ ] Download AAPL, NVDA, JPM, XOM, PFE and SPY.
-  - [ ] Use two companies that left instead of one: Twitter (bought for cash in 2022) and SVB Financial (failed in 2023).
+  - [x] Download AAPL, NVDA, JPM, XOM, PFE and SPY.
+  - [x] Use two companies that left instead of one: Twitter (bought for cash in 2022) and SVB Financial (failed in 2023).
     They need different final returns.
-  - [ ] Add Meta, which changed its ticker from FB in 2022.
-  - [ ] Answer the proposal's seven questions for every stock and provider, in one table.
-  - [ ] Test Alpaca first, on companies that left: Twitter, SVB, Signature Bank, Celgene and Time Warner. **SVB decides:** no
-    other free source has it, and Gate 1 does not pass without it.
-  - [ ] Check that Alpaca's answers include the last day asked for, and that FB until 2021 is Facebook.
-  - *So far:* yfinance is tested. Alpaca waits for its key.
+  - [x] Add Meta, which changed its ticker from FB in 2022.
+  - [x] Answer the proposal's seven questions for every stock and provider, in one table.
+  - [x] Test Alpaca first, on companies that left: Twitter, SVB, Signature Bank, Celgene and Time Warner. **SVB decides:** no
+    other free source has it, and Gate 1 does not pass without it. Alpaca has all five.
+  - [x] Check that Alpaca's answers include the last day asked for, and that FB until 2021 is Facebook.
   - *Done when:* the table has no empty cell.
 - [ ] **1.3 Data fields** · `docs/data_sources.md`
   - [ ] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.
@@ -208,7 +207,8 @@ sees. Validation ends with the same gap.
   - [ ] Count how many member-days have prices, per year from 2016, for the whole index.
   - [ ] Name every missing company and the reason.
   - [ ] Decide which source is the main one from 2016 on (**your** decision). With Alpaca, every stock would come from the
-    same source, whether it survived or not, and its terms allow personal use. Yahoo's ask for permission first.
+    same source, whether it survived or not, and its terms allow personal use. Yahoo's ask for permission first. But 1.2 found
+    [errors in Alpaca's prices](data_sources.md#alpaca), and none in Yahoo's.
   - *Done when:* the coverage report and the decision are written.
 
 **Gate 1: can free sources provide the required coverage?** Pass mark in the [specification](specification.md#gates).
@@ -227,7 +227,8 @@ sees. Validation ends with the same gap.
 - [ ] **2.2 Validation** · `src/sharpee/validation/`
   - [ ] Check for all nine problems in the proposal: duplicates, missing sessions, invalid prices, jumps, wrong splits,
     odd volume, ticker changes, delistings and calendar differences.
-  - [ ] Compare Yahoo with Alpaca from 2016, with extra care on opening prices, because we trade at the open.
+  - [ ] Compare Yahoo with Alpaca from 2016, with extra care on opening prices, because we trade at the open, and on closing
+    prices, because a wrong one looks like mean reversion. Write a rule for days on which they disagree.
   - [ ] Write a rule for days with unreliable opening prices before any strategy runs. On 24 January 2023, an error at the New
     York Stock Exchange skipped many opening auctions, and sources differ by up to 12% on that day's open.
   - [ ] Never fill a missing price with the previous close.
@@ -241,7 +242,8 @@ sees. Validation ends with the same gap.
   - *Done when:* one command rebuilds the processed data from a snapshot with identical checksums.
 - [ ] **2.4 Corporate actions and delistings (new)** · `src/sharpee/preprocessing/`
   - *Why added:* it is a box in the proposal's pipeline without tasks, and Rule 2 depends on it.
-  - [ ] Build total returns from raw prices, splits and dividends, and compare them with the provider's adjusted close.
+  - [ ] Build total returns from raw prices, splits, dividends and spin-offs, and compare them with the provider's adjusted
+    close. Alpaca's own is wrong for some spin-offs, and it lists takeovers and spin-offs only since about 2020.
   - [ ] Give every company that left a final return: the cash price for a takeover, the real last price for a failure. If
     it is unknown, use −30% and test −100%.
   - *Done when:* NVIDIA's splits, one spin-off, Twitter and SVB match a calculation by hand.
@@ -456,7 +458,8 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 |---|---|
 | There is no mean reversion beyond noise | Gate 4 finds out before any network is built. A clear "no" is a valid result |
 | Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
-| Free data misses failed companies | Gate 1, for every year from 2016. Alpaca is tested first (1.2), because no other free source has SVB |
+| Free data misses failed companies | Gate 1, for every year from 2016. Alpaca had SVB and the four others tested in 1.2 |
+| Wrong prices look like mean reversion | Two sources, compared day by day in 2.2 |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
 | The overhaul fails | Work goes back to `main`, which is unchanged. Version 1's data download needs one repair first: its index membership file was renamed on 21 December 2026 |

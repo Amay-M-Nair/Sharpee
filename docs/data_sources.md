@@ -15,9 +15,9 @@ Everything here was checked on 27 and 28 December 2026, on the source's own page
 the same question in the same form, so one can replace another. None of them can be asked for a day after 2025. The command
 `sharpee sources` tests every connection.
 
-**Much depends on Alpaca.** Between 135 and 150 companies that were in the index since late 2014 are missing from Yahoo. SVB
-Financial, which failed in 2023, is one of them, and no other source on this page has it. If Alpaca lacks it too, Gate 1
-cannot pass for 2023.
+**The two price sources need each other.** Between 135 and 150 companies that were in the index since late 2014 are missing from
+Yahoo. Alpaca had all five that we tested, even SVB Financial, which no other source on this page has. But wherever we could
+check a difference between the two, Yahoo was right. 1.4 decides which one is the main source.
 
 ## yfinance
 
@@ -36,15 +36,27 @@ cannot pass for 2023.
 
 | | |
 |---|---|
-| Use | Companies that left the market since 2016, and a second opinion on opening prices. **Not tested yet:** that is 1.2 |
+| Use | Companies that left the market since 2016, and a second opinion on every price |
 | Access | A free account for paper trading, which anyone can open with an email address |
-| Limits | Prices since January 2016. 200 requests a minute. Its pages disagree on whether a free account gets old prices from [all exchanges](https://docs.alpaca.markets/docs/market-data-faq) or [only from IEX](https://docs.alpaca.markets/docs/historical-stock-data-1), a small one. 1.2 will show it |
-| Adjustment | As traded. `adj_close` is adjusted for splits, dividends and spin-offs |
+| Limits | Prices from all exchanges since January 2016. 200 requests a minute |
+| Adjustment | As traded. `adj_close` is adjusted for splits and dividends, but not always for spin-offs |
 | Storing | Personal and non-commercial use only. Copies for publication or distribution are forbidden. A private copy is not mentioned |
 | Training models | Not mentioned |
-| Known problems | The open is the day's first regular trade on any exchange, not the official opening price. Its staff say that delisted companies stay in the data, but users have reported gaps |
+| Tested | All 13 series of the [feasibility test](../reports/feasibility.md) were complete, from January 2016 to the last day asked for. That includes the five companies that left. `FB` until 2021 is Facebook |
+| Known problems | Some closing prices, spin-offs and dividends are wrong, see below. The open is the day's first regular trade on any exchange, not the official opening price |
 
-It also lists mergers with the price paid, which 2.4 needs for final returns.
+**What we found wrong** (29 December 2026)
+
+- **Closing prices:** nearly always the same as Yahoo's, but off by up to 5.5% on a few days, most of all in March 2020. On the
+  12th, the S&P 500 fell by 9.5%, SPY by 9.6% at Yahoo and by 6.9% at Alpaca. Such an error corrects itself the next day, so it
+  looks like mean reversion.
+- **Spin-offs:** of seven that we looked at, `adj_close` ignores two (Pfizer in 2020, IBM in 2021) and is 5.6 points off in a third
+  (3M in 2024). Yahoo was at most 1.1 points off in the five that we could work out.
+- **Dividends:** two of SPY's are missing, those of March 2016 and June 2018. One that is paid after 2025 is not listed yet.
+- **Takeovers, failures and ticker changes** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's
+  end is listed under its later ticker, `SIVBQ`.
+
+Takeovers come with the price paid, which 2.4 needs for final returns.
 
 **Getting the key**
 

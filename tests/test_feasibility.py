@@ -118,6 +118,26 @@ def test_a_spin_off_is_not_a_split():
     assert feasibility.check(stock, listed, False, set())[5] == [True, "spin-off listed"]
 
 
+def test_a_spin_off_has_to_show_in_the_adjusted_price():
+    """The invented price halves on one day. Here that is a spin-off, so adj_close must not fall with it."""
+    stock = feasibility.Stock("ABC", "Invented", "nowhere", None, 3, {}, "spin-off", SPLIT_DAY)
+    found = invented(False)
+    prices, actions = found.prices, found.actions.assign(kind=found.actions["kind"].replace("split", "spin_off"))
+    assert feasibility.check(stock, Download(prices, actions), False, set())[2] == [True, "right"]
+    ignored = prices["adj_close"].where(prices.index < pd.Timestamp(SPLIT_DAY), prices["adj_close"] / 2)
+    answers = feasibility.check(stock, Download(prices.assign(adj_close=ignored), actions), False, set())
+    assert answers[2] == [False, "1 wrong day, the first on 2016-09-01"]
+
+
+def test_two_sources_are_compared_at_the_prices_of_the_day():
+    one, other = invented(True), invented(False)             # only one of them is adjusted for the split
+    for found in feasibility.compare(one, other, (True, False)).values():
+        assert (found["days"], found["apart"]) == (252, 0) and found["worst"] < 1e-9
+    prices = change(change(other.prices, 70, "close", 1.05), 80, "open", 1.002).drop(other.prices.index[10])
+    found = feasibility.compare(one, Download(prices, other.actions), (True, False))
+    assert [(f["days"], f["apart"], round(f["worst"], 4)) for f in found.values()] == [(251, 1, 0.05), (251, 1, 0.002)]
+
+
 def test_a_source_that_has_nothing():
     answers = feasibility.check(STOCK, None, True, set())
     assert bad(answers) == {1, 5, 6} and not any(good for good, _ in answers) and all(text for _, text in answers)
@@ -152,13 +172,29 @@ def test_a_failed_request_is_not_an_answer(monkeypatch):
 
 def test_the_report_has_no_empty_cell_and_says_what_was_not_tested(monkeypatch):
     sources(monkeypatch, NoData("nothing"))
-    answers, tables = feasibility.measure()
-    assert answers["alpaca"] is None and len(answers["yfinance"]) == len(feasibility.STOCKS) and not tables
-    text = feasibility.report(answers)
+    answers, apart, tables = feasibility.measure()
+    assert answers["alpaca"] is None and len(answers["yfinance"]) == len(feasibility.STOCKS)
+    assert not apart and not tables
+    text = feasibility.report(answers, apart)
     cells = [cell.strip() for line in text.splitlines() if line.startswith("|") for cell in line.split("|")[1:-1]]
     assert all(cells) and text.count("not tested |") == len(feasibility.QUESTIONS)
     assert "| 1. Can we get daily data since January 2016? | 0 of 13 | not tested |" in text
     assert "without its prices. yfinance: no. alpaca: not tested yet, because its key is missing." in text
+
+
+def test_both_sources_are_compared_in_the_report(monkeypatch):
+    class Same(Source):
+        def __init__(self, name):
+            self.name = name
+
+        def _request(self, symbol, first, last):
+            return invented(True)
+    monkeypatch.setattr(feasibility, "STOCKS", tuple(s for s in feasibility.STOCKS if s.symbol in ("JPM", "SIVB")))
+    monkeypatch.setattr(feasibility, "open_provider", Same)
+    monkeypatch.setattr(feasibility, "ask_events", lambda *_: set())
+    answers, apart, tables = feasibility.measure()
+    assert list(apart) == ["JPM", "SIVB"] and set(tables["prices"]["source"]) == {"yfinance", "alpaca"}
+    assert "| JPMorgan Chase | 252 | no days, 0.00% | no days, 0.00% |" in feasibility.report(answers, apart)
 
 
 class Alpaca:
@@ -189,7 +225,8 @@ def test_other_changes_come_from_alpacas_list(listed, expected):
 def test_the_report_equals_the_run_it_names():
     text = (ROOT / "reports" / "feasibility.md").read_text(encoding="utf-8")
     page, number = re.fullmatch(r"(.+)\n\n\*Run (\d{4}), \d{4}-\d\d-\d\d\.\*\n", text, re.S).groups()
-    assert page == feasibility.report(open_run(int(number)).metrics["answers"])
+    logged = open_run(int(number)).metrics
+    assert page == feasibility.report(logged["answers"], logged["apart"])
 
 
 def test_every_stock_says_where_its_facts_come_from():

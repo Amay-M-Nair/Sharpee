@@ -1,7 +1,8 @@
 """Alpaca's free market data, which starts in January 2016.
 
-Prices are as traded, and adj_close is also adjusted for spin-offs. The open is the day's first regular trade on any
-exchange, so it can differ a little from the official opening price.
+Prices are as traded. adj_close is adjusted for splits and dividends, but not always for spin-offs. The open is the
+day's first regular trade on any exchange, so it can differ a little from the official one. On a few days, the close is
+not the official one either.
 
 A ticker means the company that carried it on the last day asked for. FB until 2021 is therefore Facebook, and META
 until 2025 is the same company, with its years as FB.

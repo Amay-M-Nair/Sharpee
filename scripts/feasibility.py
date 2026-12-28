@@ -9,6 +9,7 @@ because it would look like missing data.
 """
 
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
@@ -25,6 +26,7 @@ FIRST = SETTINGS.data.first_price_date              # the warm-up starts here
 START = sessions(SETTINGS.data.first_decision_date, LAST_OPEN_DATE)[0]        # the first trading day of 2016
 MAX_ERROR = 0.001                                   # of a daily return. Dividends are rounded, so some error is normal
 SAME_PRICE = 0.0005                                 # as a share of the price. Some known prices are rounded as well
+AT_ONCE = {"yfinance": 1, "alpaca": 4}              # requests at the same time. Yahoo turns away clients that hurry
 
 QUESTIONS = ("Can we get daily data since January 2016?", "Is every trading day there?", "Are adjusted prices right?",
              "Can we get all dividends and splits?", "Can we get companies that left the market?",
@@ -161,19 +163,26 @@ def missing_days(stock: Stock, found: Download) -> list:
 
 
 def wrong_days(found: Download, split_adjusted: bool) -> pd.DatetimeIndex:
-    """Days on which adj_close does not move as the closing prices, splits and dividends say it should."""
+    """Days on which adj_close does not move as the closing prices, splits and dividends say it should.
+
+    A spin-off is the other way round. The price falls by the value of the new company, which is no loss, so there it is
+    wrong if adj_close falls with it.
+    """
     close, adjusted = found.prices["close"], found.prices["adj_close"]
     paid = of_kind(found.actions, "dividend").groupby(level=0).sum().reindex(close.index, fill_value=0.0)
     split = of_kind(found.actions, "split").groupby(level=0).prod().reindex(close.index, fill_value=1.0)
     right = close * (1.0 if split_adjusted else split) / (close.shift() - paid)
-    wrong = close.index[(adjusted / adjusted.shift() / right - 1).abs() > MAX_ERROR]
-    return wrong.difference(of_kind(found.actions, "spin_off").index)      # the new company's price is not known here
+    differs = (adjusted / adjusted.shift() / right - 1).abs() > MAX_ERROR
+    return close.index[differs != close.index.isin(of_kind(found.actions, "spin_off").index)]
 
 
-def close_as_traded(found: Download, split_adjusted: bool, day: pd.Timestamp) -> float:
-    """The closing price without the splits that came after it. NaN if there is none."""
-    splits = of_kind(found.actions, "split")
-    return found.prices["close"].get(day, np.nan) * (splits[splits.index > day].prod() if split_adjusted else 1.0)
+def as_traded(found: Download, split_adjusted: bool, column: str) -> pd.Series:
+    """Prices as they were on each day, without the splits that came later."""
+    prices = found.prices[column]
+    if split_adjusted:
+        for day, ratio in of_kind(found.actions, "split").items():
+            prices = prices.where(prices.index >= day, prices * ratio)
+    return prices
 
 
 def adjusted_prices(stock: Stock, found: Download, split_adjusted: bool) -> list:
@@ -182,7 +191,7 @@ def adjusted_prices(stock: Stock, found: Download, split_adjusted: bool) -> list
         wrong.append(f"{count(len(off), 'wrong day')}, the first on {off[0]:%Y-%m-%d}")
     if stock.close:
         day, known = stock.close
-        times = close_as_traded(found, split_adjusted, pd.Timestamp(day)) / known
+        times = as_traded(found, split_adjusted, "close").get(pd.Timestamp(day), np.nan) / known
         if not abs(times - 1) < SAME_PRICE:                                # NaN is wrong as well
             wrong.append(f"no close on {day}" if np.isnan(times) else f"{times:.4g} times the known close of {day}")
     return [not wrong, "; ".join(wrong) or "right"]
@@ -235,6 +244,16 @@ def check(stock: Stock, found: Download | None, split_adjusted: bool, listed: se
             dividends_and_splits(stock, found), left_the_market(stock, found), other_changes(stock, found, listed)]
 
 
+def compare(one: Download, other: Download, split_adjusted: tuple[bool, bool]) -> dict:
+    """How far the other source is from the first one, on the days that both have."""
+    result = {}
+    for column in ("close", "open"):
+        ratio = as_traded(other, split_adjusted[1], column) / as_traded(one, split_adjusted[0], column)
+        apart = (ratio - 1).abs().dropna()
+        result[column] = {"days": len(apart), "apart": int((apart > MAX_ERROR).sum()), "worst": float(apart.max())}
+    return result
+
+
 # ---------------------------------------------------------------- reporting
 
 
@@ -242,8 +261,12 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(f"| {' | '.join(row)} |" for row in [header, ["---"] * len(header), *rows])
 
 
-def report(answers: dict) -> str:
-    """The whole page from the answers alone: source -> symbol -> six answers, or None if the source was not tested."""
+def report(answers: dict, apart: dict) -> str:
+    """The whole page from the logged numbers alone.
+
+    answers: source -> symbol -> six answers, or None if the source was not tested.
+    apart: symbol -> how far the two sources are apart, for the stocks that both have.
+    """
     names = {s.symbol: s.name for s in STOCKS}
 
     def total(source: str, question: int) -> str:
@@ -253,6 +276,9 @@ def report(answers: dict) -> str:
             return TERMS[source]
         marks = [row[question][0] for row in answers[source].values()]
         return f"{marks.count(True)} of {len(marks) - marks.count(None)}"
+
+    def days_apart(found: dict) -> str:
+        return f"{count(found['apart'], 'day')}, {found['worst']:.2%}"
 
     svb = [f"{source}: {rows['SIVB'][4][1] if rows else 'not tested yet, because its key is missing'}."
            for source, rows in answers.items()]
@@ -270,6 +296,11 @@ def report(answers: dict) -> str:
         f"**SVB Financial decides.** Gate 1 cannot pass without its prices. {' '.join(svb)}",
         "## Every stock",
         table(["Stock", "Source", *COLUMNS], details),
+        *([f"## Do {' and '.join(answers)} agree?",
+           f"Days on which their prices are more than {MAX_ERROR:.1%} apart, and the largest difference.",
+           table(["Stock", "Days compared", "Closing price", "Opening price"], [
+               [names[symbol], f"{found['close']['days']:,}", days_apart(found["close"]), days_apart(found["open"])]
+               for symbol, found in apart.items()])] if apart else []),
         "## How it was checked",
         "- **Missing days:** against the holidays of the New York Stock Exchange, not against another price source.\n"
         "- **Adjusted prices:** every daily return has to follow from the closing prices, splits and dividends, within "
@@ -282,39 +313,55 @@ def report(answers: dict) -> str:
     ])
 
 
-def measure() -> tuple[dict, dict[str, pd.DataFrame]]:
-    """The answers of every source, and everything that was downloaded."""
-    answers, tables = {}, {"prices": [], "actions": []}
-    for name in SOURCES:
-        try:
-            source = open_provider(name)
-        except MissingKey as error:
-            print(f"{name}: {error}")
-            answers[name] = None
-            continue
+def ask_all(name: str) -> tuple[bool, list] | None:
+    """Everything one source has: is it adjusted for splits, and a download and events per stock. None without a key."""
+    def one(stock: Stock) -> tuple[Download | None, set[str]]:
+        source = open_provider(name)                 # a connection of its own, because several may run at once
+        return ask(source, stock), ask_events(source, stock)
+
+    try:
+        split_adjusted = open_provider(name).split_adjusted
+    except MissingKey as error:
+        print(f"{name}: {error}")
+        return None
+    with ThreadPoolExecutor(AT_ONCE[name]) as pool:
+        return split_adjusted, list(pool.map(one, STOCKS))
+
+
+def measure() -> tuple[dict, dict, dict[str, pd.DataFrame]]:
+    """The answers of every source, how far the sources are apart, and everything that was downloaded."""
+    with ThreadPoolExecutor(len(SOURCES)) as pool:
+        asked = dict(zip(SOURCES, pool.map(ask_all, SOURCES), strict=True))
+    answers, tables = dict.fromkeys(SOURCES), {"prices": [], "actions": []}
+    for name, (split_adjusted, results) in ((name, a) for name, a in asked.items() if a):
         answers[name] = {}
-        for stock in STOCKS:
-            found = ask(source, stock)
-            answers[name][stock.symbol] = check(stock, found, source.split_adjusted, ask_events(source, stock))
+        for stock, (found, listed) in zip(STOCKS, results, strict=True):
+            answers[name][stock.symbol] = check(stock, found, split_adjusted, listed)
             print(f"{name}, {stock.symbol}: {'; '.join(text for _, text in answers[name][stock.symbol])}")
-            if found:
-                for part in tables:
-                    tables[part].append(getattr(found, part).assign(source=name, symbol=stock.symbol))
-    return answers, {part: pd.concat(frames) for part, frames in tables.items() if frames}
+            for part in tables if found else ():
+                tables[part].append(getattr(found, part).assign(source=name, symbol=stock.symbol))
+    apart = {}
+    if all(asked.values()):
+        (one_adjusted, one), (other_adjusted, other) = asked.values()
+        apart = {stock.symbol: compare(a, b, (one_adjusted, other_adjusted))
+                 for stock, (a, _), (b, _) in zip(STOCKS, one, other, strict=True) if a and b}
+    return answers, apart, {part: pd.concat(frames) for part, frames in tables.items() if frames}
 
 
 def main(args: list[str]):
     if "--log" not in args:
-        print("\n" + report(measure()[0]))
+        answers, apart, _ = measure()
+        print("\n" + report(answers, apart))
         return
     with new_run("check", model="feasibility", dataset=f"sample-{datetime.now(UTC):%Y%m%d}", universe="sample",
                  first=FIRST, last=LAST_OPEN_DATE, settings=SETTINGS,
                  note="The proposal's seven questions about free data, for a few stocks and every source") as run:
-        answers, tables = measure()
-        run.metrics(**{source: "tested" if rows else "not tested" for source, rows in answers.items()}, answers=answers)
+        answers, apart, tables = measure()
+        run.metrics(**{source: "tested" if rows else "not tested" for source, rows in answers.items()}, answers=answers,
+                    apart=apart)
         for name, content in tables.items():
             run.save_table(name, content)
-        path = run.write_report("feasibility.md", report(answers))
+        path = run.write_report("feasibility.md", report(answers, apart))
     print(f"logged as run {run.name}, see {path}")
 
 
