@@ -28,8 +28,9 @@ stock-price prediction project.
 | Backtests, then paper trading | Live money |
 | OU, MLP, Transformer and simple baselines | Version 1's ridge, gradient boosting and temporal CNN |
 
-Everything is written from the start (D1). [Version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0) is no longer
-developed. It stays unchanged on `main`, as the fallback if this project fails.
+This is a new build that may reuse sound parts of [version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0)'s code, but
+none of its results or tuned settings (D1). Version 1 is no longer developed. It stays unchanged on `main`, as the fallback
+if this project fails.
 
 ## Parameters
 
@@ -272,3 +273,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 27 December 2026 | Free data sources only | The author's decision: this is a personal project |
 | 27 December 2026 | Gate 1 asks for 95% coverage from 2016 on, not only from 2022 | PCA, OU and the networks learn from 2016–2021, so missing companies matter there too. Coverage had been measured by then, but no result |
 | 27 December 2026 | Each strategy gets one verdict, which combines 2022–2025 with 2026 | Two points were unclear at Gate 0. A strategy could fail on 2022–2025 and still be called confirmed because of 2026, and nothing said whose result counts |
+| 28 December 2026 | Sound parts of version 1's code may be reused, once they pass this project's checks. Before, everything was to be written from the start | The author's decision. Much of that code still works, and about half of the open steps can start from it |

@@ -9,9 +9,9 @@
 Sharpee is a statistical-arbitrage research project. It compares a classic mean-reversion rule with neural networks, under
 the same portfolio limits, execution and costs.
 
-> **Sharpee is being rebuilt from the start, and it has no results yet.** The first version is no longer
-> developed. It stays unchanged on `main`, as the fallback, and under the tag
-> [`v1.0`](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
+> **Sharpee is being rebuilt, and it has no results yet.** The new build may reuse sound parts of the first version's code, but
+> none of its results. The first version itself is no longer developed. It stays unchanged on `main`, as the fallback, and
+> under the tag [`v1.0`](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
 
 ## Plan
 

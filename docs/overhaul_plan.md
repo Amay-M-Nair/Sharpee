@@ -29,8 +29,8 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 
 ## What we already know
 
-Everything is built again from the start. Version 1 is not the base for it, but four findings from version 1 change how
-the work should be done.
+This is a new build that may reuse sound parts of version 1's code (D1). Four findings from version 1 change how the work
+should be done.
 
 **1. Version 1 has not shown that residuals mean-revert.** Its report says 95% of OU fits revert, with a median
 half-life of 8.6 days. The same code run on pure random noise gives almost the same numbers (checked 26 December 2026,
@@ -64,27 +64,29 @@ needs its own step (5.1), and the full book stays as a reference.
 test on 2026, but work on it stopped on 26 December 2026, before that test could run. So 2026 can be our own final test, as long
 as nobody looks at it early.
 
-**What version 1 is used for.** It is no longer developed. Its lessons are used here, not its code. It stays on `main` as
-the fallback if this overhaul fails.
+**What version 1 is used for.** Its lessons, and the parts of its code that are sound (D1). When a phase needs such a part, it
+is copied over with its tests, corrected where version 1 was wrong, and has to pass the checks of this plan like new code. Old
+results and tuned settings are not reused. Version 1 itself is no longer developed. It stays on `main` as the fallback if this
+overhaul fails.
 
-| Phase | What version 1 had | What the new build must do better |
-|---|---|---|
-| 1–2 | Yahoo prices in dated snapshots | Raw prices, corporate actions, checksums, a second source, delisted companies |
-| 3 | Correlation PCA, 252 days, 5 factors | Compare settings and measure stability |
-| 4 | OU rule | Prove mean reversion against noise |
-| 5 | Trades at the signal's own close, about 97 stocks held | Fill at the next open, a 15-stock book, every cost separate |
-| 6 | Networks trained on Sharpe only | More MLP inputs, and forecast training to compare with |
-| 7 | Test years 2020–2025 | New folds, more baselines |
-| 8 | Dashboard | Data and PCA pages, paper trading |
+| Phase | What version 1 had | What the new build must do better | Code to reuse |
+|---|---|---|---|
+| 1–2 | Yahoo prices in dated snapshots | Raw prices, corporate actions, checksums, a second source, delisted companies | Only the monthly choice of stocks |
+| 3 | Correlation PCA, 252 days, 5 factors | Compare settings and measure stability | Rolling PCA and residuals |
+| 4 | OU rule | Prove mean reversion against noise | OU fit, s-score, trading rule, simulated markets |
+| 5 | Trades at the signal's own close, about 97 stocks held | Fill at the next open, a 15-stock book, every cost separate | Full book, parts of the engine and its tests |
+| 6 | Networks trained on Sharpe only | More MLP inputs, and forecast training to compare with | MLP, Transformer, Sharpe training, tuning |
+| 7 | Test years 2020–2025 | New folds, more baselines | Walk-forward, most of the statistics |
+| 8 | Dashboard | Data and PCA pages, paper trading | Parts of the dashboard |
 
 ## Decisions
 
-D1 to D5 were settled on 26 December 2026, and D6 and D7 a day later. The [specification](specification.md) holds the
-details, and it wins if the two differ.
+D1 to D5 were settled on 26 December 2026, and D6 and D7 a day later. D1 was changed on 28 December. The
+[specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
-| D1 | Start from empty, or build on version 1? | From the start, on the `overhaul` branch. `main` keeps version 1 as the fallback, and is replaced only if the overhaul succeeds | The author's decision. Ridge, gradient boosting and the temporal CNN are not rebuilt |
+| D1 | Start from empty, or build on version 1? | A new build on the `overhaul` branch. Sound parts of version 1's code may be reused, one at a time. `main` keeps version 1 as the fallback, and is replaced only if the overhaul succeeds | The author's decision, changed on 28 December 2026. Before, no code was to be reused, but much of it still works and passes its tests. Ridge, gradient boosting and the temporal CNN are not rebuilt |
 | D2 | What does "2016 onward" mean? | First trading decision in January 2016. Prices from October 2013 are used only as warm-up | Starting prices in 2016 loses the first 15 months to warm-up, or 27 months with a 504-day window |
 | D3 | What is the unseen test? | 2026, opened once when everything is frozen (7.5). Then paper trading. The walk-forward on 2022–2025 is reported as reused years | See finding 4 |
 | D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
