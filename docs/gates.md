@@ -28,3 +28,6 @@ The test was whether these questions can be answered from the specification alon
 |---|---|---|
 | At least 95% of index member-days have prices in each year from 2016 to 2025 | 99.99% in 2018, the lowest year | Yes |
 | No company that failed while in the index is missing | SVB Financial Group: complete; Signature Bank: complete; First Republic Bank: complete | Yes |
+
+**Main source:** Alpaca from 2016 on, for every company. yfinance gives the years before 2016, and checks Alpaca's prices. Decided
+by the author on 29 December 2026 ([D9](overhaul_plan.md#decisions)).

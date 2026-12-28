@@ -3,9 +3,10 @@
 import csv
 import re
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
-from sharpee.ingestion.securities import members
+from sharpee.ingestion.securities import members, members_on
 from sharpee.registry import DEVELOPMENT_LABEL, open_run
 
 ROOT = Path(__file__).parents[1]
@@ -106,6 +107,9 @@ def test_the_shares_of_the_index_with_prices_equal_the_run_they_name():
     for name, source in (("yfinance", "yfinance"), ("Alpaca", "alpaca")):
         shares = re.search(rf"^\| {name} \| (.+) \|$", text, re.M)[1].split(" | ")
         assert shares == [f"{found['covered'][source][year] / found['member_days'][year]:.1%}" for year in years]
+    gone = {s for s, days in found["missing"]["yfinance"].items() if days == found["member_days_of"][s]}
+    start = members_on(date(2016, 1, 4))["security"]
+    assert f"yfinance lacks {start.isin(gone).sum()} of the {len(start)} members of that time" in " ".join(text.split())
 
 
 def test_only_a_success_may_be_called_confirmed():

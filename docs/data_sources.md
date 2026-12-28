@@ -5,8 +5,8 @@ Everything here was checked on 27 and 28 December 2026, on the source's own page
 
 | Source | Use | Account |
 |---|---|---|
-| [yfinance](#yfinance) | Main prices | None |
-| [Alpaca](#alpaca) | Companies that left the market, and a second opinion on opening prices | Free |
+| [Alpaca](#alpaca) | Main prices from 2016 on | Free |
+| [yfinance](#yfinance) | Prices before 2016, and a check on every price since | None |
 | [FNSPID](#fnspid) | Reserve | None |
 | [Sharadar's list of securities](#sharadars-list-of-securities) | Company IDs, ticker changes, last trading days | None |
 | [fja05680/sp500](#fja05680sp500) | Index membership | None |
@@ -15,15 +15,15 @@ Everything here was checked on 27 and 28 December 2026, on the source's own page
 the same question in the same form, so one can replace another. None of them can be asked for a day after 2025. The command
 `sharpee sources` tests every connection.
 
-**The two price sources need each other.** Alpaca has all 706 companies that were in the index since 2016, and Yahoo lacks 128 of
-them ([coverage](../reports/coverage.md)). Yahoo's closing prices are better, though, and it goes back further. 1.4 decides
-which one is the main source.
+**Alpaca is the main source (D9),** because it has all 706 companies that were in the index since 2016. Yahoo lacks 128 of them
+([coverage](../reports/coverage.md)). But Yahoo's closing prices are better, and it goes back further. So it checks Alpaca's
+prices, and gives the years before 2016.
 
 ## yfinance
 
 | | |
 |---|---|
-| Use | Main prices |
+| Use | Prices before 2016, and a check on every price since |
 | Access | No account. We introduce ourselves as a program. By default, yfinance presents itself as the Chrome browser |
 | Limits | Not published. Yahoo turns away clients that ask too often |
 | Adjustment | Prices, volume and dividends are adjusted for every split up to today. Spin-offs are listed as splits, such as 1.281 for General Electric in January 2023. `adj_close` is also adjusted for dividends |
@@ -46,7 +46,7 @@ which one is the main source.
 
 | | |
 |---|---|
-| Use | Companies that left the market since 2016, and a second opinion on every price |
+| Use | Main prices from 2016 on, for every company |
 | Access | A free account for paper trading, which anyone can open with an email address |
 | Limits | Prices from all exchanges since January 2016. 200 requests a minute |
 | Adjustment | As traded. `adj_close` is adjusted for splits and dividends, but not always for spin-offs |

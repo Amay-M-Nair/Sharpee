@@ -79,8 +79,9 @@ They are stored, run and reported separately.
 - **The experiment log enforces this.** Every run on market data names its universe, and a tuning run or a result on anything
   but the point-in-time universe is refused.
 
-**Prices come from free sources only.** yfinance is the main source. It drops most companies that left the market, so others
-fill that gap. [Data sources](data_sources.md) says what each one offers and allows.
+**Prices come from free sources only.** Alpaca is the main source from 2016 on, for every company (D9). So those that left the
+market are treated like those that are still listed. yfinance gives the years before 2016, and checks Alpaca's prices.
+[Data sources](data_sources.md) says what each one offers and allows.
 
 | Share of index member-days with prices | 2016 | 2018 | 2020 | 2022 | 2024 | 2025 |
 |---|---|---|---|---|---|---|
@@ -92,8 +93,8 @@ Counted for the [coverage report](../reports/coverage.md) (run 0008).
 - **Why it matters.** Without the stocks that fell and never came back, prices can look more mean-reverting than they were.
   Gate 1 therefore asks for the same coverage in the training years as in the test years, and every PCA, OU and training result
   shows its coverage for each year it uses.
-- **What stays weak.** The free source for companies that left starts in January 2016. Those without older prices from
-  elsewhere cannot be chosen before about April 2017, because PCA and OU need 312 days first.
+- **What stays weak.** Alpaca starts in January 2016, and yfinance lacks 107 of the 504 members of that time. Those without
+  older prices from elsewhere cannot be chosen before about April 2017, because PCA and OU need 312 days first.
 
 **Choosing the point-in-time set.** On the last trading day of each month, using only what was known then, a stock qualifies if it
 
@@ -285,3 +286,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 28 December 2026 | OpenBB V5 is no longer part of the framework. Data sources are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use |
 | 29 December 2026 | The list of index members is a corrected copy in `configs/`, with a permanent ID for each company | Four ticker changes in the source were a day off, and seven tickers passed to another company without a note |
 | 29 December 2026 | Gate 1 names the three companies that failed while in the index, and says when a member-day has a price | Software needs both to answer the gate. The pass marks are the same |
+| 29 December 2026 | Alpaca is the main source from 2016 on, instead of yfinance | The author's decision. It has every company of the index, while Yahoo lacks 128 of 706 and drops more as they leave the market |

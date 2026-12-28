@@ -18,7 +18,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
-| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 3 |
+| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
@@ -81,8 +81,8 @@ overhaul fails.
 
 ## Decisions
 
-D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, and D8 on 28 December, when D1 was also changed. The
-[specification](specification.md) holds the details, and it wins if the two differ.
+D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 December, when D1 was also changed, and D9 on
+29 December. The [specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
@@ -92,8 +92,9 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, and D8 on 28 D
 | D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
 | D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen. It is added to the repository in 0.2 |
 | D6 | Which stocks does each stage use? | The 100 development stocks only to build and debug. PCA, OU, both networks and the evaluation use the point-in-time universe | The author's decision. A model trained on survivors learns from companies that were known to do well |
-| D7 | Which data sources? | Free ones only, with yfinance as the main source. Nothing in this plan needs a purchase | The author's decision: this is a personal project |
+| D7 | Which data sources? | Free ones only. Nothing in this plan needs a purchase | The author's decision: this is a personal project. Before D9, yfinance was to be the main source |
 | D8 | Is OpenBB V5 used? | No. yfinance and Alpaca are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use. It would also bring 117 packages instead of 22 |
+| D9 | Which source is the main one? | Alpaca from 2016 on, for every company. yfinance gives the years before, and checks Alpaca's prices | The author's decision. Alpaca has all 706 companies of the index since 2016, and Yahoo lacks 128. If survivors came from one source and the others from another, their prices would differ in quality, and that alone could fake a result |
 
 **Proposed folds.** Tuning uses fold 1 only.
 
@@ -203,18 +204,18 @@ sees. Validation ends with the same gap.
   - [x] Turn Yahoo's prices back into prices as traded, for the $5 minimum. Splits from 2026 are already in them, but asking
     for those would open closed days. Comparing one open day with Alpaca gives the same factor.
   - *Done when:* the feasibility sample is stored in this schema.
-- [ ] **1.4 Data decision** · [`docs/gates.md`](gates.md), [`reports/coverage.md`](../reports/coverage.md)
+- [x] **1.4 Data decision** · [`docs/gates.md`](gates.md), [`reports/coverage.md`](../reports/coverage.md)
   - [x] Ask Alpaca for each ticker of a company on its own, because it does not know every ticker change (1.3).
   - [x] Count how many member-days have prices, per year from 2016, for the whole index.
   - [x] Name every missing company and the reason.
   - [x] Let software answer Gate 1, with `sharpee gate 1`.
-  - [ ] Decide which source is the main one from 2016 on (**your** decision). With Alpaca, every stock would come from the
-    same source, whether it survived or not, and its terms allow personal use. Yahoo's ask for permission first. But
+  - [x] Decide which source is the main one from 2016 on: **Alpaca** (D9). Every stock comes from the same source, whether it
+    survived or not, and its terms allow personal use. Yahoo's ask for permission first. But
     [Alpaca's closing prices](data_sources.md#alpaca) are wrong on a few days, and it has none before 2016.
   - *Done when:* the coverage report and the decision are written.
 
 **Gate 1: can free sources provide the required coverage?** Pass mark in the [specification](specification.md#gates).
-**If no:** add another free source, or start the study in the first year that passes. Nothing is bought (D7).
+**Passed on 28 December 2026** ([answer](gates.md)).
 
 ## Phase 2: Data engineering and preprocessing
 
