@@ -182,6 +182,16 @@ def test_yahoo_having_nothing_is_not_the_same_as_failing(symbol, monkeypatch):
     assert raised.type is expected and symbol in str(raised.value)
 
 
+def test_yahoo_is_asked_again_after_a_lost_request(monkeypatch):
+    lost = [requests.ReadTimeout("slow"), requests.ConnectionError("no route")]
+
+    def answer(url, _):
+        if "/chart/" not in url:
+            return 200, "crumb"
+        return (0, lost.pop()) if lost else (200, chart())
+    assert len(connected("yfinance", answer, monkeypatch).fetch("LOST", FIRST, LAST).prices) == 3
+
+
 # ---------------------------------------------------------------- Alpaca, on answers invented after its documentation
 
 

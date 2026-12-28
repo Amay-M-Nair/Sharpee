@@ -29,7 +29,7 @@ cannot pass for 2023.
 | Adjustment | Prices, volume and dividends are adjusted for every split up to today. Spin-offs are listed as splits, such as 1.281 for General Electric in January 2023. `adj_close` is also adjusted for dividends |
 | Storing | Yahoo's terms ask for permission before data is collected by a program. yfinance calls itself a tool for research and education, and Yahoo's service meant for personal use only |
 | Training models | Not mentioned |
-| Known problems | Lacks most companies that left: it covers 81% of index member-days in 2016 and 97% in 2025. Old tickers go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. A missing volume is reported as 0 |
+| Known problems | Lacks most companies that left: it covers 81% of index member-days in 2016 and 97% in 2025. Old tickers go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank, but only what was left of its shares after it had failed. A missing volume is reported as 0 |
 
 ## Alpaca
 

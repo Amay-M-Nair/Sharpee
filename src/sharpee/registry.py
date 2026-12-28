@@ -43,6 +43,7 @@ UNIVERSES = {
     POINT_IN_TIME: "the most traded S&P 500 members, chosen again each month from what was known then",
     DEVELOPMENT: "100 companies chosen in 2026, when it was known who had done well; to build and debug only",
     "index_members": "every S&P 500 member of the day that has prices, for Gate 4",
+    "sample": "a few companies picked by hand, to test a data source",
 }
 DEVELOPMENT_LABEL = "Development set, survivors only"
 

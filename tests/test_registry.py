@@ -160,7 +160,7 @@ MARKET = {"dataset": "yahoo-20270101"}
 
 
 @pytest.mark.parametrize("purpose", ["tuning", "result"])
-@pytest.mark.parametrize("universe", ["development", "index_members"])
+@pytest.mark.parametrize("universe", ["development", "index_members", "sample"])
 def test_only_the_point_in_time_universe_can_choose_or_judge(places, purpose, universe):
     with pytest.raises(RegistryError, match=f"{purpose} run needs the universe point_in_time; {universe} is"):
         start(places, purpose=purpose, universe=universe, **MARKET)
@@ -172,7 +172,7 @@ def test_only_the_point_in_time_universe_can_choose_or_judge(places, purpose, un
 
 def test_a_run_on_market_data_names_its_universe(places):
     for wrong in (None, "", "final"):
-        with pytest.raises(RegistryError, match="needs its universe, one of point_in_time, development, index_members"):
+        with pytest.raises(RegistryError, match="one of point_in_time, development, index_members, sample, not"):
             start(places, purpose="check", universe=wrong, **MARKET)
     with pytest.raises(RegistryError, match="simulated data has no universe"):
         start(places, universe="point_in_time")

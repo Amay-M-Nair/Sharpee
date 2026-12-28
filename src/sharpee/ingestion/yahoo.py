@@ -1,7 +1,8 @@
 """Yahoo Finance, through yfinance.
 
-Three of yfinance's habits are switched off here:
+Four of yfinance's habits are changed here:
 - It hides a failed request behind an empty table. Here a failure raises an error.
+- It gives up when one request gets lost. Here it asks again.
 - It asks for today's price before every download, only to learn the time zone. Days after 2025 are closed.
 - It presents itself to Yahoo as the Chrome browser. Here it says that it is a program.
 
@@ -21,6 +22,7 @@ from yfinance.exceptions import YFPricesMissingError
 from .provider import CLIENT, PRICES, Download, NoData, Provider, ProviderError, by_day, list_actions
 
 yf.config.debug.hide_exceptions = False
+yf.config.network.retries = 3        # after a timeout or a lost connection, with waits of 1, 2 and 4 seconds
 logging.getLogger("yfinance").setLevel(logging.ERROR)     # its warnings are about steps that prices do not need
 NOTHING = ("No data found", "Data doesn't exist")          # how Yahoo says that it has nothing
 

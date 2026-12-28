@@ -183,8 +183,10 @@ sees. Validation ends with the same gap.
   - [x] Keep keys in a git-ignored `.env`.
   - [x] Decide whether OpenBB V5 is used: **no** (D8). yfinance and Alpaca are called directly.
   - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
-- [ ] **1.2 Small feasibility test** · `notebooks/`, `reports/feasibility.md`
+- [ ] **1.2 Small feasibility test** · `scripts/feasibility.py`, `reports/feasibility.md`
   - [ ] Open a free Alpaca account and put its key into `.env` (**you** do this, [here is how](data_sources.md#alpaca)).
+  - [x] Write one test for every source. It compares the answers with company filings and official notices, and records
+    what it could not test.
   - [ ] Download AAPL, NVDA, JPM, XOM, PFE and SPY.
   - [ ] Use two companies that left instead of one: Twitter (bought for cash in 2022) and SVB Financial (failed in 2023).
     They need different final returns.
