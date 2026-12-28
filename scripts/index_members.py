@@ -208,28 +208,32 @@ def closes(ticker: str, as_of, days: pd.DatetimeIndex) -> pd.Series:
 
 
 def changes(table: pd.DataFrame) -> pd.DataFrame:
-    """Every ticker change inside the index since 2016, with the first day under the new ticker."""
+    """Every company that had another ticker the last time it was in the index, since Alpaca's prices begin in 2016."""
     table = table.sort_values(["security", "first_day"])
     before = table.groupby("security").shift()
-    found = table.assign(old=before["ticker"], ended=before["last_day"])
-    found = found[(found["first_day"] == found["ended"] + DAY) & (found["old"] != found["ticker"])]
-    return found[found["first_day"] > "2016-01-20"].sort_values("first_day")
+    found = table.assign(old=before["ticker"], old_last_day=before["last_day"])
+    found = found[found["old"].notna() & (found["old"] != found["ticker"])]
+    return found[found["old_last_day"] > "2016-01-12"].sort_values("first_day")
 
 
 def prove(change, ticker_today: dict) -> dict:
     """Is it one company? Then the new ticker's history has the old ticker's prices from before the change."""
-    start = change.first_day
-    days = sessions((start - 14 * DAY).date(), start.date())[-7:]            # six days before, and the first one after
-    old, new = closes(change.old, days[-2], days[:-1]), closes(change.ticker, change.last_day, days)
-    # The date is right if the old ticker was still in use on the last day before, and no longer on the first one
-    after = closes(change.old, start, days[-1:])
-    right = days[-2] in old and start in new and after.get(start) != new[start]
+    start, end = change.first_day, change.old_last_day
+    before = sessions((end - 14 * DAY).date(), end.date())[-6:]
+    old, new = closes(change.old, before[-1], before), closes(change.ticker, change.last_day, before)
+    # The date is right if the old ticker was still in use on the last day before, and no longer on the first one after.
+    # A company that came back later changed its ticker outside the index, so there is no date to check.
+    right = before[-1] in old
+    if start == end + DAY:
+        first = pd.DatetimeIndex([start])
+        now, still = closes(change.ticker, start, first), closes(change.old, start, first)
+        right = right and len(now) and not now.equals(still)
     result = {"security": change.security, "old": change.old, "new": change.ticker, "first_day": f"{start:%Y-%m-%d}",
               "date": bool(right), "proof": "notice" if change.ticker in NOTICES else "none"}
-    if len(old) and old.equals(new[:-1]):
+    if len(old) and old.equals(new):
         return result | {"proof": "alpaca"}
     try:                                         # Yahoo knows a company by its ticker of today
-        found = open_provider("yfinance").fetch(ticker_today[change.security], days[0].date(), LAST_OPEN_DATE)
+        found = open_provider("yfinance").fetch(ticker_today[change.security], before[0].date(), LAST_OPEN_DATE)
     except NoData:
         return result
     # It may have adjusted these days for something that it does not list, but then for all of them alike

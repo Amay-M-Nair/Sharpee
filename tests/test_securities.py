@@ -180,3 +180,10 @@ def test_a_ticker_change_is_proved_with_prices(old_until, listed, new_history, e
     change = next(builder.changes(table).itertuples())
     result = builder.prove(change, {"NEW": "NEW"})
     assert (result["proof"], result["date"]) == expected
+
+
+def test_a_company_that_came_back_with_another_ticker_is_proved_as_well():
+    table = members()
+    found = builder.changes(table).set_index("ticker")
+    assert found.loc["KDP", "old"] == "DPS" and found.loc["KDP", "first_day"] > found.loc["KDP", "old_last_day"] + DAY
+    assert found["first_day"].is_monotonic_increasing and found["first_day"].min() == pd.Timestamp(2016, 1, 15)
