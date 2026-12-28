@@ -6,35 +6,62 @@ The small test of step 1.2 in the [plan](../docs/overhaul_plan.md), on 11 compan
 
 | Question | yfinance | alpaca |
 | --- | --- | --- |
-| 1. Can we get daily data since January 2016? | 7 of 13 | not tested |
-| 2. Is every trading day there? | 7 of 7 | not tested |
-| 3. Are adjusted prices right? | 7 of 7 | not tested |
-| 4. Can we get all dividends and splits? | 7 of 7 | not tested |
-| 5. Can we get companies that left the market? | 0 of 5 | not tested |
-| 6. Can we see ticker changes, spin-offs, takeovers and failures? | 0 of 7 | not tested |
-| 7. May we store and use the data? | For personal use, but Yahoo wants to be asked first | not tested |
+| 1. Can we get daily data since January 2016? | 7 of 13 | 13 of 13 |
+| 2. Is every trading day there? | 7 of 7 | 13 of 13 |
+| 3. Are adjusted prices right? | 7 of 7 | 11 of 13 |
+| 4. Can we get all dividends and splits? | 7 of 7 | 9 of 10 |
+| 5. Can we get companies that left the market? | 0 of 5 | 5 of 5 |
+| 6. Can we see ticker changes, spin-offs, takeovers and failures? | 0 of 7 | 3 of 7 |
+| 7. May we store and use the data? | For personal use, but Yahoo wants to be asked first | For personal use |
 
 The numbers count good answers, out of the stocks to which a question applies.
 
-**SVB Financial decides.** Gate 1 cannot pass without its prices. yfinance: no. alpaca: not tested yet, because its key is missing.
+**SVB Financial decides.** Gate 1 cannot pass without its prices. yfinance: no. alpaca: until its last day, 2023-03-09.
 
 ## Every stock
 
 | Stock | Source | Since 2016 | Missing days | Adjusted prices | Dividends and splits | Left the market | Other changes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Apple | yfinance | since 2013-10-01 | none of 3,082 | right | 40 dividends, 1 split | still listed | nothing happened |
+| Apple | alpaca | since 2016-01-04 | none of 2,514 | right | 40 dividends, 1 split | still listed | nothing happened |
 | NVIDIA | yfinance | since 2013-10-01 | none of 3,082 | right | 40 dividends, 2 splits | still listed | nothing happened |
+| NVIDIA | alpaca | since 2016-01-04 | none of 2,514 | right | 40 dividends, 2 splits | still listed | nothing happened |
 | JPMorgan Chase | yfinance | since 2013-10-01 | none of 3,082 | right | 40 dividends, no splits | still listed | nothing happened |
+| JPMorgan Chase | alpaca | since 2016-01-04 | none of 2,514 | right | 40 dividends, no splits | still listed | nothing happened |
 | ExxonMobil | yfinance | since 2013-10-01 | none of 3,082 | right | 40 dividends, no splits | still listed | nothing happened |
+| ExxonMobil | alpaca | since 2016-01-04 | none of 2,514 | right | 40 dividends, no splits | still listed | nothing happened |
 | Pfizer | yfinance | since 2013-10-01 | none of 3,082 | right | 40 dividends, no splits | still listed | **spin-off listed as a split of 1.054** |
+| Pfizer | alpaca | since 2016-01-04 | none of 2,514 | **1 wrong day, the first on 2020-11-17** | 40 dividends, no splits | still listed | spin-off listed |
 | SPY | yfinance | since 2013-10-01 | none of 3,082 | right | 40 dividends, no splits | still listed | nothing happened |
+| SPY | alpaca | since 2016-01-04 | none of 2,514 | **1 wrong day, the first on 2025-12-19; 0.9983 times the known close of 2020-09-30** | **37 dividends, no splits. Known: 40 dividends, no splits** | still listed | nothing happened |
 | Meta | yfinance | since 2013-10-01 | none of 3,082 | right | 8 dividends, no splits | still listed | **new ticker not mentioned** |
+| Meta | alpaca | since 2016-01-04 | none of 2,514 | right | 8 dividends, no splits | still listed | new ticker listed |
 | Meta, asked for as FB | yfinance | **no** | no data | no data | no data | still listed | nothing happened |
+| Meta, asked for as FB | alpaca | since 2016-01-04 | none of 1,511 | right | no dividends, no splits | still listed | nothing happened |
 | Twitter | yfinance | **no** | no data | no data | no data | **no** | **no** |
+| Twitter | alpaca | since 2016-01-04 | none of 1,718 | right | no dividends, no splits | until its last day, 2022-10-27 | takeover listed |
 | SVB Financial | yfinance | **no** | no data | no data | no data | **no** | **no** |
+| SVB Financial | alpaca | since 2016-01-04 | none of 1,808 | right | no dividends, no splits | until its last day, 2023-03-09 | **failure not mentioned** |
 | Signature Bank | yfinance | **no** | no data | no data | no data | **no** | **no** |
+| Signature Bank | alpaca | since 2016-01-04 | none of 1,809 | right | 19 dividends, no splits, not checked | until its last day, 2023-03-10 | **failure not mentioned** |
 | Celgene | yfinance | **no** | no data | no data | no data | **no** | **no** |
+| Celgene | alpaca | since 2016-01-04 | none of 979 | right | no dividends, no splits, not checked | until its last day, 2019-11-20 | **takeover not mentioned** |
 | Time Warner | yfinance | **no** | no data | no data | no data | **no** | **no** |
+| Time Warner | alpaca | since 2016-01-04 | none of 617 | right | 10 dividends, no splits, not checked | until its last day, 2018-06-14 | **takeover not mentioned** |
+
+## Do yfinance and alpaca agree?
+
+Days on which their prices are more than 0.1% apart, and the largest difference.
+
+| Stock | Days compared | Closing price | Opening price |
+| --- | --- | --- | --- |
+| Apple | 2,514 | 5 days, 0.14% | 19 days, 1.07% |
+| NVIDIA | 2,514 | 1 day, 0.11% | 21 days, 0.35% |
+| JPMorgan Chase | 2,514 | 1 day, 0.13% | 34 days, 2.84% |
+| ExxonMobil | 2,514 | 3 days, 5.51% | 21 days, 9.10% |
+| Pfizer | 2,514 | 3 days, 1.54% | 37 days, 1.89% |
+| SPY | 2,514 | 20 days, 2.87% | 21 days, 1.39% |
+| Meta | 2,514 | 4 days, 0.20% | 15 days, 2.46% |
 
 ## How it was checked
 
@@ -61,4 +88,4 @@ The numbers count good answers, out of the stocks to which a question applies.
 
 Repeat it with `python scripts/feasibility.py`.
 
-*Run 0003, 2026-12-28.*
+*Run 0004, 2026-12-28.*
