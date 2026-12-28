@@ -99,6 +99,15 @@ def test_the_page_on_data_fields_equals_the_runs_it_names():
     assert f"{len({*members()['security']})} in all" in text
 
 
+def test_the_shares_of_the_index_with_prices_equal_the_run_they_name():
+    text = section("The two datasets")
+    found = open_run(int(re.search(r"Counted for the \[coverage report\]\(.+?\) \(run (\d{4})\)", text)[1])).metrics
+    years = re.search(r"^\| Share of index member-days with prices \| (.+) \|$", text, re.M)[1].split(" | ")
+    for name, source in (("yfinance", "yfinance"), ("Alpaca", "alpaca")):
+        shares = re.search(rf"^\| {name} \| (.+) \|$", text, re.M)[1].split(" | ")
+        assert shares == [f"{found['covered'][source][year] / found['member_days'][year]:.1%}" for year in years]
+
+
 def test_only_a_success_may_be_called_confirmed():
     conclude = section("What the study can conclude")
     verdicts = re.findall(r"^\| \*\*(.+?)\*\* \| (.+?) \| \"(.+?)\" \|$", conclude, re.M)

@@ -15,9 +15,9 @@ Everything here was checked on 27 and 28 December 2026, on the source's own page
 the same question in the same form, so one can replace another. None of them can be asked for a day after 2025. The command
 `sharpee sources` tests every connection.
 
-**The two price sources need each other.** Between 135 and 150 companies that were in the index since late 2014 are missing from
-Yahoo. Alpaca had all five that we tested, even SVB Financial, which no other source on this page has. But wherever we could
-check a difference between the two, Yahoo was right. 1.4 decides which one is the main source.
+**The two price sources need each other.** Alpaca has all 706 companies that were in the index since 2016, and Yahoo lacks 128 of
+them ([coverage](../reports/coverage.md)). Yahoo's closing prices are better, though, and it goes back further. 1.4 decides
+which one is the main source.
 
 ## yfinance
 
@@ -30,8 +30,17 @@ check a difference between the two, Yahoo was right. 1.4 decides which one is th
 | Storing | Yahoo's terms ask for permission before data is collected by a program. yfinance calls itself a tool for research and education, and Yahoo's service meant for personal use only |
 | Training models | Not mentioned |
 | Tested | All seven stocks that it had in the [feasibility test](../reports/feasibility.md) were complete and right from October 2013 on, but it had none of the five companies that left |
-| Spin-offs | At least one is in the prices but not in the list: Howmet's of April 2020 |
-| Known problems | Lacks most companies that left: it covers 81% of index member-days in 2016 and 97% in 2025. Old tickers go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank, but only what was left of its shares after it had failed. A missing volume is reported as 0 |
+| Known problems | Drops a company as soon as it leaves the market, so more and more will be missing. Other errors are listed below |
+
+**What we found wrong** (29 December 2026)
+
+- **Companies that left:** it covers 81% of index member-days in 2016 and 97% in 2025.
+- **Old tickers** go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank,
+  but only what was left of its shares after it had failed. `JCI` before September 2016 is Tyco, which Johnson Controls merged with.
+- **Opening prices** before 2022 differ from Alpaca's by more than 0.1% on 1% to 5% of the days. Yahoo is wrong in about half of the
+  large differences, for example for 100 companies on 17 May 2017.
+- **Spin-offs:** one in the index since 2016 is in the prices but not in the list, Howmet's of April 2020.
+- **Volume:** a missing one is reported as 0.
 
 ## Alpaca
 
@@ -44,16 +53,23 @@ check a difference between the two, Yahoo was right. 1.4 decides which one is th
 | Storing | Personal and non-commercial use only. Copies for publication or distribution are forbidden. A private copy is not mentioned |
 | Training models | Not mentioned |
 | Tested | All 13 series of the [feasibility test](../reports/feasibility.md) were complete, from January 2016 to the last day asked for. That includes the five companies that left. `FB` until 2021 is Facebook |
+| Minute prices | Also free, since 2016. The busiest minute around an auction gives the official price, so they can tell who is right when two sources disagree |
 | Known problems | Some closing prices, spin-offs and dividends are wrong, see below. The open is the day's first regular trade on any exchange, not the official opening price |
 
 **What we found wrong** (29 December 2026)
 
-- **Closing prices:** nearly always the same as Yahoo's, but off by up to 5.5% on a few days, most of all in March 2020. On the
-  12th, the S&P 500 fell by 9.5%, SPY by 9.6% at Yahoo and by 6.9% at Alpaca. Such an error corrects itself the next day, so it
-  looks like mean reversion.
+- **Closing prices:** nearly always the same as Yahoo's, but more than 1% off in 180 cases, 163 of them on four days in March 2020.
+  On the 12th, the S&P 500 fell by 9.5%, SPY by 9.6% at Yahoo and by 6.9% at Alpaca. Such an error corrects itself the next day,
+  so it looks like mean reversion.
+- **Mixed-up trades:** on 26 March 2018, Nordstrom's prices are blended with another stock's, 38% too high. It has left the market, so
+  Yahoo can't show the error.
+- **Days without trading** are sometimes filled with the last price and a volume of 0.
+- **Lost years:** when a company's shares get a new number, as in a reverse split, its earlier prices are missing. Asked as of an
+  earlier day, Alpaca still has them.
 - **Spin-offs:** of seven that we looked at, `adj_close` ignores two (Pfizer in 2020, IBM in 2021) and is 5.6 points off in a third
   (3M in 2024). Yahoo was at most 1.1 points off in the five that we could work out.
 - **Dividends:** two of SPY's are missing, those of March 2016 and June 2018. One that is paid after 2025 is not listed yet.
+- **Older spin-offs** are listed as splits with odd ratios, such as 1.319 for Danaher in 2016.
 - **Takeovers and failures** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's end is listed
   under its later ticker, `SIVBQ`.
 - **Ticker changes:** it does not know 10 of the 51 since 2016. Where a ticker was taken over, such as `FOXA`, it

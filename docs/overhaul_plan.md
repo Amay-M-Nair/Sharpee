@@ -203,13 +203,14 @@ sees. Validation ends with the same gap.
   - [x] Turn Yahoo's prices back into prices as traded, for the $5 minimum. Splits from 2026 are already in them, but asking
     for those would open closed days. Comparing one open day with Alpaca gives the same factor.
   - *Done when:* the feasibility sample is stored in this schema.
-- [ ] **1.4 Data decision** · `docs/gates.md`
-  - [ ] Ask Alpaca for each ticker of a company on its own, because it does not know every ticker change (1.3).
-  - [ ] Count how many member-days have prices, per year from 2016, for the whole index.
-  - [ ] Name every missing company and the reason.
+- [ ] **1.4 Data decision** · [`docs/gates.md`](gates.md), [`reports/coverage.md`](../reports/coverage.md)
+  - [x] Ask Alpaca for each ticker of a company on its own, because it does not know every ticker change (1.3).
+  - [x] Count how many member-days have prices, per year from 2016, for the whole index.
+  - [x] Name every missing company and the reason.
+  - [x] Let software answer Gate 1, with `sharpee gate 1`.
   - [ ] Decide which source is the main one from 2016 on (**your** decision). With Alpaca, every stock would come from the
-    same source, whether it survived or not, and its terms allow personal use. Yahoo's ask for permission first. But 1.2 found
-    [errors in Alpaca's prices](data_sources.md#alpaca), and none in Yahoo's.
+    same source, whether it survived or not, and its terms allow personal use. Yahoo's ask for permission first. But
+    [Alpaca's closing prices](data_sources.md#alpaca) are wrong on a few days, and it has none before 2016.
   - *Done when:* the coverage report and the decision are written.
 
 **Gate 1: can free sources provide the required coverage?** Pass mark in the [specification](specification.md#gates).
@@ -229,8 +230,11 @@ sees. Validation ends with the same gap.
   - [ ] Check for all nine problems in the proposal: duplicates, missing sessions, invalid prices, jumps, wrong splits,
     odd volume, ticker changes, delistings and calendar differences.
   - [ ] Compare Yahoo with Alpaca from 2016, with extra care on opening prices, because we trade at the open, and on closing
-    prices, because a wrong one looks like mean reversion. Write a rule for days on which they disagree.
-  - [ ] Look for spin-offs that are in Yahoo's prices but not in its list, such as Howmet's of 2020 (1.3).
+    prices, because a wrong one looks like mean reversion.
+  - [ ] Write a rule for days on which they disagree. Alpaca's minute prices show who is right, and they exist for companies that
+    Yahoo lacks as well (1.4).
+  - [ ] Look for prices that jump and come back the next day, such as Nordstrom's on 26 March 2018.
+  - [ ] Never count a day without volume as a price.
   - [ ] Write a rule for days with unreliable opening prices before any strategy runs. On 24 January 2023, an error at the New
     York Stock Exchange skipped many opening auctions, and sources differ by up to 12% on that day's open.
   - [ ] Never fill a missing price with the previous close.
@@ -245,7 +249,9 @@ sees. Validation ends with the same gap.
 - [ ] **2.4 Corporate actions and delistings (new)** · `src/sharpee/preprocessing/`
   - *Why added:* it is a box in the proposal's pipeline without tasks, and Rule 2 depends on it.
   - [ ] Build total returns from raw prices, splits, dividends and spin-offs, and compare them with the provider's adjusted
-    close. Alpaca's own is wrong for some spin-offs, and it lists takeovers and spin-offs only since about 2020.
+    close. Alpaca's own is wrong for some spin-offs, and it lists takeovers only since about 2020.
+  - [ ] Work out by hand what no list has right: Howmet's spin-off of 2020 is missing at Yahoo, TEGNA's of 2017 is wrong at
+    Alpaca, and Johnson Controls' holders got shares and cash when it merged with Tyco in 2016.
   - [ ] Give every company that left a final return: the cash price for a takeover, the real last price for a failure. If
     it is unknown, use −30% and test −100%.
   - *Done when:* NVIDIA's splits, one spin-off, Twitter and SVB match a calculation by hand.
@@ -460,7 +466,8 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 |---|---|
 | There is no mean reversion beyond noise | Gate 4 finds out before any network is built. A clear "no" is a valid result |
 | Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
-| Free data misses failed companies | Gate 1, for every year from 2016. Alpaca had SVB and the four others tested in 1.2 |
+| Free data misses failed companies | Gate 1 is passed: Alpaca has all three that failed while in the index |
+| Yahoo drops more companies over time | Alpaca keeps them, and 2.1 stores every download for good |
 | Wrong prices look like mean reversion | Two sources, compared day by day in 2.2 |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |

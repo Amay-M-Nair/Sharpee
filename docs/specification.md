@@ -84,7 +84,10 @@ fill that gap. [Data sources](data_sources.md) says what each one offers and all
 
 | Share of index member-days with prices | 2016 | 2018 | 2020 | 2022 | 2024 | 2025 |
 |---|---|---|---|---|---|---|
-| yfinance alone, measured on 27 December 2026 | 81.2% | 86.5% | 90.8% | 93.7% | 96.0% | 97.3% |
+| yfinance | 80.7% | 86.7% | 91.1% | 93.4% | 95.8% | 97.2% |
+| Alpaca | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+
+Counted for the [coverage report](../reports/coverage.md) (run 0008).
 
 - **Why it matters.** Without the stocks that fell and never came back, prices can look more mean-reverting than they were.
   Gate 1 therefore asks for the same coverage in the training years as in the test years, and every PCA, OU and training result
@@ -281,3 +284,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 28 December 2026 | Sound parts of version 1's code may be reused, once they pass this project's checks. Before, everything was to be written from the start | The author's decision. Much of that code still works, and about half of the open steps can start from it |
 | 28 December 2026 | OpenBB V5 is no longer part of the framework. Data sources are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use |
 | 29 December 2026 | The list of index members is a corrected copy in `configs/`, with a permanent ID for each company | Four ticker changes in the source were a day off, and seven tickers passed to another company without a note |
+| 29 December 2026 | Gate 1 names the three companies that failed while in the index, and says when a member-day has a price | Software needs both to answer the gate. The pass marks are the same |

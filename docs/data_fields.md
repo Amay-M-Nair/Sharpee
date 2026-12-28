@@ -32,7 +32,7 @@ One row per event and source, on the first day without the right to it.
 | `dividend` | Dollars per share, as paid |
 | `split` | New shares per old share |
 | `spin_off` | Shares of the new company per share. This is how Alpaca lists it |
-| `spin_off_factor` | The price with the new company, divided by the price without it. This is how Yahoo lists it |
+| `spin_off_factor` | The price with the new company, divided by the price without it. This is how Yahoo lists it, and Alpaca before about 2020 |
 
 ## Companies
 
@@ -71,8 +71,8 @@ Yahoo divides every price by the splits and spin-offs that came later, and multi
 
 - **Splits of 2026** are in its prices too, but we must not ask for them. On the last days of 2025, Yahoo's and Alpaca's prices
   are exactly this factor apart. It was found for 4 of the 100 development stocks, and the other 96 have none.
-- **One spin-off is missing.** Howmet's of April 2020 is in Yahoo's prices, as a factor of 1.304, but not in its list. 2.2 has
-  to look for others.
+- **One spin-off is missing.** Howmet's of April 2020 is in Yahoo's prices, as a factor of 1.304, but not in its list. In the
+  whole index since 2016, it is the only one (run 0008).
 
 **Result** (run 0006). The stocks of the [feasibility test](../reports/feasibility.md) are stored in this form: 11 companies and
 SPY, with 46,103 daily prices and 585 corporate actions. As traded, the two sources agree within 0.1% on 99.8% of the closing

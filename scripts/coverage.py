@@ -1,6 +1,6 @@
 """How much of the index do the free sources cover? (1.4 in the plan, for Gate 1)
 
-    python scripts/coverage.py          # ask both sources for every member since 2016, in about three minutes
+    python scripts/coverage.py          # ask both sources for every member since 2016, in about five minutes
     python scripts/coverage.py --log    # and record the run, with reports/coverage.md
 
 A member-day is one company on one trading day on which it was in the index. It is covered if a source has the opening

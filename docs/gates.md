@@ -19,3 +19,12 @@ The test was whether these questions can be answered from the specification alon
 | Can the rules change later? | Yes, only with a dated reason in the change log |
 | What if 2022–2025 and 2026 disagree? | **No.** A strategy could fail on 2022–2025 and still be called confirmed because of 2026. Fixed: one verdict now combines both periods |
 | Which strategy decides: OU, MLP or Transformer? | **No.** Fixed: each one gets its own verdict, and 7.0 names the main one before any test year is opened |
+
+## Gate 1: can free sources provide the required coverage?
+
+**Passed on 28 December 2026.** Decided by software, from run 0008.
+
+| Pass mark | Result | Passed? |
+|---|---|---|
+| At least 95% of index member-days have prices in each year from 2016 to 2025 | 99.99% in 2018, the lowest year | Yes |
+| No company that failed while in the index is missing | SVB Financial Group: complete; Signature Bank: complete; First Republic Bank: complete | Yes |
