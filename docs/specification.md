@@ -46,7 +46,7 @@ if this project fails.
 | Neural models | MLP, then a compact Transformer | |
 | Portfolio size | 15 stocks, at most 10% each, total exposure at most 1 (D4) | Inside the proposed 10–20. 7.4 also tests 10, 20 and the full book |
 | Initial deployment | Backtest, one final test on 2026, then paper trading (D3) | |
-| Framework | Python 3.11, PyTorch, OpenBB V5 | Providers that OpenBB does not cover are called directly |
+| Framework | Python 3.11, pandas, PyTorch | Data sources are called directly, without OpenBB (D8) |
 
 ## The two datasets
 
@@ -274,3 +274,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 27 December 2026 | Gate 1 asks for 95% coverage from 2016 on, not only from 2022 | PCA, OU and the networks learn from 2016–2021, so missing companies matter there too. Coverage had been measured by then, but no result |
 | 27 December 2026 | Each strategy gets one verdict, which combines 2022–2025 with 2026 | Two points were unclear at Gate 0. A strategy could fail on 2022–2025 and still be called confirmed because of 2026, and nothing said whose result counts |
 | 28 December 2026 | Sound parts of version 1's code may be reused, once they pass this project's checks. Before, everything was to be written from the start | The author's decision. Much of that code still works, and about half of the open steps can start from it |
+| 28 December 2026 | OpenBB V5 is no longer part of the framework. Data sources are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use |

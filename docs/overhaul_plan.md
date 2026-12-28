@@ -18,7 +18,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
-| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 0 |
+| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 1 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
@@ -81,7 +81,7 @@ overhaul fails.
 
 ## Decisions
 
-D1 to D5 were settled on 26 December 2026, and D6 and D7 a day later. D1 was changed on 28 December. The
+D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, and D8 on 28 December, when D1 was also changed. The
 [specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
@@ -93,6 +93,7 @@ D1 to D5 were settled on 26 December 2026, and D6 and D7 a day later. D1 was cha
 | D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen. It is added to the repository in 0.2 |
 | D6 | Which stocks does each stage use? | The 100 development stocks only to build and debug. PCA, OU, both networks and the evaluation use the point-in-time universe | The author's decision. A model trained on survivors learns from companies that were known to do well |
 | D7 | Which data sources? | Free ones only, with yfinance as the main source. Nothing in this plan needs a purchase | The author's decision: this is a personal project |
+| D8 | Is OpenBB V5 used? | No. yfinance and Alpaca are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use. It would also bring 117 packages instead of 22 |
 
 **Proposed folds.** Tuning uses fold 1 only.
 
@@ -174,14 +175,13 @@ sees. Validation ends with the same gap.
 
 *Goal: find out whether free data is good enough. This is the biggest risk.*
 
-- [ ] **1.1 Data sources** · [`docs/data_sources.md`](data_sources.md), `src/sharpee/ingestion/`
+- [x] **1.1 Data sources** · [`docs/data_sources.md`](data_sources.md), `src/sharpee/ingestion/`
   - [x] Write one interface that every provider implements, so that a provider can be replaced without touching PCA,
     OU or the models. It tells "this source has nothing" apart from "the request failed".
   - [x] Connect yfinance and Alpaca. `sharpee sources` tests both.
   - [x] Read the terms of a source before using it: may we store the data, and train models on it?
   - [x] Keep keys in a git-ignored `.env`.
-  - [ ] Decide whether OpenBB V5 is used (**your** decision). It installs with our packages, but its Yahoo connector only calls
-    yfinance. It would bring 117 packages instead of 22, is under the AGPL licence, and has no connector for Alpaca.
+  - [x] Decide whether OpenBB V5 is used: **no** (D8). yfinance and Alpaca are called directly.
   - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
 - [ ] **1.2 Small feasibility test** · `notebooks/`, `reports/feasibility.md`
   - [ ] Open a free Alpaca account and put its key into `.env` (**you** do this, [here is how](data_sources.md#alpaca)).

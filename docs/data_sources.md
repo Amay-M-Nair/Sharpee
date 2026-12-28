@@ -1,7 +1,7 @@
 # Data sources
 
 Free sources only (D7). This page says what each one is used for, what it allows, and how its prices are adjusted.
-Everything here was checked on 27 December 2026, on the source's own pages or by asking it.
+Everything here was checked on 27 and 28 December 2026, on the source's own pages or by asking it.
 
 | Source | Use | Account |
 |---|---|---|
@@ -96,4 +96,6 @@ It also lists mergers with the price paid, which 2.4 needs for final returns.
 | Tiingo, free plan | Has almost every company that left, but its terms forbid saving any data and training models on it |
 | OHLC.io, free plan | Has no company that was delisted before September 2026. Its documentation names Twitter and SVB as examples |
 | Alpha Vantage, free plan | Only the last 100 days of prices |
+| Cboe's website, through OpenBB | Its [terms](https://www.cboe.com/terms) ask for written consent before its data is stored or used to check other data. No dividends or splits |
+| Nasdaq's website, through OpenBB | Its [terms](https://www.nasdaq.com/legal) forbid collecting its data, by program or by hand, and training models on it without written permission |
 | Sharadar prices, Norgate, EODHD | Paid |
