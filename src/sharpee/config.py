@@ -124,6 +124,7 @@ class Evaluation:
 class CoverageGate:
     min_share: float = limits(above=0, high=1)
     years: tuple[int, ...] = limits()
+    failed: dict[str, date] = limits()
 
 
 @dataclass(frozen=True)

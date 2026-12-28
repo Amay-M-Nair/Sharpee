@@ -181,6 +181,10 @@ on 26 December 2026, before any data was downloaded, and Gate 1 was made stricte
 | 7 | Is the conclusion supported? | Every number points to a logged run, **and** the wording follows the tables below |
 | 8 | Does live trading match the backtest? | 20 trading days in a row recorded on time, average turnover inside the middle 90% of the backtest's 20-day periods, **and** fills no worse on average than the slippage assumed |
 
+**For Gate 1,** a member-day has a price if at least one free source has it and shares were really traded. Three companies failed
+while in the index, here with their last day of trading: SVB Financial Group (9 March 2023), Signature Bank (10 March 2023)
+and First Republic Bank (28 April 2023).
+
 **How Gates 3 and 4 are measured**
 
 - Both use 2016–2021 only. Everything is measured on days after each PCA fit.

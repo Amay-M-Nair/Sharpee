@@ -1,0 +1,111 @@
+"""Software decides a gate from a logged run and the pass marks. An answer in docs/gates.md is exactly what it gave."""
+
+import re
+from copy import deepcopy
+from datetime import date
+
+import pytest
+
+from sharpee import cli, gates
+from sharpee.config import ROOT, load_settings
+from sharpee.gates import GateError, answer, write
+from sharpee.registry import Places, Record, all_runs
+
+MARKS = load_settings().gates
+YEARS = [str(year) for year in MARKS.coverage.years]
+GOOD = {
+    "member_days": dict.fromkeys(YEARS, 1000),
+    "covered": {"either": dict.fromkeys(YEARS, 999), "yfinance": dict.fromkeys(YEARS, 800)},
+    "failed": {security: {"yfinance": 100, "alpaca": 0} for security in MARKS.coverage.failed},
+    "fallen": {"SIVB-2023": -0.6},
+}
+
+
+def run(found: dict = GOOD, number: int = 7, model: str = "coverage", universe: str = "index_members",
+        status: str = "finished") -> Record:
+    return Record(number, {"model": model, "universe": universe},
+                  {"status": status, "metrics": found, "finished": "2026-12-29T21:30:00+00:00"}, Places())
+
+
+def changed(*path, to) -> dict:
+    found = deepcopy(GOOD)
+    place = found
+    for key in path[:-1]:
+        place = place[key]
+    place[path[-1]] = to
+    return found
+
+
+def test_a_gate_that_is_passed():
+    passed, text = answer(1, [run()], MARKS)
+    assert passed and text.startswith("## Gate 1: can free sources provide the required coverage?\n\n"
+                                      "**Passed on 29 December 2026.** Decided by software, from run 0007.\n")
+    assert "| 99.90% in 2016, the lowest year | Yes |" in text and "SVB Financial Group: complete" in text
+
+
+@pytest.mark.parametrize("found, result", [
+    (changed("covered", "either", "2018", to=949), "| 94.90% in 2018, the lowest year | **No** |"),
+    (changed("covered", "either", to={year: 999 for year in YEARS if year != "2025"}), "| 0.00% in 2025, the lowest"),
+    (changed("failed", "FRC-2023", to={"yfinance": 3, "alpaca": 2}), "First Republic Bank: 2 days missing | **No** |"),
+])
+def test_a_gate_that_is_not_passed(found, result):
+    passed, text = answer(1, [run(found)], MARKS)
+    assert not passed and "**Not passed on 29 December 2026.**" in text and result in text
+
+
+def test_exactly_at_the_pass_mark_is_enough():
+    assert answer(1, [run(changed("covered", "either", "2018", to=950))], MARKS)[0]
+
+
+@pytest.mark.parametrize("found", [
+    changed("fallen", to={"SIVB-2023": -0.6, "TWTR-2022": -0.5}),            # one that the settings do not name
+    changed("failed", to={"SIVB-2023": {"yfinance": 0, "alpaca": 0}}),       # the run did not look at all of them
+])
+def test_a_failed_company_cannot_be_forgotten(found):
+    with pytest.raises(GateError, match="different companies that failed"):
+        answer(1, [run(found)], MARKS)
+
+
+def test_the_newest_finished_run_counts():
+    worse = changed("covered", "either", "2018", to=100)
+    runs = [run(worse, 5), run(GOOD, 6), run(worse, 8, status="failed"), run(worse, 9, model="feasibility")]
+    assert answer(1, runs, MARKS)[0] and "from run 0006" in answer(1, runs, MARKS)[1]
+    with pytest.raises(GateError, match="needs a finished run of 'coverage'"):
+        answer(1, runs[2:], MARKS)
+
+
+def test_the_development_set_decides_nothing():
+    with pytest.raises(GateError, match="run 0007 used the development set"):
+        answer(1, [run(universe="development")], MARKS)
+
+
+def test_an_answer_is_written_once(tmp_path):
+    page = tmp_path / "gates.md"
+    page.write_text("# Gate answers\n\n## Gate 0: a question?\n", encoding="utf-8")
+    write(1, answer(1, [run()], MARKS)[1], page)
+    text = page.read_text(encoding="utf-8")
+    assert text.startswith("# Gate answers\n\n## Gate 0: a question?\n\n## Gate 1: can free sources")
+    with pytest.raises(GateError, match="already has an answer for gate 1"):
+        write(1, "## Gate 1: another answer", page)
+
+
+def test_the_command(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(gates, "all_runs", lambda: [run()])
+    assert cli.main(["gate", "1"]) == 0 and "Passed on 29 December 2026" in capsys.readouterr().out
+    monkeypatch.setattr(gates, "all_runs", lambda: [run(changed("covered", "either", "2018", to=1))])
+    assert cli.main(["gate", "1"]) == 1 and "gate 1 is not passed" in capsys.readouterr().err
+    assert cli.main(["gate", "5"]) == 1 and "software cannot answer gate 5 yet" in capsys.readouterr().err
+
+
+def test_the_answers_in_the_documents_are_what_software_gave():
+    page = (ROOT / "docs" / "gates.md").read_text(encoding="utf-8")
+    for number, named in re.findall(r"^## Gate (\d): .+\n\n.*Decided by software, from run (\d{4})\.", page, re.M):
+        _, text = answer(int(number), [r for r in all_runs() if r.number == int(named)])
+        assert text in page
+
+
+def test_the_companies_that_failed_stopped_trading_while_in_the_index():
+    from sharpee.ingestion.securities import members_on
+    for security, last in MARKS.coverage.failed.items():
+        assert security in set(members_on(last)["security"]) and last.year == int(security[-4:])
+        assert security not in set(members_on(date(2025, 12, 31))["security"])

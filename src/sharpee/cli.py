@@ -3,6 +3,7 @@
     sharpee settings     # check every settings file, then print the values that would run
     sharpee runs         # list every logged run, and check that no record was changed or removed
     sharpee sources      # ask every data source for a few known days, which also tests the keys in .env
+    sharpee gate 1       # is this gate passed? With --write, the answer goes into docs/gates.md
 """
 
 import argparse
@@ -10,6 +11,7 @@ import sys
 from dataclasses import fields, is_dataclass
 from datetime import date
 
+from . import gates
 from .config import LAST_OPEN_DATE, ConfigError, load_settings
 from .ingestion import SOURCES, NoData, ProviderError, open_provider
 from .registry import RegistryError, all_runs, attempts, problems
@@ -65,16 +67,30 @@ def sources(_):
         raise ProviderError(f"not usable yet: {', '.join(broken)}")
 
 
+def gate(args):
+    passed, text = gates.answer(args.number)
+    print(text)
+    if args.write:
+        gates.write(args.number, text)
+        print(f"written to {gates.ANSWERS.name}")
+    if not passed:
+        raise gates.GateError(f"gate {args.number} is not passed")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sharpee", description="Statistical arbitrage research on US stocks.")
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
     commands.add_parser("settings", help="check and print the settings").set_defaults(run=settings)
     commands.add_parser("runs", help="list every run and check the log").set_defaults(run=runs)
     commands.add_parser("sources", help="test the connection to every data source").set_defaults(run=sources)
+    command = commands.add_parser("gate", help="answer a gate from the newest run that measured it")
+    command.add_argument("number", type=int)
+    command.add_argument("--write", action="store_true", help="put the answer into docs/gates.md")
+    command.set_defaults(run=gate)
     args = parser.parse_args(argv)
     try:
         args.run(args)
-    except (ConfigError, RegistryError, ProviderError) as error:
+    except (ConfigError, RegistryError, ProviderError, gates.GateError) as error:
         print(f"sharpee: {error}", file=sys.stderr)
         return 1
     return 0

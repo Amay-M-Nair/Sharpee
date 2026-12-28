@@ -4,6 +4,10 @@
 coverage:                         # Gate 1
   min_share: 0.95                 # of index member-days with a price, in each of these years
   years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]     # training years too
+  failed:                         # while in the index, with their last day of trading. None of them may be missing
+    SIVB-2023: 2023-03-09
+    SBNY-2023: 2023-03-10
+    FRC-2023: 2023-04-28
 factors:                          # Gate 3
   first_year: 2016
   last_year: 2021

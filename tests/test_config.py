@@ -9,6 +9,7 @@ import pytest
 
 from sharpee import cli
 from sharpee.config import CONFIGS, LAST_OPEN_DATE, ConfigError, load_settings, require_open
+from sharpee.ingestion.securities import members
 
 SPEC = (Path(__file__).parents[1] / "docs" / "specification.md").read_text(encoding="utf-8")
 
@@ -143,6 +144,8 @@ def test_pass_marks_match_the_specification():
     years = g.coverage.years
     gate1 = re.search(r"^\| 1 \| Can free.*$", SPEC, re.M)[0]
     assert f"At least {g.coverage.min_share:.0%}" in gate1 and f"from {years[0]} to {years[-1]}" in gate1
+    names = members().groupby("security")["company"].last()
+    assert all(f"{names[security]} ({day.day} {day:%B %Y})" in SPEC for security, day in g.coverage.failed.items())
     assert f"overlap of at least {g.factors.min_overlap}" in SPEC
     assert f"SPY below {g.factors.max_market_correlation:.2f}" in SPEC
     assert f"than in {g.mean_reversion.noise_quantile:.0%} of noise runs" in SPEC

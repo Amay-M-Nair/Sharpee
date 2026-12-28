@@ -17,7 +17,7 @@ from datetime import date, timedelta
 import pandas as pd
 import requests
 
-from ..config import LAST_OPEN_DATE
+from ..config import LAST_OPEN_DATE, require_open
 from .keys import read_key
 from .provider import CLIENT, PRICES, Download, NoData, Provider, ProviderError, by_day, list_actions
 
@@ -46,12 +46,31 @@ class Alpaca(Provider):
             raise ProviderError(f"{self.name}, {symbol}: the adjusted prices cover other days than the prices")
         return Download(prices.assign(adj_close=adjusted["close"])[PRICES], self._actions(symbol, first, last))
 
+    def daily(self, symbols: list[str], first: date, last: date) -> dict[str, pd.DataFrame]:
+        """Daily prices of many companies at once, as traded, without adj_close and without corporate actions.
+
+        A symbol means the company that had it on the last day. One without prices is left out.
+        """
+        require_open(last)
+        found = {}
+        for page in self._pages("/v2/stocks/bars", {"symbols": ",".join(symbols), **self._days(first, last, "raw")}):
+            for symbol, bars in (page.get("bars") or {}).items():
+                found.setdefault(symbol, []).extend(bars)
+        return {symbol: self._table(bars) for symbol, bars in found.items()}
+
     def _bars(self, symbol: str, first: date, last: date, adjustment: str) -> pd.DataFrame:
+        pages = self._pages(f"/v2/stocks/{symbol}/bars", self._days(first, last, adjustment))
+        return self._table([bar for page in pages for bar in page.get("bars") or []])
+
+    @staticmethod
+    def _days(first: date, last: date, adjustment: str) -> dict:
         # A daily bar carries the time of midnight in New York, which is 4 or 5 o'clock in UTC. Noon therefore includes
         # the last day and leaves out the next.
-        bars = [bar for page in self._pages(f"/v2/stocks/{symbol}/bars", {
-            "timeframe": "1Day", "start": f"{first}T00:00:00Z", "end": f"{last}T12:00:00Z", "adjustment": adjustment,
-            "feed": "sip", "asof": last.isoformat(), "limit": 10000}) for bar in page.get("bars") or []]
+        return {"timeframe": "1Day", "start": f"{first}T00:00:00Z", "end": f"{last}T12:00:00Z",
+                "adjustment": adjustment, "feed": "sip", "asof": last.isoformat(), "limit": 10000}
+
+    @staticmethod
+    def _table(bars: list[dict]) -> pd.DataFrame:
         table = pd.DataFrame(bars, columns=["t", *COLUMNS]).rename(columns=COLUMNS)
         return table.set_axis(by_day(pd.to_datetime(table.pop("t"), utc=True))).astype(float)
 

@@ -182,6 +182,16 @@ def test_yahoo_having_nothing_is_not_the_same_as_failing(symbol, monkeypatch):
     assert raised.type is expected and symbol in str(raised.value)
 
 
+def test_yahoo_is_asked_again_when_it_was_too_busy(monkeypatch):
+    busy = [429, 429]
+
+    def answer(url, _):
+        if "/chart/" not in url:
+            return 200, "crumb"
+        return (busy.pop(), "Too Many Requests") if busy else (200, chart())
+    assert len(connected("yfinance", answer, monkeypatch).fetch("BUSYONCE", FIRST, LAST).prices) == 3
+
+
 def test_yahoo_is_asked_again_after_a_lost_request(monkeypatch):
     lost = [requests.ReadTimeout("slow"), requests.ConnectionError("no route")]
 
@@ -227,6 +237,22 @@ def test_alpaca_prices_and_actions(monkeypatch):
     assert [(str(d.date()), k, round(v, 4)) for d, k, v in download.actions.itertuples()] == [
         ("2021-03-01", "split", 0.125), ("2021-03-02", "dividend", 0.5), ("2021-03-02", "spin_off", 0.3333),
         ("2021-03-03", "split", 1.5)]
+
+
+def test_alpaca_answers_for_many_companies_at_once(monkeypatch):
+    def answer(_, params):
+        if "page_token" not in params:
+            return 200, {"bars": {"ABC": [bar("2021-03-01", 20.0)], "BRK.B": [bar("2021-03-01", 5.0)]},
+                         "next_page_token": "more"}
+        return 200, {"bars": {"ABC": [bar("2021-03-02", 21.0)]}, "next_page_token": None}
+    source = connected("alpaca", answer, monkeypatch)
+    found = source.daily(["ABC", "BRK.B", "GONE"], FIRST, LAST)
+    assert list(found) == ["ABC", "BRK.B"] and list(found["ABC"]["open"]) == [20.0, 21.0]
+    assert list(found["ABC"].index) == list(DAYS[:2]) and list(found["ABC"].columns) == PRICES[:5]
+    asked = source.session.asked[0][1]
+    assert asked["symbols"] == "ABC,BRK.B,GONE" and asked["adjustment"] == "raw"
+    with pytest.raises(ConfigError, match="2026-01-02 is closed"):
+        source.daily(["ABC"], FIRST, date(2026, 1, 2))
 
 
 def test_alpaca_is_never_asked_for_closed_days_and_never_shows_the_key(monkeypatch):

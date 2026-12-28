@@ -1,0 +1,89 @@
+"""The gates that software decides (docs/specification.md, Gates).
+
+    sharpee gate 1            # print the answer
+    sharpee gate 1 --write    # and put it into docs/gates.md
+
+An answer comes from the newest logged run that measured the gate and from the pass marks in configs/gates.yaml, and
+from nothing else. An answer that was written once is not replaced.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from .config import ROOT, Gates, load_settings
+from .ingestion.securities import members
+from .registry import DEVELOPMENT, Record, all_runs
+
+ANSWERS = ROOT / "docs" / "gates.md"
+
+
+class GateError(RuntimeError):
+    """The gate cannot be answered, or it is not passed."""
+
+
+@dataclass(frozen=True)
+class Check:
+    """One pass mark and what was measured."""
+
+    mark: str
+    result: str
+    passed: bool
+
+
+def coverage(found: dict, marks: Gates) -> list[Check]:
+    """Gate 1, from a run of scripts/coverage.py. A day counts if at least one source has it."""
+    gate, names = marks.coverage, members().groupby("security")["company"].last()
+    have, wanted = found["covered"]["either"], found["member_days"]
+    share = {year: have.get(str(year), 0) / wanted[str(year)] for year in gate.years}
+    lowest = min(share, key=share.get)
+    if set(found["failed"]) != set(gate.failed) or set(found["fallen"]) - set(gate.failed):
+        raise GateError("the run and configs/gates.yaml name different companies that failed")
+    missing = {security: min(days.values()) for security, days in found["failed"].items()}
+    return [
+        Check(f"At least {gate.min_share:.0%} of index member-days have prices in each year from {gate.years[0]} to "
+              f"{gate.years[-1]}", f"{share[lowest]:.2%} in {lowest}, the lowest year",
+              share[lowest] >= gate.min_share),
+        Check("No company that failed while in the index is missing",
+              "; ".join(f"{names[s]}: {f'{days} days missing' if days else 'complete'}" for s, days in missing.items()),
+              not any(missing.values()))]
+
+
+@dataclass(frozen=True)
+class Gate:
+    question: str
+    model: str               # the name under which its measurement is logged
+    check: Callable[[dict, Gates], list[Check]]
+
+
+GATES = {1: Gate("can free sources provide the required coverage?", "coverage", coverage)}
+
+
+def answer(number: int, runs: list[Record] | None = None, marks: Gates | None = None) -> tuple[bool, str]:
+    """Is the gate passed, and the section for docs/gates.md."""
+    if number not in GATES:
+        raise GateError(f"software cannot answer gate {number} yet, only {', '.join(map(str, GATES))}")
+    gate = GATES[number]
+    runs = all_runs() if runs is None else runs
+    runs = [run for run in runs if run.start["model"] == gate.model and run.status == "finished"]
+    if not runs:
+        raise GateError(f"gate {number} needs a finished run of '{gate.model}'")
+    run = runs[-1]
+    if run.start["universe"] == DEVELOPMENT:
+        raise GateError(f"run {run.number:04d} used the development set, which decides nothing")
+    checks = gate.check(run.metrics, marks or load_settings().gates)
+    passed = all(check.passed for check in checks)
+    day = datetime.fromisoformat(run.result["finished"])
+    lines = [f"| {c.mark} | {c.result} | {'Yes' if c.passed else '**No**'} |" for c in checks]
+    return passed, "\n".join([
+        f"## Gate {number}: {gate.question}", "",
+        f"**{'Passed' if passed else 'Not passed'} on {day.day} {day:%B %Y}.** Decided by software, from run "
+        f"{run.number:04d}.", "", "| Pass mark | Result | Passed? |", "|---|---|---|", *lines]) + "\n"
+
+
+def write(number: int, text: str, path: Path = ANSWERS):
+    page = path.read_text(encoding="utf-8")
+    if f"## Gate {number}:" in page:
+        raise GateError(f"{path.name} already has an answer for gate {number}")
+    path.write_text(f"{page.rstrip()}\n\n{text}", encoding="utf-8", newline="\n")
