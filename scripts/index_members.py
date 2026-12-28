@@ -2,7 +2,7 @@
 
     python scripts/index_members.py            # build the table from two public lists, and say what would change
     python scripts/index_members.py --write    # and save it
-    python scripts/index_members.py --prove    # compare every ticker change since 2016 with prices, in under a minute
+    python scripts/index_members.py --prove    # compare every ticker change since 2016 with prices, in about a minute
     python scripts/index_members.py --prove --log
 
 The list of members knows tickers, but not companies. Sharadar's list of securities knows which tickers a company has

@@ -30,6 +30,7 @@ check a difference between the two, Yahoo was right. 1.4 decides which one is th
 | Storing | Yahoo's terms ask for permission before data is collected by a program. yfinance calls itself a tool for research and education, and Yahoo's service meant for personal use only |
 | Training models | Not mentioned |
 | Tested | All seven stocks that it had in the [feasibility test](../reports/feasibility.md) were complete and right from October 2013 on, but it had none of the five companies that left |
+| Spin-offs | At least one is in the prices but not in the list: Howmet's of April 2020 |
 | Known problems | Lacks most companies that left: it covers 81% of index member-days in 2016 and 97% in 2025. Old tickers go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank, but only what was left of its shares after it had failed. A missing volume is reported as 0 |
 
 ## Alpaca
@@ -53,8 +54,10 @@ check a difference between the two, Yahoo was right. 1.4 decides which one is th
 - **Spin-offs:** of seven that we looked at, `adj_close` ignores two (Pfizer in 2020, IBM in 2021) and is 5.6 points off in a third
   (3M in 2024). Yahoo was at most 1.1 points off in the five that we could work out.
 - **Dividends:** two of SPY's are missing, those of March 2016 and June 2018. One that is paid after 2025 is not listed yet.
-- **Takeovers, failures and ticker changes** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's
-  end is listed under its later ticker, `SIVBQ`.
+- **Takeovers and failures** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's end is listed
+  under its later ticker, `SIVBQ`.
+- **Ticker changes:** it does not know 10 of the 51 since 2016. Where a ticker was taken over, such as `FOXA`, it
+  joins two companies into one series. So we ask for each ticker on its own, by [our own table](data_fields.md#companies).
 
 Takeovers come with the price paid, which 2.4 needs for final returns.
 
@@ -101,7 +104,7 @@ Takeovers come with the price paid, which 2.4 needs for final returns.
 | Adjustment | None, because there are no prices in it |
 | Storing | Allowed (MIT licence) |
 | Training models | Allowed (MIT licence) |
-| Known problems | Kept by one person, and lists tickers instead of company IDs. Its history was rebuilt in December 2026 |
+| Known problems | Kept by one person, and lists tickers instead of company IDs. Its history was rebuilt in December 2026. Four ticker changes were a day off, and seven tickers passed to another company without a note. Our corrected copy is [`index_members.csv`](../configs/index_members.csv) |
 
 ## Looked at and not used
 

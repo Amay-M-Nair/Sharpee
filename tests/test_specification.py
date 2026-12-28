@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from sharpee.ingestion.securities import members
 from sharpee.registry import DEVELOPMENT_LABEL, open_run
 
 ROOT = Path(__file__).parents[1]
@@ -82,6 +83,20 @@ def test_every_data_source_is_fully_described():
     for name, entry in entries[:-1]:
         rows = dict(re.findall(r"^\| (.+?) \| (.+) \|$", entry, re.M))
         assert set(rows) >= needed, name
+
+
+def test_the_page_on_data_fields_equals_the_runs_it_names():
+    text = " ".join((ROOT / "docs" / "data_fields.md").read_text(encoding="utf-8").split())
+    proof, sample = (open_run(int(re.search(rf"\*\*{title}\*\* \(run (\d{{4}})\)", text)[1])).metrics
+                     for title in ("How it was checked", "Result"))
+    assert f"There were {proof['changes']} ticker changes" in text
+    assert f"all {proof['dates_right']} dates are right" in text
+    assert f"For {proof['alpaca']} of them, Alpaca" in text and f"for {proof['yfinance']} Yahoo has them" in text
+    assert f"The other {proof['notice']} are confirmed by official notices" in text and proof["none"] == 0
+    assert f"Alpaca does not know {proof['changes'] - proof['alpaca']} of these changes" in text
+    assert f"{sample['price_rows']:,} daily prices and {sample['action_rows']} corporate actions" in text
+    assert f"on {sample['close']:.1%} of the closing prices and {sample['open']:.1%} of the opening prices" in text
+    assert f"{len({*members()['security']})} in all" in text
 
 
 def test_only_a_success_may_be_called_confirmed():

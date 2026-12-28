@@ -112,11 +112,12 @@ The development set follows rules 2 and 3 as well.
 | LIN | Entered the index in November 2018. Praxair (PX), its predecessor, left on 31 October 2018 |
 | AMD | Not an index member in January 2016. It is in the development set because we know how it did later |
 
-They must be followed by company, not by ticker (1.3).
+They must be followed by company, not by ticker (1.3). [Data fields](data_fields.md#companies) says how.
 
 **The membership source is pinned to one exact version.** The `fja05680/sp500` project renamed its file on 21 December
 2026 and rebuilt its history in the same week. Up to 45 members per year differ between the two versions for 2008–2017,
-and none from 2020 on.
+and none from 2020 on. The project uses its own copy, with permanent company IDs and corrected dates:
+[`index_members.csv`](../configs/index_members.csv).
 
 ## Timing
 
@@ -275,3 +276,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 27 December 2026 | Each strategy gets one verdict, which combines 2022–2025 with 2026 | Two points were unclear at Gate 0. A strategy could fail on 2022–2025 and still be called confirmed because of 2026, and nothing said whose result counts |
 | 28 December 2026 | Sound parts of version 1's code may be reused, once they pass this project's checks. Before, everything was to be written from the start | The author's decision. Much of that code still works, and about half of the open steps can start from it |
 | 28 December 2026 | OpenBB V5 is no longer part of the framework. Data sources are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use |
+| 29 December 2026 | The list of index members is a corrected copy in `configs/`, with a permanent ID for each company | Four ticker changes in the source were a day off, and seven tickers passed to another company without a note |

@@ -16,6 +16,7 @@ the same portfolio limits, execution and costs.
 ## Plan
 
 [docs/specification.md](docs/specification.md) says what is tested, on which data and under which rules.
+[docs/data_fields.md](docs/data_fields.md) says how the data is stored.
 [docs/overhaul_plan.md](docs/overhaul_plan.md) lists every phase, what is done, and the gate that each phase has to pass.
 Three rules hold throughout:
 
@@ -51,7 +52,7 @@ one free key. `sharpee sources` tests the connections.
 | Folder | Contents |
 |---|---|
 | `src/sharpee/` | The code, one package per step from raw prices to paper trading |
-| `configs/` | Settings |
+| `configs/` | Settings, and which company had which ticker in the S&P 500 |
 | `tests/` | Tests, run on GitHub on Windows and Linux |
 | `notebooks/`, `reports/` | Analysis and results, with the experiment log in `reports/runs/` |
 | `scripts/` | One-off checks, such as the calibration of the gates |
@@ -60,4 +61,5 @@ one free key. `sharpee sources` tests the connections.
 
 ## License
 
-[MIT](LICENSE). This is a research and educational project, not investment advice.
+[MIT](LICENSE). The table of index members in `configs/` is based on [fja05680/sp500](https://github.com/fja05680/sp500), which
+has its [own MIT licence](configs/index_members.LICENSE.txt). This is a research and educational project, not investment advice.

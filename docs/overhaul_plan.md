@@ -18,7 +18,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 | Phase | Milestone | What it delivers | Subphases | Done |
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
-| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 2 |
+| [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 3 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
@@ -196,14 +196,15 @@ sees. Validation ends with the same gap.
     other free source has it, and Gate 1 does not pass without it. Alpaca has all five.
   - [x] Check that Alpaca's answers include the last day asked for, and that FB until 2021 is Facebook.
   - *Done when:* the table has no empty cell.
-- [ ] **1.3 Data fields** · `docs/data_sources.md`
-  - [ ] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.
-  - [ ] Keep raw prices and corporate actions in separate tables.
-  - [ ] Give each company a permanent ID, because tickers are reused. Yahoo's `CPWR` is no longer Compuware.
-  - [ ] Turn Yahoo's prices back into prices as traded, for the $5 minimum. Splits from 2026 are already in them, but asking
+- [x] **1.3 Data fields** · [`docs/data_fields.md`](data_fields.md), `configs/index_members.csv`
+  - [x] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.
+  - [x] Keep raw prices and corporate actions in separate tables.
+  - [x] Give each company a permanent ID, because tickers are reused. Yahoo's `CPWR` is no longer Compuware.
+  - [x] Turn Yahoo's prices back into prices as traded, for the $5 minimum. Splits from 2026 are already in them, but asking
     for those would open closed days. Comparing one open day with Alpaca gives the same factor.
   - *Done when:* the feasibility sample is stored in this schema.
 - [ ] **1.4 Data decision** · `docs/gates.md`
+  - [ ] Ask Alpaca for each ticker of a company on its own, because it does not know every ticker change (1.3).
   - [ ] Count how many member-days have prices, per year from 2016, for the whole index.
   - [ ] Name every missing company and the reason.
   - [ ] Decide which source is the main one from 2016 on (**your** decision). With Alpaca, every stock would come from the
@@ -229,6 +230,7 @@ sees. Validation ends with the same gap.
     odd volume, ticker changes, delistings and calendar differences.
   - [ ] Compare Yahoo with Alpaca from 2016, with extra care on opening prices, because we trade at the open, and on closing
     prices, because a wrong one looks like mean reversion. Write a rule for days on which they disagree.
+  - [ ] Look for spin-offs that are in Yahoo's prices but not in its list, such as Howmet's of 2020 (1.3).
   - [ ] Write a rule for days with unreliable opening prices before any strategy runs. On 24 January 2023, an error at the New
     York Stock Exchange skipped many opening auctions, and sources differ by up to 12% on that day's open.
   - [ ] Never fill a missing price with the previous close.

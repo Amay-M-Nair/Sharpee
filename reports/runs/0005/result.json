@@ -1,0 +1,411 @@
+{
+  "run": 5,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-28T21:17:43+00:00",
+  "metrics": {
+    "changes": 49,
+    "dates_right": 49,
+    "alpaca": 39,
+    "yfinance": 6,
+    "notice": 4,
+    "none": 0,
+    "proofs": [
+      {
+        "security": "SPGI",
+        "old": "MHFI",
+        "new": "SPGI",
+        "first_day": "2016-04-28",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "HWM",
+        "old": "AA",
+        "new": "ARNC",
+        "first_day": "2016-11-01",
+        "date": true,
+        "proof": "notice"
+      },
+      {
+        "security": "UAA-2022",
+        "old": "UA",
+        "new": "UAA",
+        "first_day": "2016-12-07",
+        "date": true,
+        "proof": "yfinance"
+      },
+      {
+        "security": "UA-2022",
+        "old": "UA.C",
+        "new": "UA",
+        "first_day": "2016-12-07",
+        "date": true,
+        "proof": "yfinance"
+      },
+      {
+        "security": "ANDV-2018",
+        "old": "TSO",
+        "new": "ANDV",
+        "first_day": "2017-08-01",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "DD",
+        "old": "DOW",
+        "new": "DWDP",
+        "first_day": "2017-09-01",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "TPR",
+        "old": "COH",
+        "new": "TPR",
+        "first_day": "2017-10-31",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "IQV",
+        "old": "Q",
+        "new": "IQV",
+        "first_day": "2017-11-15",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "APTV",
+        "old": "DLPH",
+        "new": "APTV",
+        "first_day": "2017-12-05",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "BKNG",
+        "old": "PCLN",
+        "new": "BKNG",
+        "first_day": "2018-02-27",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "WELL",
+        "old": "HCN",
+        "new": "WELL",
+        "first_day": "2018-02-28",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "CBRE",
+        "old": "CBG",
+        "new": "CBRE",
+        "first_day": "2018-03-20",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "JEF-2019",
+        "old": "LUK",
+        "new": "JEF",
+        "first_day": "2018-05-24",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "CPRI-2020",
+        "old": "KORS",
+        "new": "CPRI",
+        "first_day": "2019-01-02",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "TFCFA-2019",
+        "old": "FOXA",
+        "new": "TFCFA",
+        "first_day": "2019-03-19",
+        "date": true,
+        "proof": "notice"
+      },
+      {
+        "security": "TFCF-2019",
+        "old": "FOX",
+        "new": "TFCF",
+        "first_day": "2019-03-19",
+        "date": true,
+        "proof": "notice"
+      },
+      {
+        "security": "DD",
+        "old": "DWDP",
+        "new": "DD",
+        "first_day": "2019-06-03",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "LHX",
+        "old": "HRS",
+        "new": "LHX",
+        "first_day": "2019-07-01",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "GL",
+        "old": "TMK",
+        "new": "GL",
+        "first_day": "2019-08-09",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "BKR",
+        "old": "BHGE",
+        "new": "BKR",
+        "first_day": "2019-10-18",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "GEN",
+        "old": "SYMC",
+        "new": "NLOK",
+        "first_day": "2019-11-05",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "DOC",
+        "old": "HCP",
+        "new": "PEAK",
+        "first_day": "2019-11-05",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "PSKY",
+        "old": "CBS",
+        "new": "VIAC",
+        "first_day": "2019-12-05",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "TFC",
+        "old": "BBT",
+        "new": "TFC",
+        "first_day": "2019-12-09",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "J",
+        "old": "JEC",
+        "new": "J",
+        "first_day": "2019-12-10",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "TT",
+        "old": "IR",
+        "new": "TT",
+        "first_day": "2020-03-02",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "HWM",
+        "old": "ARNC",
+        "new": "HWM",
+        "first_day": "2020-04-01",
+        "date": true,
+        "proof": "yfinance"
+      },
+      {
+        "security": "RTX",
+        "old": "UTX",
+        "new": "RTX",
+        "first_day": "2020-04-03",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "LUMN-2023",
+        "old": "CTL",
+        "new": "LUMN",
+        "first_day": "2020-09-18",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "VTRS",
+        "old": "MYL",
+        "new": "VTRS",
+        "first_day": "2020-11-17",
+        "date": true,
+        "proof": "yfinance"
+      },
+      {
+        "security": "BBWI-2024",
+        "old": "LB",
+        "new": "BBWI",
+        "first_day": "2021-08-03",
+        "date": true,
+        "proof": "yfinance"
+      },
+      {
+        "security": "CTRA",
+        "old": "COG",
+        "new": "CTRA",
+        "first_day": "2021-10-04",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "WTW",
+        "old": "WLTW",
+        "new": "WTW",
+        "first_day": "2022-01-10",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "PSKY",
+        "old": "VIAC",
+        "new": "PARA",
+        "first_day": "2022-02-17",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "WBD",
+        "old": "DISCA",
+        "new": "WBD",
+        "first_day": "2022-04-11",
+        "date": true,
+        "proof": "notice"
+      },
+      {
+        "security": "BALL",
+        "old": "BLL",
+        "new": "BALL",
+        "first_day": "2022-05-10",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "META",
+        "old": "FB",
+        "new": "META",
+        "first_day": "2022-06-09",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "ELV",
+        "old": "ANTM",
+        "new": "ELV",
+        "first_day": "2022-06-28",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "GEN",
+        "old": "NLOK",
+        "new": "GEN",
+        "first_day": "2022-11-08",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "FBIN-2022",
+        "old": "FBHS",
+        "new": "FBIN",
+        "first_day": "2022-12-15",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "RVTY",
+        "old": "PKI",
+        "new": "RVTY",
+        "first_day": "2023-05-16",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "FISV",
+        "old": "FISV",
+        "new": "FI",
+        "first_day": "2023-06-07",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "EG",
+        "old": "RE",
+        "new": "EG",
+        "first_day": "2023-07-10",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "COR",
+        "old": "ABC",
+        "new": "COR",
+        "first_day": "2023-08-30",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "DAY",
+        "old": "CDAY",
+        "new": "DAY",
+        "first_day": "2024-02-01",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "DOC",
+        "old": "PEAK",
+        "new": "DOC",
+        "first_day": "2024-03-04",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "CPAY",
+        "old": "FLT",
+        "new": "CPAY",
+        "first_day": "2024-03-25",
+        "date": true,
+        "proof": "alpaca"
+      },
+      {
+        "security": "PSKY",
+        "old": "PARA",
+        "new": "PSKY",
+        "first_day": "2025-08-07",
+        "date": true,
+        "proof": "yfinance"
+      },
+      {
+        "security": "FISV",
+        "old": "FI",
+        "new": "FISV",
+        "first_day": "2025-11-11",
+        "date": true,
+        "proof": "alpaca"
+      }
+    ]
+  },
+  "tables": {},
+  "start_checksum": "616723c64cf2ee030d50d72b4a4018f942e6d208fd53945c4b4e5a7dcbc8802a",
+  "checksum": "ed74009823004a07924888f12f64dd91f33774691643ad8836769b28c27c58ae"
+}

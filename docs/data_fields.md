@@ -1,0 +1,79 @@
+# Data fields
+
+How prices, corporate actions and companies are stored, whatever source they come from. The code is in
+[`tables.py`](../src/sharpee/ingestion/tables.py) and [`securities.py`](../src/sharpee/ingestion/securities.py).
+
+**Everything is as traded:** the dollars and shares that people saw on that day. Prices and corporate actions are separate
+tables, so that nobody has to guess what a price already contains. Step 2.4 builds returns from both.
+
+## Prices
+
+One row per company, day and source.
+
+| Field | Meaning | Used for |
+|---|---|---|
+| `security` | Permanent ID of the company, see [below](#companies) | Following a company through ticker changes |
+| `date` | Trading day in New York | |
+| `open` | First price of the day, in dollars | Filling trades |
+| `high`, `low` | Highest and lowest price | Finding wrong prices |
+| `close` | Last price of the day | Signals, and the $5 minimum |
+| `volume` | Shares traded | Choosing the most traded stocks |
+| `adj_close` | The source's own price, adjusted for everything | Checking our returns, nothing else |
+| `source` | `yfinance` or `alpaca` | Comparing the two |
+
+A missing price stays missing. It is never filled with the previous close.
+
+## Corporate actions
+
+One row per event and source, on the first day without the right to it.
+
+| Kind | Value |
+|---|---|
+| `dividend` | Dollars per share, as paid |
+| `split` | New shares per old share |
+| `spin_off` | Shares of the new company per share. This is how Alpaca lists it |
+| `spin_off_factor` | The price with the new company, divided by the price without it. This is how Yahoo lists it |
+
+## Companies
+
+A ticker is not a name. FB became META, and DOW has been two companies. So every company that was in the index since October
+2013 has a permanent ID, 752 in all. Two share classes, such as GOOG and GOOGL, are two securities.
+
+| ID | Company |
+|---|---|
+| `META` | Meta Platforms, also for its years as FB |
+| `TWTR-2022` | Twitter. The year is its last one in the index |
+| `DD` | Today's DuPont. It was Dow Chemical (DOW) first, and then DowDuPont (DWDP) |
+| `DD-2017` | The old DuPont |
+
+An ID was given once, by what was known at the end of 2025, and never changes.
+[`index_members.csv`](../configs/index_members.csv) says which company had which ticker in the index, and on which days.
+
+**How the table was made.** [`index_members.py`](../scripts/index_members.py) combines the
+[list of index members](data_sources.md#fja05680sp500), which knows only tickers, with
+[Sharadar's list](data_sources.md#sharadars-list-of-securities), which knows the earlier tickers of each company. Two kinds of
+mistakes in the list of members are corrected:
+
+- Four ticker changes were a day off.
+- Seven tickers passed to another company without a note: CB, FOX, FOXA, FTI, GOOG, IR and UA.
+
+**How it was checked** (run 0007). There were 51 ticker changes since 2016, and all 51 dates are right. For 41 of them, Alpaca has
+the same prices from before the change under both tickers, and for 6 Yahoo has them. The other 4 are confirmed by official
+notices. The 9 changes before 2016 could not be checked with prices.
+
+**Why the sources can't do this for us.** Alpaca does not know 10 of these changes. And where a ticker was taken over, it joins
+two companies into one series. Under `FOXA`, the old Fox closed at $51 on 18 March 2019, and the new Fox 21% lower a day later.
+Nobody lost that money, but a backtest would believe it.
+
+## Yahoo's prices, back to what they were
+
+Yahoo divides every price by the splits and spin-offs that came later, and multiplies the volume by them. We take that back.
+
+- **Splits of 2026** are in its prices too, but we must not ask for them. On the last days of 2025, Yahoo's and Alpaca's prices
+  are exactly this factor apart. It was found for 4 of the 100 development stocks, and the other 96 have none.
+- **One spin-off is missing.** Howmet's of April 2020 is in Yahoo's prices, as a factor of 1.304, but not in its list. 2.2 has
+  to look for others.
+
+**Result** (run 0006). The stocks of the [feasibility test](../reports/feasibility.md) are stored in this form: 11 companies and
+SPY, with 46,103 daily prices and 585 corporate actions. As traded, the two sources agree within 0.1% on 99.8% of the closing
+prices and 99.0% of the opening prices. Their volumes are the same since 2023. Before that, Alpaca counts up to about 10% more.
