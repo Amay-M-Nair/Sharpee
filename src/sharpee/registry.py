@@ -121,6 +121,15 @@ def _git(root: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
+def uncommitted(root: Path = ROOT) -> str:
+    """Changes in the code that git does not have yet. What they make could never be repeated."""
+    return _git(root, "status", "--porcelain", "--", *[c for c in CODE if (root / c).exists()])
+
+
+def commit(root: Path = ROOT) -> str:
+    return _git(root, "rev-parse", "HEAD")
+
+
 def _numbers(places: Places) -> list[int]:
     if not places.records.exists():
         return []
@@ -202,7 +211,7 @@ def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = No
         raise RegistryError(f"a run on market data needs its universe, one of {', '.join(UNIVERSES)}, not {universe!r}")
     if universe and universe != POINT_IN_TIME and purpose != "check":
         raise RegistryError(f"a {purpose} run needs the universe {POINT_IN_TIME}; {universe} is for checks only")
-    changed = _git(places.root, "status", "--porcelain", "--", *[c for c in CODE if (places.root / c).exists()])
+    changed = uncommitted(places.root)
     if changed and not allow_uncommitted:
         raise RegistryError(f"commit the code first, or this run could never be repeated:\n{changed}")
     if damage := problems(places):
@@ -213,7 +222,7 @@ def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = No
         "purpose": purpose, "model": model, "dataset": dataset, "universe": universe,
         "first": first, "last": last, "seed": seed, "note": note,
         "settings": asdict(settings or load_settings()), "choices": choices or {},
-        "code": _git(places.root, "rev-parse", "HEAD"), "uncommitted_changes": bool(changed),
+        "code": commit(places.root), "uncommitted_changes": bool(changed),
         "python": platform.python_version(), "requirements": file_checksum(pins) if pins.exists() else None,
         "started": datetime.now(UTC).isoformat("T", "seconds")}
     content = _plain(content)

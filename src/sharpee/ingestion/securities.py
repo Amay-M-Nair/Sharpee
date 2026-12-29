@@ -51,6 +51,15 @@ def security_on(ticker: str, day: date) -> str:
     return found.item()
 
 
+def traded(security: str, first: date, last: date) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """The first and last day between these two on which the company was in the market."""
+    first, last = pd.Timestamp(first), pd.Timestamp(last)
+    if security in FUNDS:
+        return first, last
+    row = listed().loc[security]
+    return max(row["first_trade"], first), min(row["last_trade"], last)
+
+
 class Period(NamedTuple):
     """Days for which a company is asked for by one ticker. It had that ticker for sure from since until as_of."""
 

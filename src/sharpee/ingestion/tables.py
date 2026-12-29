@@ -31,7 +31,7 @@ def is_split(ratio: float) -> bool:
 
 
 def as_traded(download: Download, later: float = 1.0) -> Download:
-    """Undo every split and spin-off that came after each day, for sources with split_adjusted.
+    """Undo every split and spin-off that came after each day, for sources that have adjusted their prices.
 
     They have divided prices and dividends by the ratio, and multiplied the volume. later: what came after the last day.
     """

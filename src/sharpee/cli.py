@@ -10,6 +10,7 @@ from .config import LAST_OPEN_DATE, ConfigError, load_settings
 from .ingestion import SOURCES, NoData, ProviderError, open_provider, pipeline
 from .ingestion.securities import known
 from .ingestion.snapshots import SnapshotError, open_snapshot
+from .preprocessing import dataset
 from .registry import RegistryError, all_runs, attempts, problems
 from .validation.validate import validate
 
@@ -92,6 +93,14 @@ def check(args):
     print(f"{len(shown)} doubts on days in the index, and {len(doubts) - len(shown)} on others")
 
 
+def build(args):
+    data, known = dataset.build(args.alpaca, args.yfinance)
+    about = data.manifest
+    print(f"{'the same as before' if known else 'built'}: {about['id']}, {about['companies']} companies, "
+          f"{len(data.prices):,} daily prices, {len(data.actions):,} corporate actions")
+    print(f"{about['doubts_in_index']} doubts on days in the index, see sharpee check")
+
+
 def gate(args):
     passed, text = gates.answer(args.number)
     print(text)
@@ -112,10 +121,12 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("source", choices=SOURCES)
     command.add_argument("companies", nargs="+", type=company, metavar="ID", help="for example META or TWTR-2022")
     command.set_defaults(run=download)
-    command = commands.add_parser("check", help="look for wrong data in two downloads of the same companies")
-    command.add_argument("alpaca", metavar="ALPACA_ID")
-    command.add_argument("yfinance", metavar="YFINANCE_ID")
-    command.set_defaults(run=check)
+    for name, run, text in (("check", check, "look for wrong data in two downloads of the same companies"),
+                            ("build", build, "make the data for the later steps from two downloads")):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("alpaca", metavar="ALPACA_ID")
+        command.add_argument("yfinance", metavar="YFINANCE_ID")
+        command.set_defaults(run=run)
     command = commands.add_parser("gate", help="answer a gate from the newest run that measured it")
     command.add_argument("number", type=int)
     command.add_argument("--write", action="store_true", help="put the answer into docs/gates.md")

@@ -56,7 +56,7 @@ def connected(name, answer, monkeypatch) -> Provider:
 
 
 class Invented(Provider):
-    name, split_adjusted = "invented", False
+    name = "invented"
 
     def __init__(self, change=lambda prices, actions: (prices, actions)):
         prices = pd.DataFrame(10.0, index=DAYS, columns=PRICES)

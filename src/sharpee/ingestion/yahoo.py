@@ -24,7 +24,7 @@ WAITS = (30, 60, 120)                                      # seconds, after too 
 
 class Yahoo(Provider):
     name = "yfinance"
-    split_adjusted = True
+    adjustment = "for later splits and spin-offs"
     old_tickers = False
     first_day = date.min
     at_once = 4

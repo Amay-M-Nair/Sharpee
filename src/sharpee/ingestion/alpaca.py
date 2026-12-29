@@ -37,7 +37,7 @@ GROUPS = {"cash_dividends", "stock_dividends", "forward_splits", "reverse_splits
 
 class Alpaca(Provider):
     name = "alpaca"
-    split_adjusted = False
+    adjustment = "none, as traded"
     old_tickers = True
     first_day = date(2016, 1, 1)
     at_once = 6

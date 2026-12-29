@@ -1,5 +1,6 @@
 """Every download is kept as it came, in a folder of its own, and a change to it is noticed. All prices are invented."""
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
@@ -13,7 +14,7 @@ from sharpee.ingestion.pipeline import ask, download
 from sharpee.ingestion.provider import PRICES
 from sharpee.ingestion.snapshots import SnapshotError, open_snapshot, save
 from sharpee.ingestion.tables import problems
-from sharpee.registry import checksum
+from sharpee.registry import checksum, file_checksum
 from sharpee.validation.calendar import sessions
 
 FIRST, LAST = date(2022, 6, 1), date(2022, 6, 15)
@@ -25,7 +26,7 @@ LISTED = pd.DataFrame({"ticker_today": ["AAPL", "GE", "HWM", "META", "TWTR"]},
 class Source(Provider):
     """Each ticker has its own price. gone: tickers without data. broken: what to do to the answer for a ticker."""
 
-    name, split_adjusted, old_tickers, first_day, at_once = "alpaca", False, True, date(2016, 1, 1), 2
+    name, adjustment, old_tickers, first_day, at_once = "alpaca", "none", True, date(2016, 1, 1), 2
 
     def __init__(self, price=10.0, gone=(), broken=None):
         self.price, self.gone, self.broken, self.asked = price, gone, broken or {}, []
@@ -76,12 +77,27 @@ def test_a_download_opens_with_the_same_tables(connect, tmp_path):
     assert found.prices.groupby("security")["date"].agg(list).to_dict() == dict.fromkeys(
         ["AAPL", "META"], list(sessions(FIRST, LAST)))
     assert found.prices.groupby("security")["close"].agg(set).to_dict() == {"AAPL": {14.0}, "META": {12.0, 14.0}}
-    assert [" ".join(map(str, row)) for row in found.tickers.astype(str).to_numpy()] == [
+    assert [" ".join(row) for row in found.tickers.iloc[:, :4].astype(str).to_numpy()] == [
         "AAPL AAPL 2022-06-01 2022-06-15", "META FB 2022-06-01 2022-06-08", "META META 2022-06-09 2022-06-15",
         "TWTR-2022 TWTR 2022-06-01 2022-06-15"]
+    assert (found.tickers["first_trade"] == pd.Timestamp(FIRST)).all() and len(found.tickers.columns) == 6
     assert found.manifest["companies"] == ["AAPL", "META"] and found.manifest["no_data"] == ["TWTR-2022"]
     assert (found.manifest["first"], found.manifest["last"]) == ("2022-06-01", "2022-06-15")
     assert len(source.asked) == 4 and found.manifest["quarantined"] == []
+    assert found.manifest["adjustment"] == "none" and found.manifest["symbol_map"] == {
+        "index_members.csv": file_checksum(securities.TABLE)}
+
+
+def test_the_public_manifest_does_not_say_what_is_private(connect, tmp_path, monkeypatch):
+    """Today's ticker and the trading days come from a list that must not be published."""
+    private = LISTED.assign(ticker_today="PRIVATE", first_trade=pd.Timestamp(2022, 6, 3),
+                            last_trade=pd.Timestamp(2022, 6, 10))
+    source = connect(Source())
+    monkeypatch.setattr(securities, "listed", lambda: private)
+    monkeypatch.setattr(source, "old_tickers", False)
+    found = download("alpaca", ["AAPL"], FIRST, LAST, tmp_path)
+    text = (tmp_path / "manifests" / f"{found.manifest['id']}.json").read_text(encoding="utf-8")
+    assert source.asked[0][0] == "PRIVATE" and not re.search("PRIVATE|2022-06-03|2022-06-10", text)
 
 
 @pytest.fixture
@@ -97,7 +113,7 @@ def test_one_altered_byte_is_caught(saved, tmp_path, file, place):
     content = bytearray(path.read_bytes())
     content[int(place * len(content)) if place > 0 else place] ^= 1
     path.write_bytes(content)
-    with pytest.raises(SnapshotError, match=f"{file} has changed since the download"):
+    with pytest.raises(SnapshotError, match=f"{file} has changed since it was saved"):
         open_snapshot(saved, tmp_path)
 
 
@@ -201,7 +217,7 @@ class NewNumber(Source):
 
 def test_a_lost_past_is_found_as_of_an_earlier_day(connect):
     source = connect(NewNumber())
-    found = ask("alpaca", ["HWM"], date(2016, 1, 1), date(2016, 11, 30))["HWM"]
+    found = ask(source, ["HWM"], date(2016, 1, 1), date(2016, 11, 30))["HWM"]
     assert source.asked == [("AA", date(2016, 1, 1), date(2016, 10, 31), date(2016, 10, 31)),
                             ("AA", date(2016, 1, 1), date(2016, 10, 31), date(2016, 10, 5)),
                             ("ARNC", date(2016, 11, 1), date(2016, 11, 30), date(2020, 3, 31))]
@@ -212,8 +228,8 @@ def test_days_that_the_earlier_answer_lacks_are_kept(connect):
     class Halves(NewNumber):
         def days(self, symbol, days, as_of):
             return days[days < "2016-10-06"] if as_of < date(2016, 10, 6) else super().days(symbol, days, as_of)
-    connect(Halves())
-    found = ask("alpaca", ["HWM"], date(2016, 1, 1), date(2016, 10, 31))["HWM"].download.prices
+    source = connect(Halves())
+    found = ask(source, ["HWM"], date(2016, 1, 1), date(2016, 10, 31))["HWM"].download.prices
     assert found.index.equals(sessions(date(2016, 1, 1), date(2016, 10, 31))) and found.notna().all(axis=None)
 
 
@@ -223,7 +239,7 @@ def test_the_last_days_are_found_as_of_the_end(connect):
         def days(self, symbol, days, as_of):
             return days[days <= pd.Timestamp(as_of)]
     source, first, last = connect(Short()), date(2022, 10, 3), date(2022, 11, 30)
-    found = ask("alpaca", ["TWTR-2022"], first, last)["TWTR-2022"].download.prices
+    found = ask(source, ["TWTR-2022"], first, last)["TWTR-2022"].download.prices
     assert found.index.equals(sessions(first, last))
     assert source.asked == [("TWTR", first, last, date(2022, 10, 31)), ("TWTR", date(2022, 11, 1), last, last)]
 
@@ -233,7 +249,7 @@ def test_the_search_for_a_lost_past_ends(connect):
         def days(self, symbol, days, as_of):
             return days[days >= "2022-06-06"]
     source = connect(Late())
-    assert len(ask("alpaca", ["AAPL"], FIRST, LAST)["AAPL"].download.prices) == 8 and len(source.asked) == 2
+    assert len(ask(source, ["AAPL"], FIRST, LAST)["AAPL"].download.prices) == 8 and len(source.asked) == 2
 
 
 def test_the_command(connect, monkeypatch, capsys, tmp_path):

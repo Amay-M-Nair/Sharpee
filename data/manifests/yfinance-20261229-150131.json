@@ -1,0 +1,40 @@
+{
+  "id": "yfinance-20261229-150131",
+  "source": "yfinance",
+  "saved": "2026-12-29T15:01:31+00:00",
+  "first": "2013-10-01",
+  "last": "2025-12-31",
+  "adjustment": "for later splits and spin-offs",
+  "symbol_map": {
+    "index_members.csv": "c89c2e80831593e69e28166517820f895d54c1c10fd098d31b21050840cb2964"
+  },
+  "companies": [
+    "AAPL",
+    "APTV",
+    "BRK.B",
+    "F",
+    "FOXA",
+    "GE",
+    "HWM",
+    "META",
+    "NVDA",
+    "RJF",
+    "RTX",
+    "SNDK",
+    "SPY"
+  ],
+  "no_data": [
+    "JWN-2020",
+    "LVLT-2017",
+    "SIVB-2023",
+    "TGNA-2017",
+    "TWTR-2022"
+  ],
+  "quarantined": [],
+  "files": {
+    "actions.parquet": "ffd290c81990a9adef7cee7dd60480b979a173d6a0a7e3aa551f3c07988673c7",
+    "prices.parquet": "47953f591d129e0fad9ffd28efc0767643989cf1d80d1bcabce497d441e72ead",
+    "tickers.parquet": "7a84dded1b0dc5a3198cdccb24931b11caab273d20d17fa34f476b0ba6ca797d"
+  },
+  "checksum": "d093ec9f9b225ed5600ef1ef4d02407fb354cc713ae65a9108864d007d3ec7ef"
+}

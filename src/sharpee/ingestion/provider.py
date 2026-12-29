@@ -53,7 +53,7 @@ class BrokenAnswer(ProviderError):
 
 class Provider(ABC):
     name: str
-    split_adjusted: bool      # for later splits, or as traded?
+    adjustment: str           # what the source has done to its prices
     old_tickers: bool         # does it know the tickers of the time, or only today's?
     first_day: date           # of its prices
     at_once: int              # requests

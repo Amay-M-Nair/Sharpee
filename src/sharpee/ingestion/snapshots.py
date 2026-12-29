@@ -18,7 +18,7 @@ from .provider import ACTIONS, PRICES, Download
 
 
 class SnapshotError(RuntimeError):
-    """The download was never finished, or it is damaged."""
+    """Stored data was never finished, or it is damaged, or it does not fit together."""
 
 
 @dataclass(frozen=True)
@@ -50,8 +50,7 @@ def save(source: str, tables: dict[str, pd.DataFrame], broken: dict[str, tuple[D
             break
         except FileExistsError:                      # another one was saved in this second
             now += timedelta(seconds=1)
-    for title, table in tables.items():
-        table.to_parquet(raw / f"{title}.parquet", index=False)
+    files = write(tables, raw)
     if broken:
         aside = folder / "quarantine" / name
         aside.mkdir(parents=True)
@@ -60,15 +59,41 @@ def save(source: str, tables: dict[str, pd.DataFrame], broken: dict[str, tuple[D
             download.actions.to_csv(aside / f"{security}-actions.csv")
         report = [f"{security}: {problem}\n" for security, (_, wrong) in broken.items() for problem in wrong]
         (aside / "report.txt").write_text("".join(report), encoding="utf-8")
-    manifests = folder / "manifests"
-    manifests.mkdir(exist_ok=True)
-    write_once(manifests / f"{name}.json", {
-        "id": name, "source": source, "saved": now.isoformat("T", "seconds"), **about, "quarantined": sorted(broken),
-        "files": {file.name: file_checksum(file) for file in sorted(raw.iterdir())}})
+    write_manifest(folder, {"id": name, "source": source, "saved": now.isoformat("T", "seconds"), **about,
+                            "quarantined": sorted(broken), "files": files})
     return open_snapshot(name, folder)
 
 
 def open_snapshot(name: str, folder: Path = DATA) -> Snapshot:
+    manifest = read_manifest(name, folder)
+    return Snapshot(manifest, **read(manifest, folder / "raw" / manifest["source"] / name))
+
+
+def write(tables: dict[str, pd.DataFrame], place: Path) -> dict[str, str]:
+    """One file per table. Returns their checksums."""
+    for title, table in tables.items():
+        table.to_parquet(place / f"{title}.parquet", index=False)
+    return {f"{title}.parquet": file_checksum(place / f"{title}.parquet") for title in sorted(tables)}
+
+
+def read(manifest: dict, place: Path) -> dict[str, pd.DataFrame]:
+    """The tables that the manifest names, if none of them has changed."""
+    tables = {}
+    for file, right in manifest["files"].items():
+        if not (place / file).exists():
+            raise SnapshotError(f"{manifest['id']}: {file} is not on this computer")
+        if file_checksum(place / file) != right:
+            raise SnapshotError(f"{manifest['id']}: {file} has changed since it was saved")
+        tables[(place / file).stem] = pd.read_parquet(place / file)
+    return tables
+
+
+def write_manifest(folder: Path, content: dict):
+    (folder / "manifests").mkdir(parents=True, exist_ok=True)
+    write_once(folder / "manifests" / f"{content['id']}.json", content)
+
+
+def read_manifest(name: str, folder: Path) -> dict:
     path = folder / "manifests" / f"{name}.json"
     if not path.exists():
         raise SnapshotError(f"{name} has no manifest, so it does not exist or was never finished")
@@ -80,12 +105,4 @@ def open_snapshot(name: str, folder: Path = DATA) -> Snapshot:
     if claimed != checksum(manifest):
         raise SnapshotError(f"{path.name} was edited")
     require_open(date.fromisoformat(manifest["last"]))
-    tables = {}
-    for file, right in manifest["files"].items():
-        path = folder / "raw" / manifest["source"] / name / file
-        if not path.exists():
-            raise SnapshotError(f"{name}: {file} is not on this computer")
-        if file_checksum(path) != right:
-            raise SnapshotError(f"{name}: {file} has changed since the download")
-        tables[path.stem] = pd.read_parquet(path)
-    return Snapshot(manifest, **tables)
+    return manifest

@@ -1,9 +1,13 @@
 {
-  "id": "alpaca-20261229-134840",
+  "id": "alpaca-20261229-150258",
   "source": "alpaca",
-  "saved": "2026-12-29T13:48:40+00:00",
+  "saved": "2026-12-29T15:02:58+00:00",
   "first": "2013-10-01",
   "last": "2025-12-31",
+  "adjustment": "none, as traded",
+  "symbol_map": {
+    "index_members.csv": "c89c2e80831593e69e28166517820f895d54c1c10fd098d31b21050840cb2964"
+  },
   "companies": [
     "AAPL",
     "APTV",
@@ -29,7 +33,7 @@
   "files": {
     "actions.parquet": "eff36a0dae132c4951108c13ff05bbcb19d354462f54eef2eb921d27f00a82de",
     "prices.parquet": "ae587ed5a46cabffd782b5dd2cb49c0e7ed0d8a7ad84e3727bad765e48e773eb",
-    "tickers.parquet": "c26537eb410c1c5a9df64929e7caa426b9f557118b922afc5ac72d66bd1ca75c"
+    "tickers.parquet": "9a076e313b70c15ba16c2cea05d633eb1ffd1f9f96c0427d547c1baaf208f07f"
   },
-  "checksum": "cc3a696c11eb42537ebaed2a0272421026e98dca12af7ec68727a4f6fa338366"
+  "checksum": "6f78a9aaafaab68deafbfc1f8a4f4d994f7bf2d94253433651df2f1ef4825486"
 }

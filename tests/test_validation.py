@@ -6,41 +6,19 @@ from datetime import date
 import numpy as np
 import pandas as pd
 import pytest
+from invented import CHANGE, DAYS, SPLIT, adjusted, answer, listed, snapshots
 
 from sharpee import cli
 from sharpee.config import ROOT, load_settings
-from sharpee.ingestion import Download, securities
-from sharpee.ingestion.provider import AUCTIONS, PRICES
-from sharpee.ingestion.snapshots import save
-from sharpee.ingestion.tables import rows
+from sharpee.ingestion import Download
+from sharpee.ingestion.provider import AUCTIONS
 from sharpee.validation import validate as whole
 from sharpee.validation.calendar import sessions
 from sharpee.validation.checks import CHECKS, Company, doubts
 from sharpee.validation.rules import clean, comparable, official, paid, trading_days
 
 LIMITS = load_settings().validation
-DAYS = sessions(date(2021, 3, 1), date(2021, 5, 28))
-SPLIT, CHANGE = DAYS[30], DAYS[45]                    # 2 for 1, and a new ticker
 SATURDAY = pd.Timestamp(2021, 4, 10)
-
-
-def listed(*entries) -> pd.DataFrame:
-    """Corporate actions from (day, kind, value)."""
-    return pd.DataFrame({"kind": [kind for _, kind, _ in entries], "value": [float(value) for *_, value in entries]},
-                        pd.DatetimeIndex([day for day, *_ in entries], name="date").as_unit("us"))
-
-
-def answer(days=DAYS) -> Download:
-    """A quiet company. The first trade of the day is always 1% off the opening auction."""
-    random = np.random.default_rng(3)
-    close = pd.Series(50 * np.cumprod(1 + random.normal(0, 0.01, len(days))), days).round(2)
-    close[days >= SPLIT] = (close[days >= SPLIT] / 2).round(2)
-    start = (close * (1 + random.normal(0, 0.003, len(days)))).round(2)
-    prices = pd.DataFrame({
-        "open": start * 1.01, "high": close * 1.02, "low": close * 0.98, "close": close,
-        "volume": 1e6 * random.uniform(0.7, 1.4, len(days)), "adj_close": close, "auction_open": start,
-        "auction_open_size": 20_000.0, "auction_close": close, "auction_close_size": 200_000.0}, days)
-    return Download(prices[PRICES], listed((DAYS[10], "dividend", 0.3), (SPLIT, "split", 2)))
 
 
 def company(prices=lambda p: p, actions=lambda a: a, other=answer, last=DAYS[-1]) -> Company:
@@ -186,15 +164,6 @@ def test_dividends_on_one_day(mine, others, right):
         assert found["kind"].tolist() == ["dividend", "split"] and found["value"].tolist() == pytest.approx([right, 2])
 
 
-def adjusted(later: float = 1.0) -> Download:
-    """The same company from Yahoo, which divides the past by later splits."""
-    good, factor = answer(), np.where(DAYS < SPLIT, 2, 1) * later
-    prices = good.prices.assign(**{column: good.prices[column] / factor for column in ("open", "high", "low", "close")},
-                                volume=good.prices["volume"] * factor)
-    prices[AUCTIONS] = np.nan
-    return Download(prices, good.actions.assign(value=[0.3 / 2 / later, 2]))
-
-
 def test_the_second_source_is_made_comparable():
     found = comparable(adjusted(later=4), answer())
     assert np.allclose(found.prices["close"], answer().prices["close"], atol=0.01)
@@ -217,29 +186,14 @@ def test_the_years_before_alpaca_come_from_yahoo_without_an_opening_price():
     assert data.prices.index.equals(early[~before]) and other is None
 
 
-def snapshots(folder, **answers) -> tuple:
-    """Two saved downloads, from the answers of each source by company."""
-    found = []
-    for source, companies in answers.items():
-        prices, actions = (pd.concat(tables, ignore_index=True) for tables in zip(
-            *(rows(security, source, download) for security, download in companies.items()), strict=True))
-        tickers = pd.DataFrame({"security": list(companies), "ticker": "X", "first_day": DAYS[0], "last_day": DAYS[-1]})
-        about = {"first": DAYS[0].date(), "last": DAYS[-1].date()}
-        found.append(save(source, {"prices": prices, "actions": actions, "tickers": tickers}, {}, about, folder))
-    return tuple(found)
-
-
 @pytest.fixture
-def two(tmp_path, monkeypatch):
+def two(tmp_path):
     """AAPL has a wrong price at Alpaca, META a double dividend, and SNDK was not in the index then."""
-    monkeypatch.setattr(securities, "listed", lambda: pd.DataFrame(
-        {"first_trade": DAYS[0], "last_trade": DAYS[-1]}, ["AAPL", "META", "SNDK"]))
-    monkeypatch.setattr(whole, "listed", securities.listed)
     good = answer()
     bad = Download(put(DAYS[20], "auction_close", lambda c: c * 1.02)(good.prices), good.actions)
     double = Download(good.prices, pd.concat([good.actions, good.actions.iloc[[0]]]))
     return snapshots(tmp_path, alpaca={"AAPL": bad, "META": double, "SNDK": bad, "SPY": good},
-                     yfinance={"AAPL": adjusted(), "META": adjusted(), "SNDK": adjusted(), "SPY": adjusted()})
+                     yfinance=dict.fromkeys(["AAPL", "META", "SNDK", "SPY"], adjusted()))
 
 
 def test_doubts_about_the_benchmark_are_shown():

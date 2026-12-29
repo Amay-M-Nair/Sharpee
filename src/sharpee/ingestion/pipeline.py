@@ -9,11 +9,12 @@ from pathlib import Path
 import pandas as pd
 
 from ..config import DATA, require_open
+from ..registry import file_checksum
 from ..validation.calendar import sessions
 from . import open_provider
 from .provider import DAY as DAYS
 from .provider import PRICES, BrokenAnswer, Download, NoData, Provider
-from .securities import DAY, Period, periods
+from .securities import DAY, TABLE, Period, periods, traded
 from .snapshots import Snapshot, save
 from .tables import ACTIONS, problems, rows
 from .tables import PRICES as STORED
@@ -28,8 +29,8 @@ class Answer:
     broken: list[str] = field(default_factory=list)
 
 
-def ask(source: str, securities: Iterable[str], first: date, last: date) -> dict[str, Answer]:
-    provider, securities = open_provider(source), sorted(set(securities))
+def ask(provider: Provider, securities: Iterable[str], first: date, last: date) -> dict[str, Answer]:
+    securities = sorted(set(securities))
     with ThreadPoolExecutor(provider.at_once) as pool:
         answers = pool.map(lambda security: _ask_company(provider, security, first, last), securities)
         return dict(zip(securities, answers, strict=True))
@@ -79,7 +80,8 @@ def _ask_period(provider: Provider, period: Period) -> Download:
 def download(source: str, securities: Iterable[str], first: date, last: date, folder: Path = DATA) -> Snapshot:
     """Ask for these companies and save what the source has. Those that break the form are kept out, and put aside."""
     require_open(last)
-    answers, good, broken = ask(source, securities, first, last), {}, {}
+    provider = open_provider(source)
+    answers, good, broken = ask(provider, securities, first, last), {}, {}
     for security, answer in answers.items():
         if not answer.download:
             continue
@@ -90,9 +92,11 @@ def download(source: str, securities: Iterable[str], first: date, last: date, fo
     prices, actions = (
         pd.concat([pd.DataFrame(columns=list(form)).astype(form), *(tables[i] for tables in good.values())],
                   ignore_index=True) for i, form in enumerate((STORED, ACTIONS)))
-    tickers = pd.DataFrame([(s, p.ticker, p.first, p.last) for s, a in answers.items() for p in a.asked],
-                           columns=["security", "ticker", "first_day", "last_day"])
-    return save(source, {"prices": prices, "actions": actions,
-                         "tickers": tickers.astype({"first_day": DAYS, "last_day": DAYS})},
-                broken, {"first": first, "last": last, "companies": list(good),
-                         "no_data": [s for s, a in answers.items() if not a.download]}, folder)
+    days = ["first_day", "last_day", "first_trade", "last_trade"]
+    tickers = pd.DataFrame([(s, p.ticker, p.first, p.last, *traded(s, first, last))
+                            for s, a in answers.items() for p in a.asked], columns=["security", "ticker", *days])
+    about = {"first": first, "last": last, "adjustment": provider.adjustment,
+             "symbol_map": {TABLE.name: file_checksum(TABLE)}, "companies": list(good),
+             "no_data": [s for s, a in answers.items() if not a.download]}
+    return save(source, {"prices": prices, "actions": actions, "tickers": tickers.astype(dict.fromkeys(days, DAYS))},
+                broken, about, folder)

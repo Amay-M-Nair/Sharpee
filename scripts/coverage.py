@@ -48,7 +48,7 @@ def member_days(table: pd.DataFrame) -> dict[str, pd.DatetimeIndex]:
 
 
 def downloads(source: str, days: dict[str, pd.DatetimeIndex]) -> dict[str, Download]:
-    answers = ask(source, days, FIRST, LAST_OPEN_DATE)
+    answers = ask(open_provider(source), days, FIRST, LAST_OPEN_DATE)
     if broken := [problem for answer in answers.values() for problem in answer.broken]:
         raise ProviderError("; ".join(broken))
     return {security: answer.download for security, answer in answers.items() if answer.download}
