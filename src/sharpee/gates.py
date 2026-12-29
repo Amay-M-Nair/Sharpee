@@ -1,11 +1,4 @@
-"""The gates that software decides (docs/specification.md, Gates).
-
-    sharpee gate 1            # print the answer
-    sharpee gate 1 --write    # and put it into docs/gates.md
-
-An answer comes from the newest logged run that measured the gate and from the pass marks in configs/gates.yaml, and
-from nothing else. An answer that was written once is not replaced.
-"""
+"""The gates that software decides, from the newest run that measured them and the pass marks in configs/gates.yaml."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -25,15 +18,13 @@ class GateError(RuntimeError):
 
 @dataclass(frozen=True)
 class Check:
-    """One pass mark and what was measured."""
-
     mark: str
     result: str
     passed: bool
 
 
 def coverage(found: dict, marks: Gates) -> list[Check]:
-    """Gate 1, from a run of scripts/coverage.py. A day counts if at least one source has it."""
+    """Gate 1, from scripts/coverage.py. A day counts if at least one source has it."""
     gate, names = marks.coverage, members().groupby("security")["company"].last()
     have, wanted = found["covered"]["either"], found["member_days"]
     share = {year: have.get(str(year), 0) / wanted[str(year)] for year in gate.years}
@@ -53,7 +44,7 @@ def coverage(found: dict, marks: Gates) -> list[Check]:
 @dataclass(frozen=True)
 class Gate:
     question: str
-    model: str               # the name under which its measurement is logged
+    model: str               # of the run that measured it
     check: Callable[[dict, Gates], list[Check]]
 
 

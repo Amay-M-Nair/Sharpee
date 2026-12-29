@@ -1,7 +1,7 @@
 # Data sources
 
-Free sources only (D7). This page says what each one is used for, what it allows, and how its prices are adjusted.
-Everything here was checked on 27 and 28 December 2026, on the source's own pages or by asking it.
+Free sources only (D7). Everything here was checked between 27 and 29 December 2026, on the source's own pages or by asking it.
+`sharpee sources` tests the connections.
 
 | Source | Use | Account |
 |---|---|---|
@@ -10,10 +10,6 @@ Everything here was checked on 27 and 28 December 2026, on the source's own page
 | [FNSPID](#fnspid) | Reserve | None |
 | [Sharadar's list of securities](#sharadars-list-of-securities) | Company IDs, ticker changes, last trading days | None |
 | [fja05680/sp500](#fja05680sp500) | Index membership | None |
-
-**In the code,** each price source is one class in [`src/sharpee/ingestion/`](../src/sharpee/ingestion/). They all answer
-the same question in the same form, so one can replace another. None of them can be asked for a day after 2025. The command
-`sharpee sources` tests every connection.
 
 **Alpaca is the main source (D9),** because it has all 706 companies that were in the index since 2016. Yahoo lacks 128 of them
 ([coverage](../reports/coverage.md)). But Yahoo's closing prices are better, and it goes back further. So it checks Alpaca's
@@ -24,17 +20,15 @@ prices, and gives the years before 2016.
 | | |
 |---|---|
 | Use | Prices before 2016, and a check on every price since |
-| Access | No account. We introduce ourselves as a program. By default, yfinance presents itself as the Chrome browser |
+| Access | No account |
 | Limits | Not published. Yahoo turns away clients that ask too often |
 | Adjustment | Prices, volume and dividends are adjusted for every split up to today. Spin-offs are listed as splits, such as 1.281 for General Electric in January 2023. `adj_close` is also adjusted for dividends |
 | Storing | Yahoo's terms ask for permission before data is collected by a program. yfinance calls itself a tool for research and education, and Yahoo's service meant for personal use only |
 | Training models | Not mentioned |
-| Tested | All seven stocks that it had in the [feasibility test](../reports/feasibility.md) were complete and right from October 2013 on, but it had none of the five companies that left |
 | Known problems | Drops a company as soon as it leaves the market, so more and more will be missing. Other errors are listed below |
 
-**What we found wrong** (29 December 2026)
+**What we found wrong**
 
-- **Companies that left:** it covers 81% of index member-days in 2016 and 97% in 2025.
 - **Old tickers** go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank,
   but only what was left of its shares after it had failed. `JCI` before September 2016 is Tyco, which Johnson Controls merged with.
 - **Opening prices** before 2022 differ from Alpaca's by more than 0.1% on 1% to 5% of the days. Yahoo is wrong in about half of the
@@ -52,11 +46,10 @@ prices, and gives the years before 2016.
 | Adjustment | As traded. `adj_close` is adjusted for splits and dividends, but not always for spin-offs |
 | Storing | Personal and non-commercial use only. Copies for publication or distribution are forbidden. A private copy is not mentioned |
 | Training models | Not mentioned |
-| Tested | All 13 series of the [feasibility test](../reports/feasibility.md) were complete, from January 2016 to the last day asked for. That includes the five companies that left. `FB` until 2021 is Facebook |
 | Minute prices | Also free, since 2016. The busiest minute around an auction gives the official price, so they can tell who is right when two sources disagree |
 | Known problems | Some closing prices, spin-offs and dividends are wrong, see below. The open is the day's first regular trade on any exchange, not the official opening price |
 
-**What we found wrong** (29 December 2026)
+**What we found wrong**
 
 - **Closing prices:** nearly always the same as Yahoo's, but more than 1% off in 180 cases, 163 of them on four days in March 2020.
   On the 12th, the S&P 500 fell by 9.5%, SPY by 9.6% at Yahoo and by 6.9% at Alpaca. Such an error corrects itself the next day,
@@ -72,8 +65,7 @@ prices, and gives the years before 2016.
 - **Older spin-offs** are listed as splits with odd ratios, such as 1.319 for Danaher in 2016.
 - **Takeovers and failures** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's end is listed
   under its later ticker, `SIVBQ`.
-- **Ticker changes:** it does not know 10 of the 51 since 2016. Where a ticker was taken over, such as `FOXA`, it
-  joins two companies into one series. So we ask for each ticker on its own, by [our own table](data_fields.md#companies).
+- **Ticker changes:** it does not know all of them, so we ask by [our own table](data_fields.md#companies).
 
 Takeovers come with the price paid, which 2.4 needs for final returns.
 

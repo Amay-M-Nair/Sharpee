@@ -1,4 +1,4 @@
-"""Every run is recorded, a saved run opens again with the same numbers, and a changed or removed record is noticed."""
+"""Every run is recorded, opens again with the same numbers, and cannot be changed or removed unnoticed."""
 
 import json
 import shutil
@@ -50,13 +50,10 @@ def three_runs(places):
 
 def edit(path, repair=False, **values):
     content = {**json.loads(path.read_text(encoding="utf-8")), **values}
-    if repair:                               # someone who knows how the checksum works
+    if repair:
         content.pop("checksum")
         content["checksum"] = checksum(content)
     path.write_text(json.dumps(content), encoding="utf-8")
-
-
-# ---------------------------------------------------------------- recording
 
 
 def test_a_saved_run_opens_again_with_the_same_numbers(places):
@@ -104,7 +101,7 @@ def test_attempts_count_settings_not_seeds_and_include_failures(places):
             pass
     with pytest.raises(ValueError), start(places, choices={"entry": 1.25}):
         raise ValueError("diverged")
-    start(places, choices={"entry": 1.5})                    # stopped before it ended
+    start(places, choices={"entry": 1.5})
     with start(places, model="mlp"), start(places, purpose="check"):
         pass
     assert open_run(5, places).status == "unfinished"
@@ -122,9 +119,6 @@ def test_a_report_names_its_run(places):
         path = run.write_report("pca.md", "# PCA\n")
     assert path == places.root / "reports" / "pca.md"
     assert path.read_text(encoding="utf-8").startswith("# PCA\n\n*Run 0001, ")
-
-
-# ---------------------------------------------------------------- refusing
 
 
 def test_nothing_is_overwritten(places):
@@ -153,7 +147,7 @@ def test_wrong_purposes_and_dates_are_refused(places):
         start(places, first=date(2022, 1, 1))
     with pytest.raises(RegistryError, match="needs its first and last day"):
         start(places, dataset="yahoo-20270101", last=None)
-    assert start(places, first=None, last=None).number == 1      # simulated data has no dates
+    assert start(places, first=None, last=None).number == 1
 
 
 MARKET = {"dataset": "yahoo-20270101"}
@@ -192,9 +186,6 @@ def test_code_must_be_committed_first(places):
         start(places)
     start(places, allow_uncommitted=True)
     assert open_run(1, places).start["uncommitted_changes"] is True
-
-
-# ---------------------------------------------------------------- noticing damage
 
 
 def result(places, n):

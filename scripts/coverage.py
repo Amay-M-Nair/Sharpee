@@ -1,11 +1,9 @@
-"""How much of the index do the free sources cover? (1.4 in the plan, for Gate 1)
+"""How much of the index do the free sources cover? (Gate 1)
 
-    python scripts/coverage.py          # ask both sources for every member since 2016, in about five minutes
-    python scripts/coverage.py --log    # and record the run, with reports/coverage.md
+    python scripts/coverage.py [--log]          # about five minutes
 
-A member-day is one company on one trading day on which it was in the index. It is covered if a source has the opening
-and the closing price of that company, and shares were really traded. Where both sources have a day, their prices are
-compared as well. Only counts are kept. The dataset itself is downloaded in 2.5, once Gate 1 is passed.
+A member-day is one company on one trading day in the index. It is covered if a source has its opening and closing
+price, and shares were really traded.
 """
 
 import sys
@@ -24,19 +22,18 @@ from sharpee.validation.calendar import sessions
 
 SETTINGS = load_settings()
 FIRST = SETTINGS.data.first_decision_date
-FAILED = SETTINGS.gates.coverage.failed                            # with their last day of trading
-PRIVATE = ROOT / "data" / "reference" / "securities.csv"           # today's tickers, from scripts/index_members.py
-AT_ONCE = {"yfinance": 4, "alpaca": 6}                             # requests at the same time
-IN_ONE_REQUEST = 20                                                # companies, for Alpaca
-NOTICEABLE, LARGE = 0.001, 0.01                                    # differences between two prices
-WEEKS = 21                                                         # trading days
-DISPUTED, CONTROL = 40, 10                                         # prices that the referee looks at, of each kind
+FAILED = SETTINGS.gates.coverage.failed
+PRIVATE = ROOT / "data" / "reference" / "securities.csv"           # from scripts/index_members.py
+AT_ONCE = {"yfinance": 4, "alpaca": 6}                             # requests
+IN_ONE_REQUEST = 20                                                # companies
+NOTICEABLE, LARGE = 0.001, 0.01
+WEEKS = 21
+DISPUTED, CONTROL = 40, 10
 AUCTION = {"open": ("09:30", "09:40"), "close": ("15:59", "16:05")}             # in New York
-NOT_FAILED = {"RTN-2020"}       # lost half in the crash of March 2020, and then merged with United Technologies
+NOT_FAILED = {"RTN-2020"}       # halved in the crash of 2020, and then merged
 
 
 def entries() -> pd.DataFrame:
-    """Every ticker that a company had in the index since 2016, on which days."""
     table = members()
     table = table[table["last_day"] >= pd.Timestamp(FIRST)].copy()
     table["first_day"] = table["first_day"].clip(lower=pd.Timestamp(FIRST))
@@ -44,7 +41,6 @@ def entries() -> pd.DataFrame:
 
 
 def member_days(table: pd.DataFrame) -> dict[str, pd.DatetimeIndex]:
-    """The trading days on which each company was in the index."""
     days = sessions(FIRST, LAST_OPEN_DATE)
     found = {}
     for row in table.itertuples():
@@ -54,8 +50,7 @@ def member_days(table: pd.DataFrame) -> dict[str, pd.DatetimeIndex]:
 
 
 def ask_alpaca(table: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    """Each ticker is asked for as of its last day in the index, and only its own days are used. So it does not matter
-    which ticker changes Alpaca knows."""
+    """Each ticker as of its last day in the index, because Alpaca does not know every ticker change."""
     batches = []
     for last, rows in table.sort_values("first_day").groupby("last_day"):
         for start in range(0, len(rows), IN_ONE_REQUEST):
@@ -75,8 +70,7 @@ def ask_alpaca(table: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
 
 def fill_alpaca(table: pd.DataFrame, found: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
-    """Alpaca loses a company's past when its shares get a new number, as in a reverse split. Asked as of a day before
-    that, it still has it."""
+    """Alpaca loses a company's past when its shares get a new number. Asked as of an earlier day, it still has it."""
     source, days = open_provider("alpaca"), sessions(FIRST, LAST_OPEN_DATE)
 
     def fill(row) -> tuple[str, list[pd.DataFrame]]:
@@ -98,7 +92,7 @@ def fill_alpaca(table: pd.DataFrame, found: dict[str, pd.DataFrame]) -> dict[str
 
 
 def ask_yahoo(securities: list[str]) -> dict[str, Download]:
-    """Yahoo knows a company only by its ticker of today."""
+    """By today's ticker, the only one that Yahoo knows."""
     today = pd.read_csv(PRIVATE, keep_default_na=False).set_index("security")["ticker_today"]
     source = open_provider("yfinance")
 
@@ -112,21 +106,15 @@ def ask_yahoo(securities: list[str]) -> dict[str, Download]:
         return {security: download for security, download in zip(securities, answers, strict=True) if download}
 
 
-# ---------------------------------------------------------------- counting
-
-
 def traded_days(prices: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DatetimeIndex:
-    """The member-days that count. Sources fill some days without trading with the price of the day before."""
+    """Sources fill some days without trading with the last price. Those do not count."""
     return prices.index[(prices["volume"] > 0) & prices[["open", "close"]].notna().all(axis=1)].intersection(days)
 
 
 def ratio(yahoo: Download, alpaca: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DataFrame:
-    """Alpaca's opening and closing prices divided by Yahoo's, as traded, on the member-days that both have.
+    """Alpaca's prices divided by Yahoo's, as traded, on the days that both have.
 
-    kind says what Yahoo's prices are on that day:
-        same       the same company
-        unlisted   the same, but adjusted for a spin-off that Yahoo does not list: apart by one factor for a long time
-        other      another company: apart by something that changes from week to week
+    kind: the "same" company, the same with an "unlisted" spin-off (apart by one factor for weeks), or an "other" one.
     """
     traded = as_traded(yahoo)
     later = later_splits(traded, Download(alpaca, yahoo.actions.iloc[:0]))
@@ -146,7 +134,7 @@ def by_year(days: list[pd.DatetimeIndex]) -> dict[str, int]:
 
 
 def fallen(alpaca: dict, days: dict) -> dict[str, float]:
-    """Companies that left the index and stopped trading after losing more than 40% in their last 60 days."""
+    """Companies that stopped trading after losing more than 40% in their last 60 days."""
     last_trade = pd.read_csv(PRIVATE, parse_dates=["last_trade"]).set_index("security")["last_trade"]
     found = {}
     for security, mine in days.items():
@@ -157,12 +145,8 @@ def fallen(alpaca: dict, days: dict) -> dict[str, float]:
     return found
 
 
-# ---------------------------------------------------------------- the referee
-
-
 def busiest_minute(ticker: str, day: pd.Timestamp, kind: str) -> float:
-    """The average price in the busiest minute around the opening or the closing auction. It is nearly always the
-    auction itself, which sets the official price."""
+    """The average price in the busiest minute around an auction, which is nearly always the official price."""
     first, last = (pd.Timestamp(f"{day:%Y-%m-%d} {time}", tz="America/New_York").isoformat() for time in AUCTION[kind])
     pages = open_provider("alpaca")._pages(f"/v2/stocks/{ticker}/bars", {
         "timeframe": "1Min", "start": first, "end": last, "adjustment": "raw", "feed": "sip",
@@ -172,8 +156,7 @@ def busiest_minute(ticker: str, day: pd.Timestamp, kind: str) -> float:
 
 
 def judge(ratios: pd.DataFrame, alpaca: dict) -> dict:
-    """Who is nearer to the referee where the two sources are more than 1% apart? And how near is the referee to both on
-    ordinary days?"""
+    """Who is nearer to the referee where the two are more than 1% apart, and how near is it on ordinary days?"""
     pick, result = np.random.default_rng(0), {}
     for kind in AUCTION:
         apart = (ratios[kind] - 1).abs()
@@ -196,9 +179,6 @@ def judge(ratios: pd.DataFrame, alpaca: dict) -> dict:
     return result
 
 
-# ---------------------------------------------------------------- reporting
-
-
 def measure() -> dict:
     table = entries()
     days = member_days(table)
@@ -209,7 +189,7 @@ def measure() -> dict:
     ratios = []
     for security, download in yahoo.items():
         if not len(traded_days(download.prices, days[security])):
-            continue                             # only what was left of its shares after it had failed
+            continue                             # only leftover shares after a failure
         found = ratio(download, alpaca[security], days[security])
         ratios.append(found.assign(security=security))
         other = found.index[found["kind"] == "other"]
@@ -251,7 +231,7 @@ def lines(header: list[str], rows: list[list]) -> str:
 
 
 def report(found: dict) -> str:
-    """The whole page from the logged numbers alone."""
+    """From the logged numbers alone."""
     names = members().groupby("security")["company"].last()
     member_days, covered = found["member_days"], found["covered"]
     total = sum(member_days.values())

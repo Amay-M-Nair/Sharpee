@@ -2,16 +2,8 @@
 
 This plan turns the nine-phase proposal of 26 December 2026 into subphases with tasks, a finish line for each, and a
 gate at the end of each phase. Phase and subphase numbers match the proposal. Anything marked **(new)** is not in the
-proposal and says why it was added.
-
-**Research question:** can statistical and deep learning models find mean-reverting opportunities in equity residuals,
-and build a market-neutral portfolio with positive risk-adjusted returns after trading costs?
-
-**The three rules**
-
-1. No deep learning before the statistical baseline.
-2. No performance claims from biased data.
-3. No model gets special treatment in the backtester.
+proposal and says why it was added. The question, the rules, the periods and the pass marks are in the
+[specification](specification.md).
 
 ## Status
 
@@ -29,8 +21,7 @@ and build a market-neutral portfolio with positive risk-adjusted returns after t
 
 ## What we already know
 
-This is a new build that may reuse sound parts of version 1's code (D1). Four findings from version 1 change how the work
-should be done.
+Four findings from version 1 change how the work should be done.
 
 **1. Version 1 has not shown that residuals mean-revert.** Its report says 95% of OU fits revert, with a median
 half-life of 8.6 days. The same code run on pure random noise gives almost the same numbers (checked 26 December 2026,
@@ -64,14 +55,12 @@ needs its own step (5.1), and the full book stays as a reference.
 test on 2026, but work on it stopped on 26 December 2026, before that test could run. So 2026 can be our own final test, as long
 as nobody looks at it early.
 
-**What version 1 is used for.** Its lessons, and the parts of its code that are sound (D1). When a phase needs such a part, it
-is copied over with its tests, corrected where version 1 was wrong, and has to pass the checks of this plan like new code. Old
-results and tuned settings are not reused. Version 1 itself is no longer developed. It stays on `main` as the fallback if this
-overhaul fails.
+**What to reuse from version 1 (D1).** A sound part is copied over with its tests, corrected where version 1 was wrong, and has to
+pass the checks of this plan like new code. Old results and tuned settings are not reused.
 
 | Phase | What version 1 had | What the new build must do better | Code to reuse |
 |---|---|---|---|
-| 1–2 | Yahoo prices in dated snapshots | Raw prices, corporate actions, checksums, a second source, delisted companies | Only the monthly choice of stocks |
+| 2 | Yahoo prices in dated snapshots | Raw prices, corporate actions, checksums, a second source, delisted companies | Only the monthly choice of stocks |
 | 3 | Correlation PCA, 252 days, 5 factors | Compare settings and measure stability | Rolling PCA and residuals |
 | 4 | OU rule | Prove mean reversion against noise | OU fit, s-score, trading rule, simulated markets |
 | 5 | Trades at the signal's own close, about 97 stocks held | Fill at the next open, a 15-stock book, every cost separate | Full book, parts of the engine and its tests |
@@ -96,33 +85,15 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 | D8 | Is OpenBB V5 used? | No. yfinance and Alpaca are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use. It would also bring 117 packages instead of 22 |
 | D9 | Which source is the main one? | Alpaca from 2016 on, for every company. yfinance gives the years before, and checks Alpaca's prices | The author's decision. Alpaca has all 706 companies of the index since 2016, and Yahoo lacks 128. If survivors came from one source and the others from another, their prices would differ in quality, and that alone could fake a result |
 
-**Proposed folds.** Tuning uses fold 1 only.
-
-| Fold | Train | Validate | Test | Training days (D2) | If prices start in 2016 |
-|---|---|---|---|---|---|
-| 1 | 2016–2019 | 2020–2021 | 2022 | 946 | 634 |
-| 2 | 2016–2020 | 2021–2022 | 2023 | 1,199 | 887 |
-| 3 | 2016–2021 | 2022–2023 | 2024 | 1,451 | 1,139 |
-| 4 | 2016–2022 | 2023–2024 | 2025 | 1,702 | 1,390 |
-| **Final test, once** | 2016–2023 | 2024–2025 | **2026** | 1,952 | 1,640 |
-
-Training days are counted after a 60-day gap at the end of the training period, which is the longest input any model
-sees. Validation ends with the same gap.
-
 ## How we work
 
-- One subphase at a time, in order. A subphase is done when its *Done when* line is true.
-- A phase ends at its gate. The answer is written in [`docs/gates.md`](gates.md) before the next phase starts, and a test
-  checks that.
-- **Software decides every gate that has a number.** Each phase adds its part of a `sharpee gate` command, which measures the
-  result, compares it with `configs/gates.yaml` and writes the answer. What needs a person is written beside it. It refuses
-  runs on the development set.
-- **The development stocks are for building and debugging only.** Everything that estimates, trains, chooses or judges uses the
-  point-in-time universe (D6).
+- One subphase at a time, in order. It is done when its *Done when* line is true.
+- **Software decides every gate that has a number,** from a logged run and the pass marks in `configs/gates.yaml`
+  (`sharpee gate`). The answer is in [`gates.md`](gates.md) before the next phase starts. A person adds what software can't judge.
 - A failed gate sends us back to the phase it names, **at most twice**. After that we write up the negative result.
   Without a limit, the loops in the proposal become a search for a lucky setting.
-- **All work is committed and pushed on the `overhaul` branch only. `main` is not touched.** It holds version 1, the fallback.
-  The pull request stays a draft, and is merged only when the author decides that the overhaul has succeeded.
+- **All work is committed and pushed on the `overhaul` branch only.** `main` holds version 1, the fallback, and is not touched. The
+  pull request stays a draft, and is merged only when the author decides that the overhaul has succeeded.
 - **No download goes past 31 December 2025** until 7.5. Seeing 2026 early would spend the only unseen year.
 - Raw prices are never committed. The repository is public, and the providers restrict sharing.
 
@@ -130,92 +101,28 @@ sees. Validation ends with the same gap.
 
 ## Phase 0: Research design and scope
 
-*Goal: decide what we are testing, and how it will be judged, before seeing any result.*
+*Done. It settled what we are testing, and how it will be judged, before any result.*
 
-- [x] **0.1 Clean start (new)** · `pyproject.toml`, `src/`, `tests/`, `.github/workflows/`
-  - *Why added:* a build from the start needs an empty branch and a tested skeleton before the first line of research.
-  - [x] Remove version 1's code, settings, reports and dashboard from the `overhaul` branch only.
-  - [x] Create the new folder structure, and pin the package versions.
-  - [x] Run the tests and the linter on GitHub at every push.
-  - *Done when:* a fresh clone installs with one command, the checks pass, and `main` is unchanged.
-- [x] **0.2 Research specification** · `docs/specification.md`
-  - [x] Write down the question, the three rules and the scope: US stocks, daily data, SPY as benchmark, no live money.
-  - [x] Record D1 to D5, and add the list of 100 development stocks.
-  - [x] Define two separate datasets: the 100 surviving **development** stocks, and the **point-in-time** set, the 100
-    most traded S&P 500 members, chosen again each month, including companies that later left.
-  - [x] Fix which of the two each stage uses (D6).
-  - *Done when:* every parameter in the proposal's Phase 0 table has a final value.
-- [x] **0.3 Gate thresholds (new)** · `docs/specification.md`, `scripts/calibrate_gates.py`
-  - *Why added:* the proposal has gates but no numbers. A pass mark chosen after the result is not a test.
-  - [x] Set a pass mark for each gate, and the wording for each possible result.
-  - [x] Check on simulated data that noise fails, and that a real effect can pass.
-  - *Done when:* each gate has a number or a yes/no rule, committed before Phase 1 starts.
-- [x] **0.4 Settings** · `configs/`, `src/sharpee/config.py`
-  - [x] One file per topic: data, PCA, strategies, portfolio, costs, evaluation and gates. Check every value when it is loaded.
-  - [x] Set the cost levels.
-  - [x] Refuse any date after 31 December 2025 until 7.5. The limit is in the code, so no settings file can lift it.
-  - [x] Keep the settings and the specification the same, with a test.
-  - *Done when:* a wrong or unknown setting stops the program with a clear message.
-- [x] **0.5 Experiment log (new)** · `src/sharpee/registry.py`, `reports/runs/`
-  - *Why added:* it appears in the proposal's architecture but in no phase. The Deflated Sharpe Ratio in 7.3 needs a
-    count of every attempt, including OU's.
-  - [x] Give each run a number and save its settings, seed, code version, dataset version, dates and results. Runs that fail
-    or never finish are recorded too.
-  - [x] Never overwrite a run, and notice any record that was changed or removed. `sharpee runs` checks this on GitHub at
-    every push.
-  - [x] Commit the records, so that the log survives this computer. Large tables stay local, with their checksums logged.
-  - [x] Put the number of its run on every report, and check with a test that the specification's calibration tables equal
-    the run they name.
-  - [x] Record the universe of each run, and refuse to tune or to report results on the development set (D6).
-  - *Done when:* a saved run opens again with the same numbers.
+- [x] **0.1 Clean start (new):** version 1 removed from this branch, versions pinned, and tests on GitHub at every push.
+- [x] **0.2 Research specification:** [the question, the rules, the two datasets and every parameter](specification.md).
+- [x] **0.3 Gate thresholds (new):** a pass mark for each gate, tried out on [simulated data](../scripts/calibrate_gates.py).
+- [x] **0.4 Settings:** every number is in `configs/` and checked when it is loaded. The code refuses any day after 2025.
+- [x] **0.5 Experiment log (new):** every run gets a record that can't be changed or removed unnoticed.
 
-**Gate 0: is it clear what counts as success and as failure?** Pass mark in the [specification](specification.md#gates).
-**Passed on 27 December 2026**, with two fixes ([answer](gates.md)).
+**Gate 0** passed on 27 December 2026 ([answer](gates.md)).
 
 ## Phase 1: Data acquisition and feasibility
 
-*Goal: find out whether free data is good enough. This is the biggest risk.*
+*Done. Free data is good enough.*
 
-- [x] **1.1 Data sources** · [`docs/data_sources.md`](data_sources.md), `src/sharpee/ingestion/`
-  - [x] Write one interface that every provider implements, so that a provider can be replaced without touching PCA,
-    OU or the models. It tells "this source has nothing" apart from "the request failed".
-  - [x] Connect yfinance and Alpaca. `sharpee sources` tests both.
-  - [x] Read the terms of a source before using it: may we store the data, and train models on it?
-  - [x] Keep keys in a git-ignored `.env`.
-  - [x] Decide whether OpenBB V5 is used: **no** (D8). yfinance and Alpaca are called directly.
-  - *Done when:* each source has a page entry with its use, limits, adjustment method and storage terms.
-- [x] **1.2 Small feasibility test** · `scripts/feasibility.py`, [`reports/feasibility.md`](../reports/feasibility.md)
-  - [x] Open a free Alpaca account and put its key into `.env` (**you** do this, [here is how](data_sources.md#alpaca)).
-  - [x] Write one test for every source. It compares the answers with company filings and official notices, and records
-    what it could not test.
-  - [x] Download AAPL, NVDA, JPM, XOM, PFE and SPY.
-  - [x] Use two companies that left instead of one: Twitter (bought for cash in 2022) and SVB Financial (failed in 2023).
-    They need different final returns.
-  - [x] Add Meta, which changed its ticker from FB in 2022.
-  - [x] Answer the proposal's seven questions for every stock and provider, in one table.
-  - [x] Test Alpaca first, on companies that left: Twitter, SVB, Signature Bank, Celgene and Time Warner. **SVB decides:** no
-    other free source has it, and Gate 1 does not pass without it. Alpaca has all five.
-  - [x] Check that Alpaca's answers include the last day asked for, and that FB until 2021 is Facebook.
-  - *Done when:* the table has no empty cell.
-- [x] **1.3 Data fields** · [`docs/data_fields.md`](data_fields.md), `configs/index_members.csv`
-  - [x] Fix the schema: date, raw open, high, low, close and volume, adjusted close, dividends, splits, security ID.
-  - [x] Keep raw prices and corporate actions in separate tables.
-  - [x] Give each company a permanent ID, because tickers are reused. Yahoo's `CPWR` is no longer Compuware.
-  - [x] Turn Yahoo's prices back into prices as traded, for the $5 minimum. Splits from 2026 are already in them, but asking
-    for those would open closed days. Comparing one open day with Alpaca gives the same factor.
-  - *Done when:* the feasibility sample is stored in this schema.
-- [x] **1.4 Data decision** · [`docs/gates.md`](gates.md), [`reports/coverage.md`](../reports/coverage.md)
-  - [x] Ask Alpaca for each ticker of a company on its own, because it does not know every ticker change (1.3).
-  - [x] Count how many member-days have prices, per year from 2016, for the whole index.
-  - [x] Name every missing company and the reason.
-  - [x] Let software answer Gate 1, with `sharpee gate 1`.
-  - [x] Decide which source is the main one from 2016 on: **Alpaca** (D9). Every stock comes from the same source, whether it
-    survived or not, and its terms allow personal use. Yahoo's ask for permission first. But
-    [Alpaca's closing prices](data_sources.md#alpaca) are wrong on a few days, and it has none before 2016.
-  - *Done when:* the coverage report and the decision are written.
+- [x] **1.1 Data sources:** [Alpaca and yfinance](data_sources.md) are connected, and the terms of every source are read.
+  OpenBB is not used (D8).
+- [x] **1.2 Small feasibility test:** [the proposal's seven questions for twelve stocks](../reports/feasibility.md). Alpaca has the
+  companies that left the market, SVB included.
+- [x] **1.3 Data fields:** [one form for all prices, and a permanent ID for each company](data_fields.md).
+- [x] **1.4 Data decision:** [the whole index counted, day by day](../reports/coverage.md). Alpaca is the main source (D9).
 
-**Gate 1: can free sources provide the required coverage?** Pass mark in the [specification](specification.md#gates).
-**Passed on 28 December 2026** ([answer](gates.md)).
+**Gate 1** passed on 28 December 2026 ([answer](gates.md)).
 
 ## Phase 2: Data engineering and preprocessing
 
@@ -250,7 +157,8 @@ sees. Validation ends with the same gap.
 - [ ] **2.4 Corporate actions and delistings (new)** · `src/sharpee/preprocessing/`
   - *Why added:* it is a box in the proposal's pipeline without tasks, and Rule 2 depends on it.
   - [ ] Build total returns from raw prices, splits, dividends and spin-offs, and compare them with the provider's adjusted
-    close. Alpaca's own is wrong for some spin-offs, and it lists takeovers only since about 2020.
+    close. Alpaca's own is wrong for some spin-offs, and it lists takeovers only since about 2020. The test of 1.2 did this for
+    twelve stocks: `git show 4dd062a:scripts/feasibility.py`.
   - [ ] Work out by hand what no list has right: Howmet's spin-off of 2020 is missing at Yahoo, TEGNA's of 2017 is wrong at
     Alpaca, and Johnson Controls' holders got shares and cash when it merged with Tyco in 2016.
   - [ ] Give every company that left a final return: the cash price for a takeover, the real last price for a failure. If
@@ -405,7 +313,7 @@ training code runs.
     1.3 between the Transformer and OU.
   - *Done when:* it is on GitHub before any test year is opened.
 - [ ] **7.1 Walk-forward** · `src/sharpee/evaluation/walk_forward.py`
-  - [ ] Run the four folds from the table above, on the point-in-time set.
+  - [ ] Run the four folds of the [specification](specification.md#periods), on the point-in-time set.
   - [ ] Run the development set as well, as a check and never as a result, to show how much its survivors flatter it.
   - *Done when:* one table shows every strategy, by year and for all years together.
 - [ ] **7.2 Baselines** · `src/sharpee/strategies/`
@@ -467,7 +375,6 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 |---|---|
 | There is no mean reversion beyond noise | Gate 4 finds out before any network is built. A clear "no" is a valid result |
 | Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
-| Free data misses failed companies | Gate 1 is passed: Alpaca has all three that failed while in the index |
 | Yahoo drops more companies over time | Alpaca keeps them, and 2.1 stores every download for good |
 | Wrong prices look like mean reversion | Two sources, compared day by day in 2.2 |
 | The small book follows the signal poorly | The full book is always shown beside it |

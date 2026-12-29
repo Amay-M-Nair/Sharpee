@@ -1,8 +1,4 @@
-"""The days on which US stocks trade, from the holidays of the New York Stock Exchange.
-
-Everywhere else, SPY defines the trading calendar. This one comes from no price source, so it can show that a source,
-or SPY itself, misses a day.
-"""
+"""Trading days from the holidays of the New York Stock Exchange, independent of any price source."""
 
 from datetime import date
 
@@ -22,10 +18,10 @@ from pandas.tseries.holiday import (
 
 
 class Holidays(AbstractHolidayCalendar):
-    """Days without trading since 2013. Days on which the exchange closes early are trading days."""
+    """Since 2013. Days on which the exchange closes early are trading days."""
 
     rules = [
-        Holiday("New Year's Day", month=1, day=1, observance=sunday_to_monday),       # on a Saturday, it is not moved
+        Holiday("New Year's Day", month=1, day=1, observance=sunday_to_monday),       # not moved from a Saturday
         USMartinLutherKingJr,
         USPresidentsDay,
         GoodFriday,

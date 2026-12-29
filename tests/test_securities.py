@@ -1,32 +1,18 @@
-"""Every member of the index has one permanent ID, and the script that builds the table works.
-
-The script is tested on invented lists and prices. Nothing is downloaded.
-"""
+"""Every member of the index has one permanent ID, and the script that builds the table works."""
 
 import csv
-import importlib.util
-import sys
 from datetime import date
 
 import pandas as pd
 import pytest
+from conftest import load
 
 from sharpee.config import ROOT
 from sharpee.ingestion.securities import members, members_on, security_on
 from sharpee.validation.calendar import sessions
 
-
-def load(script: str):
-    spec = importlib.util.spec_from_file_location(script, ROOT / "scripts" / f"{script}.py")
-    module = sys.modules[script] = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 builder = load("index_members")
 DAY = pd.Timedelta(days=1)
-
-# ---------------------------------------------------------------- the table in configs/
 
 
 def test_the_index_always_has_about_500_members():
@@ -34,7 +20,7 @@ def test_the_index_always_has_about_500_members():
     size = pd.Series(0, days)
     for row in table.itertuples():
         size[(days >= row.first_day) & (days <= row.last_day)] += 1
-    assert size.min() >= 500 and size.max() <= 507                # some companies have two or three share classes
+    assert size.min() >= 500 and size.max() <= 507
 
 
 @pytest.mark.parametrize("one, other", [("ticker", "security"), ("security", "ticker")])
@@ -88,9 +74,6 @@ def test_the_development_stocks_are_members():
 def test_the_licence_of_the_list_comes_with_the_table():
     text = (ROOT / "configs" / "index_members.LICENSE.txt").read_text(encoding="utf-8")
     assert "Copyright (c)" in text and "Permission is hereby granted" in text
-
-
-# ---------------------------------------------------------------- the script, on invented lists
 
 
 def lists(entries: list[tuple], securities: list[tuple]) -> tuple[str, str]:
@@ -151,14 +134,11 @@ def test_an_entry_without_a_company_stops_the_script(monkeypatch):
         builder.build(*lists([("ABC", "2000-01-03", "")], [("XYZ", "", SINCE, STILL)]))
 
 
-# ---------------------------------------------------------------- the proof, on invented prices
-
-
 @pytest.mark.parametrize("old_until, listed, new_history, expected", [
     ("2018-05-01", "2018-05-02", True, ("alpaca", True)),
     ("2018-05-02", "2018-05-02", True, ("alpaca", False)),            # the list is early, the old ticker still in use
     ("2018-04-30", "2018-05-02", True, ("none", False)),              # the list is late
-    ("2018-05-01", "2018-05-02", False, ("none", True)),              # the source has nobody's prices from before
+    ("2018-05-01", "2018-05-02", False, ("none", True)),              # no source has prices from before
 ])
 def test_a_ticker_change_is_proved_with_prices(old_until, listed, new_history, expected, monkeypatch):
     prices = {d: 10 + i for i, d in enumerate(sessions(date(2018, 4, 2), date(2018, 5, 31)))}

@@ -26,7 +26,7 @@ def change(folder, name, old, new):
     path.write_text(text.replace(old, new), encoding="utf-8")
 
 
-# One planted mistake per line: file, the correct text, the mistake, and what the message must say
+# file, the correct text, the mistake, and what the message must say
 MISTAKES = [
     ("pca.yaml", "window: 252", "windw: 252", "unknown setting 'windw', did you mean 'window'?"),
     ("pca.yaml", "factors: 5", "", "'factors' is missing"),
@@ -108,9 +108,6 @@ def test_the_command_reports_success_and_failure(monkeypatch, capsys):
     monkeypatch.setattr(cli, "load_settings", broken)
     assert cli.main(["settings"]) == 1
     assert "pca.yaml: example" in capsys.readouterr().err
-
-
-# ---------------------------------------------------------------- the files against docs/specification.md
 
 
 def row(start: str) -> str:

@@ -1,7 +1,4 @@
-"""Keys for data sources, from the environment or from .env in the project folder.
-
-.env is never committed, and nothing here shows a value.
-"""
+"""Keys for data sources, from the environment or from .env, which is never committed."""
 
 import os
 from pathlib import Path

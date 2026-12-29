@@ -1,15 +1,8 @@
-"""Load the settings in configs/ and check every value. Anything wrong stops the program.
-
-    settings = load_settings()
-    settings.pca.window
-
-Each file is one dataclass below. A field without a value in the file, a name that does not exist, a wrong type and a
-value outside its limits are all errors. There are no hidden defaults: what the files say is what runs.
-"""
+"""Load the settings in configs/, one dataclass per file. Anything missing, unknown or out of range is an error."""
 
 import types
 from dataclasses import dataclass, field, fields, is_dataclass
-from datetime import date
+from datetime import date, timedelta
 from difflib import get_close_matches
 from pathlib import Path
 from typing import get_args, get_origin, get_type_hints
@@ -17,20 +10,21 @@ from typing import get_args, get_origin, get_type_hints
 import numpy as np
 import yaml
 
+from .validation.calendar import sessions
+
 ROOT = Path(__file__).resolve().parents[2]
 CONFIGS = ROOT / "configs"
 
-# 2026 is the final test and is opened once, in 7.5. This is code and not a setting on purpose: opening it takes a
-# visible change here, not an edit in a settings file.
+# 2026 is the final test (7.5). This is code on purpose, so that no settings file can open it.
 LAST_OPEN_DATE = date(2025, 12, 31)
 
 
 class ConfigError(ValueError):
-    """The settings are wrong. The message lists every problem found."""
+    """The settings are wrong."""
 
 
 def limits(low=None, high=None, above=None, choices=None):
-    """Allowed values of a field: low <= value <= high, value > above, or one of choices."""
+    """Allowed values: low <= value <= high, value > above, or one of choices."""
     return field(metadata={"low": low, "high": high, "above": above, "choices": choices})
 
 
@@ -88,7 +82,6 @@ class CostLevels:
 
     @property
     def trading_bps(self) -> float:
-        """Cost of each dollar traded, all parts together."""
         return self.commission_bps + self.spread_bps + self.slippage_bps + self.impact_bps
 
 
@@ -188,11 +181,8 @@ class Settings:
     gates: Gates
 
 
-# ---------------------------------------------------------------- reading
-
-
 class _Loader(yaml.SafeLoader):
-    """YAML keeps the last of two equal names without a word. Here that is an error."""
+    """YAML would silently keep the last of two equal names. Here that is an error."""
 
 
 def _mapping(loader, node):
@@ -277,19 +267,11 @@ def _read(folder: Path, name: str, problems: list[str]):
 
 
 def _fill_scenarios(raw):
-    """A cost scenario names only what it changes; the rest comes from base."""
+    """A scenario names only what it changes. The rest comes from base."""
     if isinstance(raw, dict) and isinstance(raw.get("base"), dict) and isinstance(raw.get("scenarios"), dict):
         filled = {k: {**raw["base"], **v} if isinstance(v, dict) else v for k, v in raw["scenarios"].items()}
         return {**raw, "scenarios": filled}
     return raw
-
-
-# ---------------------------------------------------------------- rules that involve more than one setting
-
-
-def trading_days(start: date, end: date) -> int:
-    """About how many sessions lie in [start, end). Exact calendars come with the data, in 2.2."""
-    return int(np.busday_count(start, end) * 252 / 261)
 
 
 def _fold_problems(fold: Fold, name: str) -> list[str]:
@@ -310,8 +292,8 @@ def problems_between(s: Settings) -> list[str]:
     need(d.first_price_date < d.first_decision_date < d.last_date, "data.yaml: the three dates must be in order")
     need(d.last_date <= LAST_OPEN_DATE, f"data.yaml: last_date {d.last_date} is closed. {closed_reason()}")
     warm_up = s.pca.window + s.strategies.ou.window
-    have = trading_days(d.first_price_date, d.first_decision_date)
-    need(have > warm_up, f"data.yaml: first_price_date leaves about {have} days before the first decision, "
+    have = len(sessions(d.first_price_date, d.first_decision_date - timedelta(days=1)))
+    need(have > warm_up, f"data.yaml: first_price_date leaves {have} days before the first decision, "
                          f"but pca.yaml and strategies.yaml need more than {warm_up}")
     need((ROOT / d.development_universe).is_file(), f"data.yaml: {d.development_universe} does not exist")
     need(s.pca.factors < s.portfolio.stocks - 1,
@@ -346,15 +328,12 @@ def problems_between(s: Settings) -> list[str]:
     return found
 
 
-# ---------------------------------------------------------------- public
-
-
 def closed_reason() -> str:
     return f"Nothing after {LAST_OPEN_DATE} may be used until the final test in 7.5"
 
 
 def require_open(day: date) -> date:
-    """Every download and every loader calls this with its last date. It refuses the sealed final test."""
+    """Refuse the days of the final test. Every download and every loader calls this."""
     if day > LAST_OPEN_DATE:
         raise ConfigError(f"{day} is closed. {closed_reason()}")
     return day

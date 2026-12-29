@@ -1,17 +1,10 @@
-"""The experiment log: every run gets a number and a record that is never changed, including runs that fail.
+"""The experiment log. Every run gets a number and a record that is never changed, even if it fails.
 
     with new_run("tuning", model="ou", dataset="...", universe="point_in_time", first=..., last=..., seed=0) as run:
         run.metrics(sharpe=0.41)
-        run.save_table("daily", returns)
 
-    open_run(7).metrics
-
-Small records go to reports/runs/<number>/ and are committed, so the log survives this computer. Large tables go to
-runs/<number>/, which stays local; the record keeps their checksums.
-
-start.json is written before the work begins, so a run that crashes or is stopped still counts. result.json is written
-when it ends. Each start.json also holds the checksum of the one before it. Editing or removing a record therefore
-breaks the chain, and `sharpee runs` reports it.
+Records are committed in reports/runs/, and large tables stay local in runs/. Each record holds the checksum of the one
+before, so a changed or removed record is noticed.
 """
 
 import hashlib
@@ -34,9 +27,9 @@ PURPOSES = {
     "tuning": "an attempt to choose settings; each one counts for the Deflated Sharpe Ratio",
     "result": "a frozen strategy on the years it is judged on",
 }
-SIMULATED = "simulated"            # the dataset name for runs that read no market data
+SIMULATED = "simulated"
 
-# Which stocks a run reads. Fixed here and not in configs/, so no settings file can turn survivors into evidence.
+# Fixed here, so that no settings file can turn survivors into evidence.
 POINT_IN_TIME = "point_in_time"
 DEVELOPMENT = "development"
 UNIVERSES = {
@@ -73,11 +66,8 @@ class Places:
         return self.root / "reports"
 
 
-# ---------------------------------------------------------------- small helpers
-
-
 def _plain(value):
-    """Settings, dates and NumPy numbers as plain JSON values. NaN and infinity mean a broken result and are refused."""
+    """As plain JSON values. NaN and infinity are refused, because they mean a broken result."""
     if isinstance(value, dict):
         return {str(k): _plain(v) for k, v in value.items()}
     if isinstance(value, list | tuple):
@@ -106,7 +96,7 @@ def _file_checksum(path: Path) -> str:
 def _write_once(path: Path, content: dict):
     content = _plain(content)
     try:
-        with open(path, "x", encoding="utf-8", newline="\n") as f:       # "x" fails if the file exists
+        with open(path, "x", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps({**content, "checksum": checksum(content)}, indent=2, ensure_ascii=False) + "\n")
     except FileExistsError:
         raise RegistryError(f"{path} already exists; a record is never overwritten") from None
@@ -117,7 +107,7 @@ def _read(path: Path) -> dict:
 
 
 def _without_folders(text: str, root: Path) -> str:
-    """Records are public, so an error message must not show where the project or the user's files are."""
+    """Records are public, so they must not show local folders."""
     for folder, short in ((root, "<project>"), (Path.home(), "<home>")):
         for form in {str(folder), str(folder).replace("\\", "\\\\"), folder.as_posix()}:
             text = text.replace(form, short)
@@ -137,9 +127,6 @@ def _numbers(places: Places) -> list[int]:
     return sorted(int(p.name) for p in places.records.iterdir() if p.is_dir() and p.name.isdigit())
 
 
-# ---------------------------------------------------------------- writing
-
-
 @dataclass
 class Run:
     """A run in progress. Use it through new_run."""
@@ -156,13 +143,11 @@ class Run:
         return f"{self.number:04d}"
 
     def metrics(self, **values):
-        """Results to keep. The same name twice is an error, because the first value would be lost."""
         if again := set(values) & set(self._metrics):
             raise RegistryError(f"run {self.name} already has {', '.join(sorted(again))}")
         self._metrics.update(_plain(values))
 
     def save_table(self, name: str, table: pd.DataFrame):
-        """A large result, stored locally as Parquet."""
         path = self.places.tables / self.name / f"{name}.parquet"
         if path.exists():
             raise RegistryError(f"run {self.name} already has a table '{name}'")
@@ -171,7 +156,6 @@ class Run:
         self._tables[name] = _file_checksum(path)
 
     def write_report(self, name: str, text: str) -> Path:
-        """reports/<name>, ending with the number of the run that produced it. Results on survivors say so."""
         path = self.places.reports / name
         label = f" {DEVELOPMENT_LABEL}." if self.universe == DEVELOPMENT else ""
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -191,7 +175,7 @@ class Run:
     def __exit__(self, kind, error, _):
         message = _without_folders(f"{kind.__name__}: {error}", self.places.root) if kind else None
         self._finish("failed" if kind else "finished", message)
-        return False                      # the error still stops the program
+        return False
 
 
 def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = None, first: date | None = None,
@@ -201,9 +185,7 @@ def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = No
     """Give the run a number and write its start record.
 
     universe: one of UNIVERSES. Tuning runs and results need "point_in_time". Simulated data has none.
-    first, last: the days the run looks at. Only a run on simulated data may leave them out.
-    choices: what this attempt tries, for example {"entry": 1.5}. Runs of one model with equal settings and choices are
-    one attempt, whatever their seeds.
+    choices: what this attempt tries, such as {"entry": 1.5}. Runs that differ only in their seed are one attempt.
     """
     places = places or Places()
     if purpose not in PURPOSES:
@@ -236,8 +218,7 @@ def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = No
         "started": datetime.now(UTC).isoformat("T", "seconds")}
     content = _plain(content)
 
-    # The record is written aside and then moved into place in one step. A number therefore never exists without its
-    # record, and if another process takes the number first, the move fails and the next number is tried.
+    # Written aside and then moved in one step. If another process takes the number first, the next one is tried.
     places.records.mkdir(parents=True, exist_ok=True)
     while True:
         number = max(_numbers(places), default=0) + 1
@@ -254,9 +235,6 @@ def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = No
                 raise
             continue
         return Run(number, places, checksum(numbered), universe)
-
-
-# ---------------------------------------------------------------- reading
 
 
 @dataclass(frozen=True)
@@ -278,7 +256,7 @@ class Record:
 
     @property
     def attempt(self) -> str:
-        """Equal for runs that try the same thing with different seeds."""
+        """Equal for runs that differ only in their seed."""
         return checksum({k: self.start[k] for k in ("model", "settings", "choices")})
 
     def table(self, name: str) -> pd.DataFrame:
@@ -307,16 +285,13 @@ def all_runs(places: Places | None = None) -> list[Record]:
 
 
 def attempts(model: str | None = None, places: Places | None = None) -> int:
-    """Different settings tried while tuning, for one model or for all. Failed and unfinished runs count too."""
+    """Different settings tried while tuning. Failed and unfinished runs count too."""
     tuning = [r for r in all_runs(places) if r.start["purpose"] == "tuning"]
     return len({r.attempt for r in tuning if model in (None, r.start["model"])})
 
 
-# ---------------------------------------------------------------- checking
-
-
 def problems(places: Places | None = None) -> list[str]:
-    """Everything that shows a record was edited, removed or added by hand."""
+    """Signs that a record was edited, removed or added by hand."""
     places = places or Places()
     found, previous, numbers = [], None, _numbers(places)
     for number in range(1, max(numbers, default=0) + 1):

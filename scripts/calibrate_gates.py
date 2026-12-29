@@ -1,10 +1,6 @@
-"""How often would noise pass a gate, and how often would a real effect? (docs/specification.md, Gates)
+"""How often would noise pass Gates 3 and 4, and how often a real effect? On simulated markets only.
 
-Everything here is simulated. No market data is read, so running it cannot influence a result.
-
-    python scripts/calibrate_gates.py          # both gates, about a minute
-    python scripts/calibrate_gates.py gate3    # one of them
-    python scripts/calibrate_gates.py --log    # and record the results in the experiment log
+    python scripts/calibrate_gates.py [gate3] [gate4] [--log]
 """
 
 import os
@@ -31,7 +27,7 @@ def rolling_sum(a: np.ndarray, n: int) -> np.ndarray:
 
 def ou_scores(eps: np.ndarray, block: int = 50) -> tuple[np.ndarray, np.ndarray]:
     """AR(1) fit on each trailing window of the cumulative residual -> (s-score, passes the speed filter)."""
-    if eps.shape[1] > block:                 # a few stocks at a time stay in the processor's cache
+    if eps.shape[1] > block:                 # a few stocks at a time fit in the cache
         parts = [ou_scores(eps[:, i:i + block]) for i in range(0, eps.shape[1], block)]
         return np.hstack([s for s, _ in parts]), np.hstack([p for _, p in parts])
     x = np.cumsum(eps, axis=0)
@@ -67,9 +63,7 @@ def ranks(a: np.ndarray) -> np.ndarray:
 
 def gate4_run(job) -> tuple[float, float, float, float]:
     """-> share of fits passing, mean daily rank correlation of the signal with the return two days ahead, its standard
-    error, and the yearly Sharpe ratio before costs of a book weighted by the s-score.
-
-    Two days ahead skips a full day, so it is stricter than trading at the next open.
+    error, and the yearly Sharpe ratio before costs.
     """
     seed, stocks, share = job
     rng = np.random.default_rng(seed)
@@ -85,11 +79,11 @@ def gate4_run(job) -> tuple[float, float, float, float]:
 
 
 def gate3_run(job) -> tuple[float, float, float]:
-    """Monthly correlation PCA on a simulated market -> mean and lowest factor overlap, residual correlation with it."""
+    """-> mean and lowest factor overlap, and the residuals' correlation with the market."""
     seed, drift = job
     rng = np.random.default_rng(seed)
     n, k, w = SETTINGS.data.universe_size, SETTINGS.pca.factors, SETTINGS.pca.window
-    # the first factor takes about 37% of the variance and five factors about 52%, as in real large US stocks
+    # the first factor takes about 37% of the variance and five about 52%, as in large US stocks
     size = np.sqrt([0.36, 0.045, 0.04, 0.035, 0.03])
     load = rng.normal(size=(n, k))
     load[:, 0] = 1 + 0.25 * load[:, 0]
@@ -97,7 +91,7 @@ def gate3_run(job) -> tuple[float, float, float]:
     r = np.empty((DAYS, n))
     market = rng.standard_t(4, DAYS) / np.sqrt(2)
     for t in range(DAYS):
-        if drift is not None:                # loadings wander, losing half their memory in `drift` days
+        if drift is not None:                # loadings lose half their memory in `drift` days
             new = rng.normal(size=(n, k))
             new[:, 0] = 1 + 0.25 * new[:, 0]
             centre = np.r_[1.0, np.zeros(k - 1)]
@@ -123,7 +117,6 @@ def gate3_run(job) -> tuple[float, float, float]:
 
 
 def gate4(pool) -> dict:
-    """Print the table and return every number that the specification quotes."""
     results = {}
     print(f"Gate 4: {DAYS} days. IC = mean daily rank correlation of the signal with the return two days later")
     for stocks in (100, 450):
@@ -144,7 +137,6 @@ def gate4(pool) -> dict:
 
 
 def gate3(pool) -> dict:
-    """Print the table and return every number that the specification quotes."""
     results = {}
     mark = SETTINGS.gates.factors
     print("Gate 3: 100 stocks, 5 factors, 252 days, refit monthly")

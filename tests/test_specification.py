@@ -1,4 +1,4 @@
-"""docs/specification.md is complete, and the development universe matches it."""
+"""The documents agree with the settings, the logged runs and each other."""
 
 import csv
 import re
@@ -12,7 +12,6 @@ from sharpee.registry import DEVELOPMENT_LABEL, open_run
 ROOT = Path(__file__).parents[1]
 SPEC = (ROOT / "docs" / "specification.md").read_text(encoding="utf-8")
 
-# The parameters the proposal asks Phase 0 to settle
 PARAMETERS = ["Market", "Historical period", "Initial development universe", "Benchmark", "Frequency", "PCA lookback",
               "Statistical baseline", "Neural models", "Portfolio size", "Initial deployment", "Framework"]
 SECTORS = {"Technology and communications": 26, "Financials": 15, "Consumer and retail": 16, "Industrials": 12,

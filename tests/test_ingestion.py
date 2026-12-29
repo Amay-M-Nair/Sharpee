@@ -1,7 +1,4 @@
-"""Every source gives the same kind of answer, never reaches into closed days, and tells "nothing" from "failed".
-
-No test uses the internet or a real key. All prices here are invented.
-"""
+"""Every source answers in one form, never for closed days, and tells "nothing" from "failed". Prices are invented."""
 
 import json
 import subprocess
@@ -25,12 +22,12 @@ DAYS = pd.DatetimeIndex(["2021-03-01", "2021-03-02", "2021-03-03"], name="date")
 
 @pytest.fixture(scope="session", autouse=True)
 def own_yfinance_cache(tmp_path_factory):
-    """yfinance has one cache for the whole computer. Test processes that create it together can lock each other out."""
+    """Test processes that share yfinance's cache can lock each other out."""
     yf.set_tz_cache_location(str(tmp_path_factory.mktemp("yfinance")))
 
 
 class Internet(requests.Session):
-    """Answers from a function instead of the internet, and remembers every question."""
+    """Answers from a function, and remembers every question."""
 
     def __init__(self, answer):
         super().__init__()
@@ -56,9 +53,6 @@ def connected(name, answer, monkeypatch) -> Provider:
     source.session = Internet(answer)
     source.session.headers = headers
     return source
-
-
-# ---------------------------------------------------------------- what every source must keep to
 
 
 class Invented(Provider):
@@ -109,9 +103,6 @@ def test_closed_days_are_refused_before_anything_is_sent(monkeypatch):
         with pytest.raises(ValueError, match="is after the last"):
             source.fetch("ABC", LAST, FIRST)
         assert not getattr(source, "requests", 0) and not getattr(getattr(source, "session", None), "asked", [])
-
-
-# ---------------------------------------------------------------- Yahoo, with the real yfinance on invented answers
 
 
 def chart(**changes) -> dict:
@@ -202,9 +193,6 @@ def test_yahoo_is_asked_again_after_a_lost_request(monkeypatch):
     assert len(connected("yfinance", answer, monkeypatch).fetch("LOST", FIRST, LAST).prices) == 3
 
 
-# ---------------------------------------------------------------- Alpaca, on answers invented after its documentation
-
-
 def bar(day, price):
     return {"t": f"{day}T05:00:00Z", "o": price, "h": price + 1, "l": price - 1, "c": price, "v": 10, "n": 1}
 
@@ -258,7 +246,7 @@ def test_alpaca_answers_for_many_companies_at_once(monkeypatch):
 def test_alpaca_is_never_asked_for_closed_days_and_never_shows_the_key(monkeypatch):
     source = connected("alpaca", alpaca_answer, monkeypatch)
     source.fetch("ABC", FIRST, LAST)
-    with pytest.raises((NoData, ProviderError)):          # the invented bars are from 2021, so this only asks
+    with pytest.raises((NoData, ProviderError)):          # the invented bars are from 2021
         source.fetch("ABC", date(2025, 12, 1), date(2025, 12, 31))
     ends = [params["end"] for _, params in source.session.asked]
     assert ends[0] == "2021-03-03T12:00:00Z" and "2021-06-11" in ends and max(ends) == "2025-12-31T12:00:00Z"
@@ -281,7 +269,7 @@ def test_alpaca_failures(monkeypatch):
     assert fetch.asked == 1 and "PART" not in str(raised.value)
     with pytest.raises(ProviderError, match="HTTP 429"):
         fetch(lambda *_: (429, "slow down"))
-    assert fetch.asked == 4                                # a busy server is asked again, a refused key is not
+    assert fetch.asked == 4
     for content in ("<html>", requests.ConnectionError("no route")):
         with pytest.raises(ProviderError, match="no usable answer"):
             fetch(lambda *_, content=content: (200, content))
@@ -293,9 +281,6 @@ def test_alpaca_failures(monkeypatch):
         fetch(lambda *_: next(answers))
 
 
-# ---------------------------------------------------------------- keys
-
-
 def test_keys_come_from_the_environment_or_the_private_file(tmp_path, monkeypatch):
     monkeypatch.delenv("ALPACA_KEY_ID", raising=False)
     with pytest.raises(MissingKey, match="fill in ALPACA_KEY_ID in the file .env"):
@@ -304,7 +289,7 @@ def test_keys_come_from_the_environment_or_the_private_file(tmp_path, monkeypatc
                                    encoding="utf-8")
     assert read_key("ALPACA_KEY_ID", tmp_path) == "ab=c"
     monkeypatch.delenv("ALPACA_SECRET_KEY", raising=False)
-    with pytest.raises(MissingKey):                        # an empty value is no key
+    with pytest.raises(MissingKey):
         read_key("ALPACA_SECRET_KEY", tmp_path)
     monkeypatch.setenv("ALPACA_KEY_ID", "from the environment")
     assert read_key("ALPACA_KEY_ID", tmp_path) == "from the environment"

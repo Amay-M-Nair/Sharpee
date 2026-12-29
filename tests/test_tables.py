@@ -1,4 +1,4 @@
-"""Whatever the source, the stored tables have one form, and every price in them is the one people saw that day."""
+"""Whatever the source, the stored tables have one form, with the prices that people saw that day."""
 
 from datetime import date
 
@@ -51,7 +51,7 @@ def test_a_spin_off_is_told_from_a_split_by_its_ratio(ratio, real):
     assert is_split(ratio) is real
 
 
-# nothing, a split, a split of 3 for 2, a reverse split, a spin-off, and a spin-off with a reverse split
+# nothing, two splits, a reverse split, a spin-off, and a spin-off with a reverse split
 LATER = [1.0, 4.0, 1.5, 0.1, 1.137, 0.954]
 
 

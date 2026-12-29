@@ -1,14 +1,7 @@
-"""Alpaca's free market data, which starts in January 2016.
+"""Alpaca's free market data, from January 2016 on. docs/data_sources.md lists its known errors.
 
-Prices are as traded. adj_close is adjusted for splits and dividends, but not always for spin-offs. The open is the
-day's first regular trade on any exchange, so it can differ a little from the official one. On a few days, the close is
-not the official one either. Days without trading can carry the last price, with a volume of 0. Spin-offs before about
-2020 are listed as splits with odd ratios.
-
-A ticker means the company that carried it on the last day asked for. FB until 2021 is therefore Facebook, and META
-until 2025 is the same company, with its years as FB. But Alpaca does not know every ticker change, and it joins two
-companies into one series where a ticker was taken over, such as FOXA in 2019. So each ticker of a company has to be
-asked for on its own, for the days that configs/index_members.csv gives.
+A ticker means the company that had it on the last day asked for. Alpaca does not know every ticker change, so each
+ticker in configs/index_members.csv has to be asked for on its own.
 """
 
 import time
@@ -48,10 +41,7 @@ class Alpaca(Provider):
         return Download(prices.assign(adj_close=adjusted["close"])[PRICES], self._actions(symbol, first, last))
 
     def daily(self, symbols: list[str], first: date, last: date) -> dict[str, pd.DataFrame]:
-        """Daily prices of many companies at once, as traded, without adj_close and without corporate actions.
-
-        A symbol means the company that had it on the last day. One without prices is left out.
-        """
+        """Daily prices as traded, for many companies at once. Those without prices are left out."""
         require_open(last)
         found = {}
         for page in self._pages("/v2/stocks/bars", {"symbols": ",".join(symbols), **self._days(first, last, "raw")}):
@@ -65,8 +55,7 @@ class Alpaca(Provider):
 
     @staticmethod
     def _days(first: date, last: date, adjustment: str) -> dict:
-        # A daily bar carries the time of midnight in New York, which is 4 or 5 o'clock in UTC. Noon therefore includes
-        # the last day and leaves out the next.
+        # Daily bars carry the time of midnight in New York, so noon in UTC includes the last day and not the next.
         return {"timeframe": "1Day", "start": f"{first}T00:00:00Z", "end": f"{last}T12:00:00Z",
                 "adjustment": adjustment, "feed": "sip", "asof": last.isoformat(), "limit": 10000}
 
@@ -76,9 +65,7 @@ class Alpaca(Provider):
         return table.set_axis(by_day(pd.to_datetime(table.pop("t"), utc=True))).astype(float)
 
     def _actions(self, symbol: str, first: date, last: date) -> pd.DataFrame:
-        # Alpaca lists an action under the day it was processed, which is often weeks after the first day without the
-        # right to it. So we ask for longer, but never for closed days. A dividend processed after them is missing here,
-        # while adj_close contains it.
+        # Listed by the day of processing, often weeks later. So we ask for longer, but never for closed days.
         found = {"dividend": [], "split": [], "spin_off": []}
         for page in self._pages("/v1/corporate-actions", {
                 "symbols": symbol, "types": "cash_dividend,forward_split,reverse_split,stock_dividend,spin_off",
@@ -99,7 +86,6 @@ class Alpaca(Provider):
         return table[(table.index >= pd.Timestamp(first)) & (table.index <= pd.Timestamp(last))]
 
     def _pages(self, path: str, params: dict) -> Iterator[dict]:
-        """Every page of an answer. A long answer comes in parts, each with a token for the next one."""
         while True:
             page = self._get(path, params)
             yield page

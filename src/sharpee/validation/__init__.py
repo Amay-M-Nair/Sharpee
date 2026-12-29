@@ -1,1 +1,1 @@
-"""Check raw data and quarantine what fails (Phase 2)."""
+"""Checks of the data."""

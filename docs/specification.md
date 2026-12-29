@@ -28,9 +28,7 @@ stock-price prediction project.
 | Backtests, then paper trading | Live money |
 | OU, MLP, Transformer and simple baselines | Version 1's ridge, gradient boosting and temporal CNN |
 
-This is a new build that may reuse sound parts of [version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0)'s code, but
-none of its results or tuned settings (D1). Version 1 is no longer developed. It stays unchanged on `main`, as the fallback
-if this project fails.
+Nothing here rests on results or tuned settings of [version 1](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
 
 ## Parameters
 

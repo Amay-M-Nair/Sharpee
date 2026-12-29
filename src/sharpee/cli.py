@@ -1,10 +1,4 @@
-"""The `sharpee` command.
-
-    sharpee settings     # check every settings file, then print the values that would run
-    sharpee runs         # list every logged run, and check that no record was changed or removed
-    sharpee sources      # ask every data source for a few known days, which also tests the keys in .env
-    sharpee gate 1       # is this gate passed? With --write, the answer goes into docs/gates.md
-"""
+"""The `sharpee` command."""
 
 import argparse
 import sys

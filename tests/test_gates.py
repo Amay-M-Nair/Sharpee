@@ -1,4 +1,4 @@
-"""Software decides a gate from a logged run and the pass marks. An answer in docs/gates.md is exactly what it gave."""
+"""Software decides a gate from a logged run, and an answer in docs/gates.md is exactly what it gave."""
 
 import re
 from copy import deepcopy

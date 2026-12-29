@@ -1,29 +1,17 @@
-"""The count for Gate 1 (scripts/coverage.py) counts only real trading days of the right company.
+"""The count for Gate 1 counts only real trading days of the right company. All prices are invented."""
 
-All prices here are invented. Nothing is downloaded.
-"""
-
-import importlib.util
 import re
-import sys
 from datetime import date
 
 import numpy as np
 import pandas as pd
 import pytest
+from conftest import load
 
 from sharpee.config import ROOT
 from sharpee.ingestion import Download, NoData
 from sharpee.registry import open_run
 from sharpee.validation.calendar import sessions
-
-
-def load(script: str):
-    spec = importlib.util.spec_from_file_location(f"{script}_script", ROOT / "scripts" / f"{script}.py")
-    module = sys.modules[f"{script}_script"] = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
 
 coverage = load("coverage")
 DAYS = sessions(date(2025, 1, 2), date(2025, 12, 31))
@@ -77,8 +65,6 @@ def test_another_company():
     found = coverage.ratio(yahoo(), prices, DAYS)
     assert (found["kind"] == "other").sum() >= 95 and set(found["kind"][DAYS[111:]]) == {"same"}
 
-
-# ---------------------------------------------------------------- asking
 
 TABLE = pd.DataFrame({"security": ["NEW", "NEW", "GONE-2025"], "ticker": ["OLD", "NEW", "GONE"],
                       "first_day": pd.to_datetime(["2025-01-02", "2025-06-02", "2025-01-02"]),
@@ -138,9 +124,6 @@ def test_companies_that_lost_much_before_they_were_gone(monkeypatch, tmp_path):
     for name in ("BROKE", "REMOVED"):
         prices[name].loc["2025-06-20":, "close"] *= 0.3
     assert list(coverage.fallen(prices, dict.fromkeys(prices, first))) == ["BROKE"]
-
-
-# ---------------------------------------------------------------- the report
 
 
 def test_the_report_equals_the_run_it_names():

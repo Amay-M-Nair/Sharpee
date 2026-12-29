@@ -51,12 +51,11 @@ one free key. `sharpee sources` tests the connections.
 
 | Folder | Contents |
 |---|---|
-| `src/sharpee/` | The code, one package per step from raw prices to paper trading |
+| `src/sharpee/` | The code |
 | `configs/` | Settings, and which company had which ticker in the S&P 500 |
 | `tests/` | Tests, run on GitHub on Windows and Linux |
-| `notebooks/`, `reports/` | Analysis and results, with the experiment log in `reports/runs/` |
-| `scripts/` | One-off checks, such as the calibration of the gates |
-| `app/` | Dashboard |
+| `reports/` | Results, with the experiment log in `reports/runs/` |
+| `scripts/` | Checks that are run by hand, such as the count for Gate 1 |
 | `data/`, `runs/` | Prices and model runs. They stay on your machine and are never committed |
 
 ## License

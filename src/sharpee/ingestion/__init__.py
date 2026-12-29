@@ -1,4 +1,4 @@
-"""Download raw prices and corporate actions from each provider into snapshots that never change (Phases 1 and 2)."""
+"""Prices and corporate actions from each source."""
 
 from .provider import Download, MissingKey, NoData, Provider, ProviderError
 
@@ -8,7 +8,7 @@ SOURCES = ("yfinance", "alpaca")
 
 
 def open_provider(name: str) -> Provider:
-    """The source with this name. Its module is loaded only now, because yfinance takes a moment to load."""
+    """Imports only what is needed, because yfinance is slow to load."""
     if name == "yfinance":
         from .yahoo import Yahoo
         return Yahoo()

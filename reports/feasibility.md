@@ -86,6 +86,6 @@ Days on which their prices are more than 0.1% apart, and the largest difference.
 | Celgene | last day 2019-11-20, then a takeover | [Nasdaq](https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2019-65) |
 | Time Warner | last day 2018-06-14, then a takeover | [Time Warner](https://www.sec.gov/Archives/edgar/data/0001105705/000095015718000694/form8-k.htm) |
 
-Repeat it with `python scripts/feasibility.py`.
+Its script has done its job and is no longer in the branch: `git show 4dd062a:scripts/feasibility.py`.
 
 *Run 0004, 2026-12-28.*

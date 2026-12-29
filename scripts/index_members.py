@@ -1,13 +1,10 @@
-"""Build and prove configs/index_members.csv: which company was behind each ticker of the S&P 500 (1.3 in the plan).
+"""Build and prove configs/index_members.csv: which company was behind each ticker of the S&P 500.
 
-    python scripts/index_members.py            # build the table from two public lists, and say what would change
-    python scripts/index_members.py --write    # and save it
-    python scripts/index_members.py --prove    # compare every ticker change since 2016 with prices, in about a minute
-    python scripts/index_members.py --prove --log
+    python scripts/index_members.py [--write]            # from two public lists
+    python scripts/index_members.py --prove [--log]      # compare every ticker change since 2016 with prices
 
-The list of members knows tickers, but not companies. Sharadar's list of securities knows which tickers a company has
-had, but not when. Together they settle nearly every entry, and the rest is settled by hand below. Sharadar's list is
-for personal use only, so what is taken from it alone stays in data/, which is never committed.
+The list of members knows tickers, but not companies. Sharadar's list knows which tickers a company has had, but not
+when. It is for personal use only, so what comes from it alone stays in data/, which is never committed.
 """
 
 import io
@@ -32,46 +29,43 @@ from sharpee.validation.calendar import sessions
 MEMBERS_URL = ("https://raw.githubusercontent.com/fja05680/sp500/5c34a7e3f7b70f274bbe097c8693875fb215bc35/"
                "S%26P%20500%20Ticker%20Intervals.csv")
 SECURITIES_URL = "https://api.sharadar.com/v1.0/data/tickers"
-SAMPLE_KEY = "test-api-key"                      # public, from https://sharadar.com/docs/tickers
+SAMPLE_KEY = "test-api-key"                      # public, from its documentation
 LOCAL = ROOT / "data" / "reference" / "securities.csv"
 
 DAY = pd.Timedelta(days=1)
-NEAR = 12 * DAY                                  # the list drops a company up to this long after its last trading day
+NEAR = 12 * DAY                                  # the list can drop a company this long after its last trading day
 FIRST = pd.Timestamp(load_settings().data.first_price_date)
-END = pd.Timestamp(LAST_OPEN_DATE) + DAY         # nothing after 2025 is looked at
+END = pd.Timestamp(LAST_OPEN_DATE) + DAY
 
 
 def day(text: str) -> pd.Timestamp:
     return pd.Timestamp(text)
 
 
-# Entries that the two lists cannot settle: (ticker, first day of the entry) -> [(last ticker, first day, day after)]
+# What the lists cannot settle: (ticker, first day of the entry) -> [(last ticker, first day, day after)]
 BY_HAND = {
-    # In March 2019, Disney bought the old Fox. The new Fox took over its tickers two days earlier.
+    # Disney bought the old Fox, and the new Fox took over its tickers
     ("FOXA", day("2013-10-01")): [("TFCFA", day("2013-10-01"), day("2019-03-19")), ("FOXA", day("2019-03-19"), END)],
     ("FOX", day("2015-09-21")): [("TFCF", day("2015-09-21"), day("2019-03-19")), ("FOX", day("2019-03-19"), END)],
-    # Under Armour's class C began as UA.C, and got the ticker UA when class A moved to UAA.
+    # class C, which got the ticker UA when class A moved to UAA
     ("UA.C", day("2016-04-08")): [("UA", day("2016-04-08"), day("2016-12-07"))],
-    # ViacomCBS and Paramount had a class A as well, but only class B was in the index.
+    # class B, the only one in the index
     ("VIAC", day("2019-12-05")): [("SKYD", day("2019-12-05"), day("2022-02-17"))],
     ("PARA", day("2022-02-17")): [("SKYD", day("2022-02-17"), day("2025-08-08"))],
 }
-# First days under a new ticker, where the list is a day off: (new ticker, day in the list) -> real day. From --prove.
+# Where the list is a day off: (new ticker, its first day) -> the real one
 DATES = {("CBRE", day("2018-03-19")): day("2018-03-20"), ("GL", day("2019-08-08")): day("2019-08-09"),
          ("TT", day("2020-03-03")): day("2020-03-02"), ("PSKY", day("2025-08-08")): day("2025-08-07")}
-# Changes that prices cannot prove, because no source has both sides, and the notices that announced them
+# Changes that prices cannot prove, because no source has both sides
 NOTICES = {
     "ARNC": "https://www.sec.gov/Archives/edgar/data/0000004281/000119312516755445/d273759dex991.htm",
     "TFCF": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2019-26",
     "TFCFA": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2019-26",
     "WBD": "https://www.sec.gov/Archives/edgar/data/1437107/000119312522103051/d328161dex991.htm"}
-# Companies that took over a ticker, while the list goes on with the name of the one before
+# Where a ticker passed to another company, the list goes on with the old name
 NAMES = {"CB-2016": "Chubb Corporation", "FOX": "Fox Corporation (Class B)", "FOXA": "Fox Corporation (Class A)",
          "FTI-2021": "TechnipFMC", "GOOG": "Google (Class C)", "IR": "Ingersoll Rand (before, Gardner Denver)",
          "UA-2022": "Under Armour (Class C)"}
-
-
-# ---------------------------------------------------------------- the two lists
 
 
 def plain(ticker: str) -> str:
@@ -80,7 +74,7 @@ def plain(ticker: str) -> str:
 
 
 def read_entries(text: str) -> pd.DataFrame:
-    """The list of members: ticker, company, first day, and the day after the last. Cut to the years we use."""
+    """after: the day after the last one."""
     table = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
     first = pd.to_datetime(table["start_date"]).clip(lower=FIRST)
     after = pd.to_datetime(table["end_date"].replace("", None)).fillna(END).clip(upper=END)
@@ -90,7 +84,7 @@ def read_entries(text: str) -> pd.DataFrame:
 
 
 def read_securities(text: str) -> list[SimpleNamespace]:
-    """Sharadar's list. It ends the tickers of earlier users with a number, such as DD1 for the old DuPont."""
+    """Sharadar adds a number to the tickers of earlier users, such as DD1 for the old DuPont."""
     table = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
     table = table[(table["firstpricedate"] != "") & ~table["category"].str.contains("Preferred|Warrant")]
     found = []
@@ -109,7 +103,7 @@ def download() -> tuple[str, str]:
     answer = session.get(MEMBERS_URL, timeout=60)
     answer.raise_for_status()
     parts, skip = [], 0
-    while True:                                  # in parts, one after the other, because the public key allows no hurry
+    while True:                                  # one after the other, because the public key allows no hurry
         for wait in (15, 45, None):
             part = session.get(SECURITIES_URL, timeout=90, params={
                 "api_key": SAMPLE_KEY, "format": "csv", "table": "stocks", "sort": "ticker.asc", "limit": 10000,
@@ -119,22 +113,19 @@ def download() -> tuple[str, str]:
             time.sleep(wait)
         part.raise_for_status()
         parts.append(part.text.splitlines())
-        if len(parts[-1]) <= 10000:              # the header is one of the lines
+        if len(parts[-1]) <= 10000:              # with the header
             rows = [row for lines in parts for row in lines[1:]]
             return answer.content.decode("utf-8"), "\n".join([parts[0][0], *rows])
         skip += 10000
         time.sleep(3)
 
 
-# ---------------------------------------------------------------- matching
-
-
 def owners(entry, users: dict, entries: pd.DataFrame) -> list[tuple]:
-    """Who had a ticker during one entry of the list: [(security, first day, day after the last)]."""
+    """Who had the ticker during one entry of the list: [(security, first day, day after the last)]."""
     ticker, first, after = entry.ticker, entry.first, entry.after
     pieces, rivals = [], [s for s in users[ticker] if s.first < after and s.last >= first]
 
-    # An earlier user keeps the ticker until it stops trading. The rest of the entry belongs to someone else.
+    # An earlier user keeps the ticker until it stops trading
     early = [s for s in rivals if s.base == ticker and s.last + NEAR < after]
     for s in sorted(early, key=lambda s: s.last):
         pieces.append((s, first, s.last + DAY))
@@ -146,14 +137,14 @@ def owners(entry, users: dict, entries: pd.DataFrame) -> list[tuple]:
     if gone := [s for s in same if after < END and s.last <= after + NEAR and s.first <= first + NEAR]:
         return [*pieces, (min(gone, key=lambda s: plain(s.ticker) != ticker), first, after)]
 
-    # A company that moved to another ticker during the entry, which made room for a younger one
+    # A company that moved to another ticker, which made room for a younger one
     own = entries[(entries["first"] > first) & (entries["first"] < after) & (entries["ticker"] != ticker)]
     for s in (s for s in rivals if s.base != ticker):
-        moved = own[own["ticker"].isin(s.tickers)]["first"].min()                     # not a time if it never moved
+        moved = own[own["ticker"].isin(s.tickers)]["first"].min()                     # NaT if it never moved
         if young := [y for y in same if first + NEAR < y.first <= moved]:
             return [*pieces, (s, first, moved), (young[0], moved, after)]
 
-    # Otherwise: one that goes on under another ticker the next day, then today's user, then a former one
+    # One that goes on under another ticker the next day, then today's user, then a former one
     next_day = set(entries[entries["first"] == after]["ticker"]) - {ticker}
 
     def rank(s) -> tuple:
@@ -163,7 +154,7 @@ def owners(entry, users: dict, entries: pd.DataFrame) -> list[tuple]:
 
 
 def build(members_text: str, securities_text: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """The table for configs/, and the private one with each company's ticker of today and its trading days."""
+    """The table for configs/, and the private one with today's tickers and trading days."""
     entries, listed = read_entries(members_text), read_securities(securities_text)
     users, last_ticker = defaultdict(list), {s.ticker: s for s in listed}
     for s in listed:
@@ -180,7 +171,7 @@ def build(members_text: str, securities_text: str) -> tuple[pd.DataFrame, pd.Dat
     table = table.sort_values(["id", "first"], kind="stable").reset_index(drop=True)
     for (ticker, listed_day), real in DATES.items():
         i = table.index[(table["ticker"] == ticker) & (table["first"] == listed_day)].item()
-        table.loc[i, "first"] = table.loc[i - 1, "after"] = real             # the row before is the old ticker
+        table.loc[i, "first"] = table.loc[i - 1, "after"] = real             # the row before has the old ticker
     newest = table.groupby("id").tail(1).set_index("id")
     year = (newest["after"] - DAY).dt.year.astype(str)
     names = newest["ticker"].where(newest["after"] == END, newest["ticker"] + "-" + year)
@@ -196,11 +187,8 @@ def build(members_text: str, securities_text: str) -> tuple[pd.DataFrame, pd.Dat
     return (t.sort_values(list(t.columns[[0, -2]])).reset_index(drop=True) for t in (table, private))
 
 
-# ---------------------------------------------------------------- proving
-
-
 def closes(ticker: str, as_of, days: pd.DatetimeIndex) -> pd.Series:
-    """Alpaca's closing prices on these days, for the company that had the ticker on the day as_of."""
+    """For the company that had the ticker on the day as_of."""
     pages = open_provider("alpaca")._pages(f"/v2/stocks/{ticker}/bars", {
         "timeframe": "1Day", "start": f"{days[0]:%Y-%m-%d}T00:00:00Z", "end": f"{days[-1]:%Y-%m-%d}T12:00:00Z",
         "adjustment": "raw", "feed": "sip", "asof": f"{as_of:%Y-%m-%d}", "limit": 1000})
@@ -208,7 +196,7 @@ def closes(ticker: str, as_of, days: pd.DatetimeIndex) -> pd.Series:
 
 
 def changes(table: pd.DataFrame) -> pd.DataFrame:
-    """Every company that had another ticker the last time it was in the index, since Alpaca's prices begin in 2016."""
+    """Companies that had another ticker the last time they were in the index. Alpaca's prices begin in 2016."""
     table = table.sort_values(["security", "first_day"])
     before = table.groupby("security").shift()
     found = table.assign(old=before["ticker"], old_last_day=before["last_day"])
@@ -217,12 +205,11 @@ def changes(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def prove(change, ticker_today: dict) -> dict:
-    """Is it one company? Then the new ticker's history has the old ticker's prices from before the change."""
+    """If it is one company, the new ticker's history has the old ticker's prices from before the change."""
     start, end = change.first_day, change.old_last_day
     before = sessions((end - 14 * DAY).date(), end.date())[-6:]
     old, new = closes(change.old, before[-1], before), closes(change.ticker, change.last_day, before)
-    # The date is right if the old ticker was still in use on the last day before, and no longer on the first one after.
-    # A company that came back later changed its ticker outside the index, so there is no date to check.
+    # Right if the old ticker was used the day before, but no longer on the first day. Those that came back have none.
     right = before[-1] in old
     if start == end + DAY:
         first = pd.DatetimeIndex([start])
@@ -232,11 +219,11 @@ def prove(change, ticker_today: dict) -> dict:
               "date": bool(right), "proof": "notice" if change.ticker in NOTICES else "none"}
     if len(old) and old.equals(new):
         return result | {"proof": "alpaca"}
-    try:                                         # Yahoo knows a company by its ticker of today
+    try:
         found = open_provider("yfinance").fetch(ticker_today[change.security], before[0].date(), LAST_OPEN_DATE)
     except NoData:
         return result
-    # It may have adjusted these days for something that it does not list, but then for all of them alike
+    # apart by one factor on all days, if Yahoo has adjusted for something
     ratio = (found.prices["close"].reindex(old.index) / old).to_numpy()
     return result | {"proof": "yfinance"} if len(ratio) and ratio.max() / ratio.min() - 1 < 0.002 else result
 
