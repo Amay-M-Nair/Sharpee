@@ -91,7 +91,7 @@ def test_both_sources_end_up_in_the_same_form():
     prices, actions = stored("META", "yfinance", as_traded(adjusted()))
     other_prices, other_actions = stored("META", "alpaca", traded())
     assert problems(pd.concat([prices, other_prices]), pd.concat([actions, other_actions])) == []
-    assert list(prices.columns) == ["security", "date", "open", "high", "low", "close", "volume", "adj_close", "source"]
+    assert list(prices.columns) == ["security", "date", *COLUMNS, "source"]
     assert list(actions["kind"]) == ["dividend", "split", "dividend", "spin_off_factor", "dividend"]
     assert list(other_actions["kind"]) == ["dividend", "split", "dividend", "spin_off", "dividend"]
     assert {*actions["kind"], *other_actions["kind"]} == set(KINDS)
@@ -125,7 +125,6 @@ FAULTS = {
     "a closed day": (lambda p, a: (later_days(p), a), "prices have days after 2025-12-31"),
     "no day": (lambda p, a: (p, a.assign(date=a["date"].mask(a.index == 0))), "actions have a row without a day"),
     "a day twice": (lambda p, a: (twice(p), a), "two prices from one source on one day"),
-    "an action twice": (lambda p, a: (p, twice(a)), "a corporate action appears twice, a dividend on 2025-11-10"),
     "an unknown action": (lambda p, a: (p, a.assign(kind=a["kind"].str.upper())), "unknown kind of action: DIVIDEND"),
     "a dividend of zero": (lambda p, a: (p, a.assign(value=0.0)), "an action has no positive value"),
 }

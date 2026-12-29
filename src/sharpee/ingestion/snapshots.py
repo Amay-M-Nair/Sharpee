@@ -14,7 +14,7 @@ import pandas as pd
 
 from ..config import DATA, require_open
 from ..registry import checksum, file_checksum, write_once
-from .provider import Download
+from .provider import ACTIONS, PRICES, Download
 
 
 class SnapshotError(RuntimeError):
@@ -29,6 +29,14 @@ class Snapshot:
     prices: pd.DataFrame
     actions: pd.DataFrame
     tickers: pd.DataFrame
+
+    def companies(self) -> dict[str, Download]:
+        """What the source answered for each company."""
+        prices, actions = (dict(list(table.drop(columns="source").set_index("date").groupby("security")))
+                           for table in (self.prices, self.actions))
+        none = self.actions.iloc[:0].set_index("date")
+        return {security: Download(table[PRICES], actions.get(security, none)[ACTIONS])
+                for security, table in prices.items()}
 
 
 def save(source: str, tables: dict[str, pd.DataFrame], broken: dict[str, tuple[Download, list[str]]], about: dict,

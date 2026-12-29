@@ -45,6 +45,7 @@ MISTAKES = [
     ("data.yaml", "first_price_date: 2013-10-01", "first_price_date: 2015-10-01", "days before the first decision"),
     ("data.yaml", "last_date: 2025-12-31", "last_date: 2026-01-02", "2026-01-02 is closed"),
     ("data.yaml", "development_universe.csv", "stocks.csv", "configs/stocks.csv does not exist"),
+    ("validation.yaml", "max_move: 0.25", "max_move: 25", "max_move must be at most 1"),
     ("strategies.yaml", "exit_long: -0.50", "exit_long: -2.0", "closer to equilibrium than it enters"),
     ("portfolio.yaml", "stocks: 15", "stocks: 6", "too few to hedge 5 factors"),
     ("portfolio.yaml", "max_weight: 0.10", "max_weight: 0.02", "could never be fully invested"),

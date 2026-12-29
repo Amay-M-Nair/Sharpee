@@ -9,8 +9,9 @@ from . import gates
 from .config import LAST_OPEN_DATE, ConfigError, load_settings
 from .ingestion import SOURCES, NoData, ProviderError, open_provider, pipeline
 from .ingestion.securities import known
-from .ingestion.snapshots import SnapshotError
+from .ingestion.snapshots import SnapshotError, open_snapshot
 from .registry import RegistryError, all_runs, attempts, problems
+from .validation.validate import validate
 
 
 def show(value, indent: int = 0):
@@ -82,6 +83,15 @@ def download(args):
                             f"The reasons are in data/quarantine/{found['id']}/report.txt")
 
 
+def check(args):
+    companies, doubts = validate(open_snapshot(args.alpaca), open_snapshot(args.yfinance), load_settings().validation)
+    shown, prices = doubts[doubts["in_index"]], sum(len(company.prices) for company in companies.values())
+    for row in shown.itertuples():
+        print(f"{row.security:12}  {row.date:%Y-%m-%d}  {row.check:14}  {row.reason}")
+    print(f"{len(companies)} companies, {prices:,} daily prices")
+    print(f"{len(shown)} doubts on days in the index, and {len(doubts) - len(shown)} on others")
+
+
 def gate(args):
     passed, text = gates.answer(args.number)
     print(text)
@@ -102,6 +112,10 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("source", choices=SOURCES)
     command.add_argument("companies", nargs="+", type=company, metavar="ID", help="for example META or TWTR-2022")
     command.set_defaults(run=download)
+    command = commands.add_parser("check", help="look for wrong data in two downloads of the same companies")
+    command.add_argument("alpaca", metavar="ALPACA_ID")
+    command.add_argument("yfinance", metavar="YFINANCE_ID")
+    command.set_defaults(run=check)
     command = commands.add_parser("gate", help="answer a gate from the newest run that measured it")
     command.add_argument("number", type=int)
     command.add_argument("--write", action="store_true", help="put the answer into docs/gates.md")

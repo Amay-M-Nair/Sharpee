@@ -1,0 +1,35 @@
+{
+  "id": "alpaca-20261229-134840",
+  "source": "alpaca",
+  "saved": "2026-12-29T13:48:40+00:00",
+  "first": "2013-10-01",
+  "last": "2025-12-31",
+  "companies": [
+    "AAPL",
+    "APTV",
+    "BRK.B",
+    "F",
+    "FOXA",
+    "GE",
+    "HWM",
+    "JWN-2020",
+    "LVLT-2017",
+    "META",
+    "NVDA",
+    "RJF",
+    "RTX",
+    "SIVB-2023",
+    "SNDK",
+    "SPY",
+    "TGNA-2017",
+    "TWTR-2022"
+  ],
+  "no_data": [],
+  "quarantined": [],
+  "files": {
+    "actions.parquet": "eff36a0dae132c4951108c13ff05bbcb19d354462f54eef2eb921d27f00a82de",
+    "prices.parquet": "ae587ed5a46cabffd782b5dd2cb49c0e7ed0d8a7ad84e3727bad765e48e773eb",
+    "tickers.parquet": "c26537eb410c1c5a9df64929e7caa426b9f557118b922afc5ac72d66bd1ca75c"
+  },
+  "checksum": "cc3a696c11eb42537ebaed2a0272421026e98dca12af7ec68727a4f6fa338366"
+}

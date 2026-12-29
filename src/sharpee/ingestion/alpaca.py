@@ -14,7 +14,18 @@ import requests
 
 from ..config import LAST_OPEN_DATE, require_open
 from .keys import read_key
-from .provider import CLIENT, PRICES, BrokenAnswer, Download, NoData, Provider, ProviderError, by_day, list_actions
+from .provider import (
+    AUCTIONS,
+    CLIENT,
+    PRICES,
+    BrokenAnswer,
+    Download,
+    NoData,
+    Provider,
+    ProviderError,
+    by_day,
+    list_actions,
+)
 
 URL = "https://data.alpaca.markets"
 PAUSE = 0.32                             # seconds between requests. The free plan allows 200 a minute
@@ -42,6 +53,7 @@ class Alpaca(Provider):
         if prices.empty:
             raise NoData(f"{self.name} has no prices of {symbol} from {first} to {last}")
         adjusted = self._bars(symbol, first, last, as_of, "all")["close"].rename("adj_close")
+        prices = prices.join(self._auctions(symbol, first, last, as_of))
         actions = self._actions(symbol, first, last)
         if not adjusted.index.equals(prices.index):
             raise BrokenAnswer(f"{self.name}, {symbol}: the adjusted prices cover other days than the prices",
@@ -56,6 +68,20 @@ class Alpaca(Provider):
         bars = [bar for page in pages for bar in page.get("bars") or []]
         table = pd.DataFrame(bars, columns=["t", *COLUMNS]).rename(columns=COLUMNS)
         return table.set_axis(by_day(pd.to_datetime(table.pop("t"), utc=True))).astype(float)
+
+    def _auctions(self, symbol: str, first: date, last: date, as_of: date) -> pd.DataFrame:
+        """The largest opening and closing auction of each day, which is the one on the main exchange."""
+        found = {}
+        for page in self._pages("/v2/stocks/auctions", {
+                "symbols": symbol, "start": f"{first}T00:00:00Z", "end": f"{last}T23:59:00Z", "feed": "sip",
+                "asof": as_of.isoformat(), "limit": 10000}):
+            for day in (day for days in (page.get("auctions") or {}).values() for day in days):
+                row = found.setdefault(day["d"], {})                  # two pages can share a day
+                for side, kind in (("open", "O"), ("close", "6")):
+                    for auction in day.get(side[0]) or []:
+                        if auction["c"] == kind and auction["s"] > row.get(f"auction_{side}_size", 0):
+                            row |= {f"auction_{side}": auction["p"], f"auction_{side}_size": auction["s"]}
+        return pd.DataFrame(list(found.values()), pd.DatetimeIndex(found).as_unit("us"), AUCTIONS, dtype=float)
 
     def _actions(self, symbol: str, first: date, last: date) -> pd.DataFrame:
         # Listed by the day of processing, often weeks later. So we ask for longer, but never for closed days.

@@ -13,7 +13,7 @@ import requests
 import yfinance as yf
 from yfinance.exceptions import YFPricesMissingError, YFRateLimitError
 
-from .provider import CLIENT, PRICES, Download, NoData, Provider, ProviderError, by_day, list_actions
+from .provider import CLIENT, DAILY, PRICES, Download, NoData, Provider, ProviderError, by_day, list_actions
 
 yf.config.debug.hide_exceptions = False
 yf.config.network.retries = 3        # after a lost connection
@@ -48,7 +48,8 @@ class Yahoo(Provider):
         table.index = by_day(table.index)
         table.columns = [c.lower().replace(" ", "_") for c in table.columns]
         paid = table["dividends"] + table.get("capital_gains", 0.0)          # funds can pay both
-        return Download(table[PRICES].astype(float), list_actions(dividend=paid, split=table["stock_splits"]))
+        return Download(table[DAILY].astype(float).reindex(columns=PRICES),
+                        list_actions(dividend=paid, split=table["stock_splits"]))
 
     @staticmethod
     def _history(ticker: yf.Ticker, first: date, last: date) -> pd.DataFrame:

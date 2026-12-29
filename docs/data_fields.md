@@ -14,18 +14,20 @@ One row per company, day and source.
 |---|---|---|
 | `security` | Permanent ID of the company, see [below](#companies) | Following a company through ticker changes |
 | `date` | Trading day in New York | |
-| `open` | First price of the day, in dollars | Filling trades |
+| `open` | In a download, the day's first trade, in dollars. After the [checks](data_checks.md), the opening auction | Filling trades |
 | `high`, `low` | Highest and lowest price | Finding wrong prices |
-| `close` | Last price of the day | Signals, and the $5 minimum |
+| `close` | In a download, the day's last trade. After the checks, the closing auction | Signals, and the $5 minimum |
 | `volume` | Shares traded | Choosing the most traded stocks |
 | `adj_close` | The source's own price, adjusted for everything | Checking our returns, nothing else |
+| `auction_open`, `auction_close` | Price of the official auctions on the stock's main exchange. Only Alpaca has them | Becoming the open and the close |
+| `auction_open_size`, `auction_close_size` | Shares traded in them | Telling a real auction from one on a side exchange |
 | `source` | `yfinance` or `alpaca` | Comparing the two |
 
 A missing price stays missing. It is never filled with the previous close.
 
 ## Corporate actions
 
-One row per event and source, on the first day without the right to it.
+One row per event and source, on the first day without the right to it. In a download, a dividend can appear twice.
 
 | Kind | Value |
 |---|---|
@@ -69,7 +71,7 @@ company in the index had it.
 ## Downloads
 
 `sharpee download alpaca META TWTR-2022` asks a source for companies by their ID, on all days on which they traded, and saves what
-it has. A download is never changed. Its own ID is the source and the time in UTC, such as `alpaca-20261229-115933`.
+it has. A download is never changed. Its own ID is the source and the time in UTC, such as `alpaca-20261229-134840`.
 
 | In `data/` | Contents |
 |---|---|

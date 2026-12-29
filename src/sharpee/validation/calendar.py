@@ -1,6 +1,7 @@
 """Trading days from the holidays of the New York Stock Exchange, independent of any price source."""
 
 from datetime import date
+from functools import cache
 
 import pandas as pd
 from pandas.tseries.holiday import (
@@ -36,6 +37,13 @@ class Holidays(AbstractHolidayCalendar):
     ]
 
 
+@cache
+def _all_sessions() -> pd.DatetimeIndex:
+    first, last = date(2013, 1, 1), date(2029, 12, 31)
+    return pd.bdate_range(first, last).difference(Holidays().holidays(first, last)).rename("date")
+
+
 def sessions(first: date, last: date) -> pd.DatetimeIndex:
     """Every trading day from first to last, both included."""
-    return pd.bdate_range(first, last).difference(Holidays().holidays(first, last)).rename("date")
+    days = _all_sessions()
+    return days[(days >= pd.Timestamp(first)) & (days <= pd.Timestamp(last))]

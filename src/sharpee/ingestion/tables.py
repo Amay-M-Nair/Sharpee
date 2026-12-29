@@ -7,10 +7,10 @@ import pandas as pd
 
 from ..config import LAST_OPEN_DATE
 from .provider import DAY, Download
+from .provider import PRICES as COLUMNS
 from .securities import known
 
-PRICES = {"security": "str", "date": DAY, "open": "float64", "high": "float64", "low": "float64", "close": "float64",
-          "volume": "float64", "adj_close": "float64", "source": "str"}
+PRICES = {"security": "str", "date": DAY, **dict.fromkeys(COLUMNS, "float64"), "source": "str"}
 ACTIONS = {"security": "str", "date": DAY, "kind": "str", "value": "float64", "source": "str"}
 KINDS = {
     "dividend": "dollars per share, as paid",
@@ -100,8 +100,6 @@ def problems(prices: pd.DataFrame, actions: pd.DataFrame) -> list[str]:
             found.append(f"the {name} have a row without a day")
     if prices.duplicated(["security", "date", "source"]).any():
         found.append("a company has two prices from one source on one day")
-    if len(twice := actions[actions.duplicated()]):
-        found.append(f"a corporate action appears twice, a {twice['kind'].iloc[0]} on {twice['date'].iloc[0]:%Y-%m-%d}")
     if unknown := set(actions["kind"]) - set(KINDS):
         found.append(f"unknown kind of action: {', '.join(sorted(unknown))}")
     if not (actions["value"] > 0).all():

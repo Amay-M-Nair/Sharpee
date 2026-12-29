@@ -16,7 +16,8 @@ the same portfolio limits, execution and costs.
 ## Plan
 
 [docs/specification.md](docs/specification.md) says what is tested, on which data and under which rules.
-[docs/data_fields.md](docs/data_fields.md) says how the data is stored.
+[docs/data_fields.md](docs/data_fields.md) says how the data is stored, and [docs/data_checks.md](docs/data_checks.md) how wrong
+prices are kept out.
 [docs/overhaul_plan.md](docs/overhaul_plan.md) lists every phase, what is done, and the gate that each phase has to pass.
 Three rules hold throughout:
 
@@ -45,8 +46,8 @@ sharpee runs
 experiment and checks that no record was changed or removed.
 
 Prices come from free sources only. Most need no account, and [docs/data_sources.md](docs/data_sources.md) says how to get the
-one free key. `sharpee sources` tests the connections, and `sharpee download` [saves prices](docs/data_fields.md#downloads) on your
-machine.
+one free key. `sharpee sources` tests the connections, `sharpee download` [saves prices](docs/data_fields.md#downloads) on your machine,
+and `sharpee check` looks for wrong ones.
 
 ## Folders
 

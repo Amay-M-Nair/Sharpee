@@ -43,6 +43,18 @@ class Data:
 
 
 @dataclass(frozen=True)
+class Validation:
+    min_auction: float = limits(low=0)
+    max_move: float = limits(above=0, high=1)
+    max_reversal: float = limits(above=0, high=1)
+    max_split_move: float = limits(above=0, high=1)
+    max_ticker_move: float = limits(above=0, high=1)
+    max_difference: float = limits(above=0, high=0.1)
+    max_outside: float = limits(low=0, high=0.1)
+    min_volume: float = limits(low=0, high=1)
+
+
+@dataclass(frozen=True)
 class Pca:
     window: int = limits(low=60, high=1260)
     factors: int = limits(low=1, high=50)
@@ -174,6 +186,7 @@ class Settings:
     """One attribute per file in configs/."""
 
     data: Data
+    validation: Validation
     pca: Pca
     strategies: Strategies
     portfolio: Portfolio

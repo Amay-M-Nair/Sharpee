@@ -11,7 +11,9 @@ import pandas as pd
 
 from ..config import require_open
 
-PRICES = ["open", "high", "low", "close", "volume", "adj_close"]
+DAILY = ["open", "high", "low", "close", "volume", "adj_close"]
+AUCTIONS = ["auction_open", "auction_open_size", "auction_close", "auction_close_size"]      # only Alpaca has them
+PRICES = [*DAILY, *AUCTIONS]
 ACTIONS = ["kind", "value"]
 KINDS = {"dividend", "split", "spin_off"}
 DAY = "datetime64[us]"               # the same for every source

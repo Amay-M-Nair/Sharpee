@@ -1,6 +1,6 @@
 """How much of the index do the free sources cover? (Gate 1)
 
-    python scripts/coverage.py [--log]          # about 15 minutes
+    python scripts/coverage.py [--log]          # about 25 minutes
 
 A member-day is one company on one trading day in the index. It is covered if a source has its opening and closing
 price, and shares were really traded.

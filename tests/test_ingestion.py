@@ -134,7 +134,7 @@ def test_yahoo_prices_and_actions(monkeypatch):
     download = fetch()
     expected = pd.DataFrame({"open": [10.0, 11.0, 6.0], "high": [12.0, 12.0, 7.0], "low": [9.0, 10.0, 5.0],
                              "close": [11.0, 11.5, 6.5], "volume": [100.0, 200.0, 300.0],
-                             "adj_close": [10.5, 11.25, 6.5]}, index=DAYS)
+                             "adj_close": [10.5, 11.25, 6.5]}, index=DAYS).reindex(columns=PRICES)
     pd.testing.assert_frame_equal(download.prices, expected, check_freq=False)
     assert [(str(d.date()), k, v) for d, k, v in download.actions.itertuples()] == [
         ("2021-03-02", "dividend", 0.25), ("2021-03-03", "split", 2.0)]
@@ -208,9 +208,22 @@ CORPORATE = {"corporate_actions": {
                   for source, new in (("ABC", "NEW"), ("PARENT", "ABC"))]}}
 
 
+def auction(kind, price, size, exchange="N"):
+    return {"c": kind, "p": price, "s": size, "x": exchange, "t": "2021-03-01T14:30:01Z"}
+
+
+# On 1 March, a small auction comes first and the page ends in the middle. On the 2nd, the main exchange had no opening.
+AUCTIONS = [[{"d": "2021-03-01", "o": [auction("Q", 20.1, 9), auction("O", 20.2, 300, "T")], "c": None}],
+            [{"d": "2021-03-01", "o": [auction("O", 20.5, 9000)], "c": [auction("6", 21.5, 50000), auction("M", 1, 1)]},
+             {"d": "2021-03-02", "o": [auction("Q", 21.3, 10, "P")], "c": [auction("6", 22.5, 60000)]}]]
+
+
 def alpaca_answer(url, params):
     if "corporate-actions" in url:
         return 200, CORPORATE
+    if "auctions" in url:
+        more = "page_token" in params
+        return 200, {"auctions": {"ABC": AUCTIONS[more]}, "next_page_token": None if more else "more"}
     days = [bar("2021-03-01", 20.0), bar("2021-03-02", 21.0), bar("2021-03-03", 7.0)]
     if params["adjustment"] == "all":
         days = [{**d, "c": d["c"] / 2} for d in days]
@@ -229,10 +242,18 @@ def test_alpaca_prices_and_actions(monkeypatch):
         ("2021-03-03", "split", 1.5)]
 
 
+def test_the_largest_auction_of_the_day_is_the_official_one(monkeypatch):
+    prices = connected("alpaca", alpaca_answer, monkeypatch).fetch("ABC", FIRST, LAST).prices
+    assert prices["auction_open"].tolist() == pytest.approx([20.5, np.nan, np.nan], nan_ok=True)
+    assert prices["auction_open_size"].tolist() == pytest.approx([9000, np.nan, np.nan], nan_ok=True)
+    assert prices["auction_close"].tolist() == pytest.approx([21.5, 22.5, np.nan], nan_ok=True)
+    assert prices["auction_close_size"].tolist() == pytest.approx([50000, 60000, np.nan], nan_ok=True)
+
+
 def test_alpaca_can_be_asked_for_the_company_that_had_the_ticker_earlier(monkeypatch):
     source = connected("alpaca", alpaca_answer, monkeypatch)
     source.fetch("ABC", FIRST, LAST, as_of=date(2020, 6, 30))
-    assert {params["asof"] for url, params in source.session.asked if "/bars" in url} == {"2020-06-30"}
+    assert {params.get("asof") for url, params in source.session.asked if "stocks" in url} == {"2020-06-30"}
 
 
 def test_alpaca_refuses_closed_days_on_every_path(monkeypatch):
@@ -249,8 +270,8 @@ def test_alpaca_is_asked_at_most_200_times_a_minute(monkeypatch):
     monkeypatch.setattr(alpaca.time, "monotonic", lambda: 1000.0)
     monkeypatch.setattr(alpaca.time, "sleep", waited.append)
     source.fetch("ABC", FIRST, LAST)
-    assert len(waited) == len(source.session.asked) == 5
-    assert np.allclose(waited, alpaca.PAUSE * np.arange(5)) and 60 / alpaca.PAUSE < 200
+    assert len(waited) == len(source.session.asked) == 7
+    assert np.allclose(waited, alpaca.PAUSE * np.arange(7)) and 60 / alpaca.PAUSE < 200
 
 
 def test_alpaca_with_adjusted_prices_for_other_days(monkeypatch):
@@ -270,7 +291,7 @@ def test_alpaca_is_never_asked_for_closed_days_and_never_shows_the_key(monkeypat
     with pytest.raises((NoData, ProviderError)):          # the invented bars are from 2021
         source.fetch("ABC", date(2025, 12, 1), date(2025, 12, 31))
     ends = [params["end"] for _, params in source.session.asked]
-    assert ends[0] == "2021-03-03T12:00:00Z" and "2021-06-11" in ends and max(ends) == "2025-12-31T12:00:00Z"
+    assert ends[0] == "2021-03-03T12:00:00Z" and "2021-06-11" in ends and max(ends) == "2025-12-31T23:59:00Z"
     assert {params["asof"] for url, params in source.session.asked if "/bars" in url} == {"2021-03-03", "2025-12-31"}
     assert "PART" not in str(source.session.asked)
     assert source.session.headers["APCA-API-SECRET-KEY"] == "SECRET-PART"

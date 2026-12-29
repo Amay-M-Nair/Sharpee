@@ -134,8 +134,7 @@ def test_downloads_saved_together_do_not_overwrite_each_other(tmp_path):
 
 
 BROKEN = {
-    "a dividend twice": (lambda p, a: (p, pd.concat([a, a])),
-                         "a corporate action appears twice, a dividend on 2022-06-01"),
+    "an unknown action": (lambda p, a: (p, a.assign(kind="merger")), "alpaca, GE: unknown kind of action: merger"),
     "a day twice": (lambda p, a: (p.iloc[[0, 1, 1]], a), "alpaca, GE: a day appears twice"),
     "text for a price": (lambda p, a: (p.astype({"close": object}).replace({"close": {12.0: "n/a"}}), a),
                          "alpaca, GE: a price is not a number"),
@@ -152,6 +151,12 @@ def test_a_company_that_breaks_the_form_is_put_aside_with_a_report(connect, tmp_
     source = Source(broken={"GE": change})._request("GE", FIRST, LAST, LAST)
     assert len(pd.read_csv(aside / "GE-prices.csv")) == len(source.prices)
     assert len(pd.read_csv(aside / "GE-actions.csv")) == len(source.actions)
+
+
+def test_a_dividend_that_is_listed_twice_is_kept_as_it_came(connect, tmp_path):
+    connect(Source(broken={"GE": lambda p, a: (p, pd.concat([a, a]))}))
+    found = download("alpaca", ["GE"], FIRST, LAST, tmp_path)
+    assert found.companies()["GE"].actions["value"].tolist() == [0.5, 0.5] and not found.manifest["quarantined"]
 
 
 def test_a_download_can_consist_of_problems_only(connect, tmp_path):
@@ -212,6 +217,17 @@ def test_days_that_the_earlier_answer_lacks_are_kept(connect):
     assert found.index.equals(sessions(date(2016, 1, 1), date(2016, 10, 31))) and found.notna().all(axis=None)
 
 
+def test_the_last_days_are_found_as_of_the_end(connect):
+    """Twitter left the index on 1 November 2022. Asked as of its last day in it, the invented source ends there."""
+    class Short(Source):
+        def days(self, symbol, days, as_of):
+            return days[days <= pd.Timestamp(as_of)]
+    source, first, last = connect(Short()), date(2022, 10, 3), date(2022, 11, 30)
+    found = ask("alpaca", ["TWTR-2022"], first, last)["TWTR-2022"].download.prices
+    assert found.index.equals(sessions(first, last))
+    assert source.asked == [("TWTR", first, last, date(2022, 10, 31)), ("TWTR", date(2022, 11, 1), last, last)]
+
+
 def test_the_search_for_a_lost_past_ends(connect):
     class Late(Source):
         def days(self, symbol, days, as_of):
@@ -227,7 +243,7 @@ def test_the_command(connect, monkeypatch, capsys, tmp_path):
     out = capsys.readouterr().out
     assert "saved as alpaca-20" in out and "2 companies, 5,028 daily prices, 3 corporate actions" in out
     assert "alpaca has nothing on TWTR-2022" in out
-    connect(Source(broken={"GE": BROKEN["a dividend twice"][0]}))
+    connect(Source(broken={"GE": BROKEN["a day twice"][0]}))
     assert cli.main(["download", "alpaca", "AAPL", "GE"]) == 1
     assert "kept out: GE. The reasons are in data/quarantine/alpaca-20" in capsys.readouterr().err
     with pytest.raises(SystemExit):

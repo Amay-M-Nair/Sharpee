@@ -31,8 +31,8 @@ prices, and gives the years before 2016.
 
 - **Old tickers** go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank,
   but only what was left of its shares after it had failed. `JCI` before September 2016 is Tyco, which Johnson Controls merged with.
-- **Opening prices** before 2022 differ from Alpaca's by more than 0.1% on 1% to 5% of the days. Yahoo is wrong in about half of the
-  large differences, for example for 100 companies on 17 May 2017.
+- **Opening prices** are the day's first trade on any exchange, like Alpaca's daily ones, and [not the official open](data_checks.md).
+- **Dividends** from before a spin-off are sometimes adjusted for it like the prices, and sometimes not, as for AT&T in 2022.
 - **Spin-offs:** one in the index since 2016 is in the prices but not in the list, Howmet's of April 2020.
 - **Volume:** a missing one is reported as 0.
 
@@ -46,8 +46,8 @@ prices, and gives the years before 2016.
 | Adjustment | As traded. `adj_close` is adjusted for splits and dividends, but not always for spin-offs, and it goes by ticker, see below |
 | Storing | Personal and non-commercial use only. Copies for publication or distribution are forbidden. A private copy is not mentioned |
 | Training models | Not mentioned |
-| Minute prices | Also free, since 2016. The busiest minute around an auction gives the official price, so they can tell who is right when two sources disagree |
-| Known problems | Some closing prices, spin-offs and dividends are wrong, see below. The open is the day's first regular trade on any exchange, not the official opening price |
+| Auctions | Also free, since 2016: price and size of the opening and closing auction on each exchange. They give every [open and close](data_checks.md) |
+| Known problems | Some closing prices, spin-offs and dividends are wrong, see below. The daily open is the day's first regular trade on any exchange, not the official opening price |
 
 **What we found wrong**
 
@@ -63,12 +63,17 @@ prices, and gives the years before 2016.
   (3M in 2024). Yahoo was at most 1.1 points off in the five that we could work out.
 - **Adjusted prices go by ticker,** not by company, so `adj_close` jumps on the day of a ticker change. On 1 April 2020, Howmet's fell
   by 80%, and the price itself by 18%. FB's is also adjusted for the dividends of the fund that has the ticker now.
-- **Dividends:** two of SPY's are missing, those of March 2016 and June 2018. One that is paid after 2025 is not listed yet.
-- **Dividends listed twice,** because the shares got a new number or the payment day was corrected. Among the 100 development stocks
-  and GE, there are three: GE's of 25 June 2021, Linde's of 13 March 2023 and Xcel's of 14 June 2024. Freeport's are 50% too high
-  on five days since October 2023, because a part is listed on top of the total. But two equal ones can be real: Ford's of
-  18 February 2025 were a regular and a special one of 15 cents. Yahoo has all of these right.
-- **Older spin-offs** are listed as splits with odd ratios, such as 1.319 for Danaher in 2016.
+- **Dividends:** of the 14,860 on index days since 2016 that Yahoo can confirm, 387 differ:
+  - Since April 2023, twelve companies based in Ireland, such as Accenture and Medtronic, have only 75% of the real amount, and NXP in
+    the Netherlands has 85%. That matches the tax there.
+  - 44 are missing, among them twelve of AmerisourceBergen's and two of SPY's (March 2016 and June 2018). Another 84, from December
+    2025, are not listed yet, because they are paid after 2025.
+  - Of three of Ford's (2016 to 2018) and six of Freeport's, only a part is listed.
+- **Dividends listed twice,** on 22 days in the index, because the shares got a new number or the payment day was corrected. An
+  example is GE's of 25 June 2021. Freeport's are 50% too high on five more days, because a part is listed beside the total. But two
+  equal ones can be real: Ford's of 18 February 2025 were a regular and a special one. `adj_close` has the same mistakes.
+- **Older spin-offs** are listed as splits with odd ratios, such as 1.319 for Danaher in 2016. Some are missing, such as those of
+  Raytheon in 2020 and Pentair in 2018. A stock dividend of Raymond James in April 2023 never happened.
 - **Takeovers and failures** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's end is listed
   under its later ticker, `SIVBQ`.
 - **Ticker changes:** it does not know all of them, so we ask by [our own table](data_fields.md#companies).

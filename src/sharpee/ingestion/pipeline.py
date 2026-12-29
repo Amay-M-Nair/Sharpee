@@ -11,8 +11,9 @@ import pandas as pd
 from ..config import DATA, require_open
 from ..validation.calendar import sessions
 from . import open_provider
-from .provider import DAY, PRICES, BrokenAnswer, Download, NoData, Provider
-from .securities import Period, periods
+from .provider import DAY as DAYS
+from .provider import PRICES, BrokenAnswer, Download, NoData, Provider
+from .securities import DAY, Period, periods
 from .snapshots import Snapshot, save
 from .tables import ACTIONS, problems, rows
 from .tables import PRICES as STORED
@@ -51,20 +52,28 @@ def _ask_company(provider: Provider, security: str, first: date, last: date) -> 
 
 
 def _ask_period(provider: Provider, period: Period) -> Download:
-    """Alpaca loses a company's past when its shares get a new number. Asked as of an earlier day, it still has it."""
+    """Alpaca loses days when a company's shares get a new number. Asked as of another day, it still has them."""
     ticker, first, last, since, as_of = period
     found = provider.fetch(ticker, first, last, as_of)
     while True:
-        before = (found.prices.index[0] - pd.Timedelta(days=1)).date()
+        before = (found.prices.index[0] - DAY).date()
         if sessions(max(first, since), before).empty:
-            return found
+            break
         try:
             earlier = provider.fetch(ticker, first, last, before)
         except NoData:
-            return found
+            break
         if earlier.prices.index[0].date() > before:
-            return found
+            break
         found = Download(earlier.prices.combine_first(found.prices)[PRICES], earlier.actions)
+    after = (found.prices.index[-1] + DAY).date()
+    if as_of < last and len(sessions(after, last)):
+        try:
+            later = provider.fetch(ticker, after, last)
+            found = Download(pd.concat([found.prices, later.prices]), found.actions)
+        except NoData:
+            pass
+    return found
 
 
 def download(source: str, securities: Iterable[str], first: date, last: date, folder: Path = DATA) -> Snapshot:
@@ -84,6 +93,6 @@ def download(source: str, securities: Iterable[str], first: date, last: date, fo
     tickers = pd.DataFrame([(s, p.ticker, p.first, p.last) for s, a in answers.items() for p in a.asked],
                            columns=["security", "ticker", "first_day", "last_day"])
     return save(source, {"prices": prices, "actions": actions,
-                         "tickers": tickers.astype({"first_day": DAY, "last_day": DAY})},
+                         "tickers": tickers.astype({"first_day": DAYS, "last_day": DAYS})},
                 broken, {"first": first, "last": last, "companies": list(good),
                          "no_data": [s for s, a in answers.items() if not a.download]}, folder)
