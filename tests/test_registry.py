@@ -6,6 +6,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -150,33 +151,45 @@ def test_wrong_purposes_and_dates_are_refused(places):
     assert start(places, first=None, last=None).number == 1
 
 
-MARKET = {"dataset": "yahoo-20270101"}
+def market(universe):
+    """What the loader hands over, as far as the log needs it."""
+    return {"dataset": None, "data": SimpleNamespace(dataset="clean-12345678", universe=universe)}
 
 
 @pytest.mark.parametrize("purpose", ["tuning", "result"])
 @pytest.mark.parametrize("universe", ["development", "index_members", "sample"])
 def test_only_the_point_in_time_universe_can_choose_or_judge(places, purpose, universe):
     with pytest.raises(RegistryError, match=f"{purpose} run needs the universe point_in_time; {universe} is"):
-        start(places, purpose=purpose, universe=universe, **MARKET)
+        start(places, purpose=purpose, **market(universe))
     assert all_runs(places) == []
-    start(places, purpose="check", universe=universe, **MARKET)
-    start(places, purpose=purpose, universe="point_in_time", **MARKET)
+    start(places, purpose="check", **market(universe))
+    start(places, purpose=purpose, **market("point_in_time"))
     assert [r.start["universe"] for r in all_runs(places)] == [universe, "point_in_time"]
+    assert {r.start["dataset"] for r in all_runs(places)} == {"clean-12345678"}
+
+
+def test_the_data_names_the_universe_and_nobody_else_can(places):
+    for universe in ("point_in_time", "development"):
+        with pytest.raises(RegistryError, match=f"only loaded data can have the universe {universe}"):
+            start(places, purpose="check", dataset="clean-12345678", universe=universe)
+    with pytest.raises(RegistryError, match="the data names its dataset and its universe itself"):
+        start(places, **{**market("development"), "universe": "point_in_time"})
+    assert all_runs(places) == []
 
 
 def test_a_run_on_market_data_names_its_universe(places):
     for wrong in (None, "", "final"):
         with pytest.raises(RegistryError, match="one of point_in_time, development, index_members, sample, not"):
-            start(places, purpose="check", universe=wrong, **MARKET)
+            start(places, purpose="check", dataset="yahoo-20270101", universe=wrong)
     with pytest.raises(RegistryError, match="simulated data has no universe"):
-        start(places, universe="point_in_time")
+        start(places, universe="sample")
     assert all_runs(places) == []
 
 
 def test_a_report_on_the_development_set_says_so(places):
-    with start(places, purpose="check", universe="development", **MARKET) as run:
+    with start(places, purpose="check", **market("development")) as run:
         assert "Development set, survivors only.*" in run.write_report("a.md", "# A").read_text(encoding="utf-8")
-    with start(places, universe="point_in_time", **MARKET) as run:
+    with start(places, **market("point_in_time")) as run:
         assert "survivors" not in run.write_report("b.md", "# B").read_text(encoding="utf-8")
 
 

@@ -52,7 +52,8 @@ def test_a_day_without_a_price_passes_its_payment_on():
 
 def test_our_table_is_in_order():
     table = looked_up().reset_index()
-    assert set(table["security"]) <= known() and set(table["kind"]) == {"dividend", "split", "spin_off", "final"}
+    assert set(table["security"]) <= known()
+    assert set(table["kind"]) == {"close", "dividend", "split", "spin_off", "final"}
     assert table["date"].isin(sessions(table["date"].min(), LAST_OPEN_DATE)).all() and (table["value"] >= 0).all()
     assert not table.duplicated(["security", "date", "kind"]).any() and table["reason"].str.len().min() > 5
     assert table.sort_values(["security", "date", "kind"]).index.is_monotonic_increasing

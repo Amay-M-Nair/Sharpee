@@ -66,6 +66,18 @@ def test_a_failed_company_cannot_be_forgotten(found):
         answer(1, [run(found)], MARKS)
 
 
+@pytest.mark.parametrize("found, passed, result", [
+    ({}, True, "| 52 doubts, none of them without an explanation | Yes |"),
+    ({"unexplained": ["AAPL 2020-01-02 jump"]}, False, "| 52 doubts, 1 of them without an explanation | **No** |"),
+    ({"rebuilt": False}, False, "| A rebuild gives the same checksums | others | **No** |"),
+])
+def test_the_gate_of_the_dataset(found, passed, result):
+    good = {"doubts": {"jump": 50, "missing day": 2}, "unexplained": [], "rebuilt": True}
+    found = answer(2, [run({**good, **found}, model="dataset")], MARKS)
+    assert found[0] == passed and result in found[1]
+    assert found[1].startswith("## Gate 2: can the dataset be trusted and rebuilt?")
+
+
 def test_the_newest_finished_run_counts():
     worse = changed("covered", "either", "2018", to=100)
     runs = [run(worse, 5), run(GOOD, 6), run(worse, 8, status="failed"), run(worse, 9, model="feasibility")]

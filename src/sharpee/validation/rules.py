@@ -17,7 +17,7 @@ WEEK = pd.Timedelta(days=7)
 
 @cache
 def looked_up() -> pd.DataFrame:
-    """Corporate actions that no source has right, and what the shares of companies that left the market brought."""
+    """What no source has right: corporate actions, what the shares of companies that left brought, and wrong closes."""
     return pd.read_csv(TABLE, encoding="utf-8").astype({"date": DAY}).set_index("date")
 
 
@@ -34,8 +34,9 @@ def clean(alpaca: Download | None, yahoo: Download | None, own: pd.DataFrame,
         begins = pd.Timestamp(Alpaca.first_day)
         parts.insert(0, Download(*(table[table.index < begins] for table in (other.prices, other.actions))))
     prices, actions = (pd.concat(tables) for tables in zip(*((p.prices, p.actions) for p in parts), strict=True))
-    prices = official(trading_days(prices), min_auction)
-    return Download(prices, settle(actions, other, own, prices["close"])), other
+    prices, corrected = official(trading_days(prices), min_auction), own["kind"] == "close"
+    prices["close"] = own[corrected]["value"].reindex(prices.index).fillna(prices["close"])
+    return Download(prices, settle(actions, other, own[~corrected], prices["close"])), other
 
 
 def comparable(yahoo: Download, alpaca: Download | None) -> Download | None:

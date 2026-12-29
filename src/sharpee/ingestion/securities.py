@@ -4,13 +4,14 @@ Every company has a permanent ID. META also covers its years as FB, and TWTR-202
 configs/index_members.csv is built by scripts/index_members.py.
 """
 
+import csv
 from datetime import date
 from functools import cache
 from typing import NamedTuple
 
 import pandas as pd
 
-from ..config import CONFIGS, DATA, ConfigError
+from ..config import CONFIGS, DATA, ROOT, ConfigError, load_settings
 
 TABLE = CONFIGS / "index_members.csv"
 PRIVATE = DATA / "reference" / "securities.csv"      # from Sharadar's list, which must not be published
@@ -37,6 +38,13 @@ def listed() -> pd.DataFrame:
 
 def known() -> set[str]:
     return {*members()["security"], *FUNDS}
+
+
+def development() -> list[str]:
+    """The IDs of the 100 development stocks. Their list has the tickers of the last open day."""
+    rules = load_settings().data
+    with open(ROOT / rules.development_universe, encoding="utf-8", newline="") as file:
+        return [security_on(row["ticker"], rules.last_date) for row in csv.DictReader(file)]
 
 
 def members_on(day: date) -> pd.DataFrame:

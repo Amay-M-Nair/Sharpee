@@ -118,6 +118,10 @@ HWM,2016-11-08,dividend,0.09,missing at Alpaca. Yahoo divides it by a spin-off t
 HWM,2020-04-01,spin_off,1.73,0.25 Arconic. Not in the lists. At its first close because it opened with few shares and lost half within two hours
 INFO-2022,2022-02-28,final,107.56,0.2838 S&P Global
 IPG-2025,2025-11-28,final,24.44,0.344 Omnicom
+IR,2019-03-07,dividend,0,paid by the old Ingersoll Rand which is now TT
+IR,2019-06-06,dividend,0,paid by the old Ingersoll Rand which is now TT
+IR,2019-09-05,dividend,0,paid by the old Ingersoll Rand which is now TT
+IR,2019-12-05,dividend,0,paid by the old Ingersoll Rand which is now TT
 IR,2020-03-02,split,1,the listed 0.8824 was for the holders of the old Ingersoll Rand
 IR,2020-03-12,dividend,0,paid by the old Ingersoll Rand which is now TT
 JCI,2016-01-20,dividend,0,paid by Tyco which is JCI at Yahoo
@@ -161,6 +165,7 @@ PX-2018,2018-10-31,final,161.74,1 Linde
 PXD-2024,2024-05-03,final,268.35,2.3234 ExxonMobil
 QCOM,2018-02-15,dividend,0,listed by Alpaca but not paid
 RAI-2017,2017-07-25,final,65.82,$29.44 and 0.526 British American Tobacco
+RCL,2020-03-13,close,32.33,halted at 14:57 and this was the last trade. Alpaca counts one of 100 shares after the end
 RHT-2019,2019-07-09,final,190,bought for cash
 RJF,2023-04-13,split,1,listed by Alpaca but never happened
 RTN-2020,2020-04-03,final,119.07,2.3348 Raytheon Technologies

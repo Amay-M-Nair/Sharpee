@@ -86,13 +86,14 @@ START, END = date(2016, 1, 1), date(2025, 12, 31)
     ("TWTR-2022", "2013-11-01", "2022-10-27", ["TWTR 2016-01-01 2022-10-31"]),
     ("AGN-2015", "2000-01-03", "2015-03-16", []),
     ("IR", "2017-05-12", "2025-12-31", ["GDI 2016-01-01 2020-03-01", "IR 2020-03-02 2025-12-31"]),   # IR was TT then
+    ("INFO-2022", "2014-06-19", "2022-02-25", ["MRKT 2016-01-01 2016-07-12", "INFO 2016-07-13 2022-03-01"]),
 ])
 def test_a_company_is_asked_for_by_the_tickers_it_had(security, first_trade, last_trade, expected, monkeypatch):
     trading(monkeypatch, {security: ("TODAY", first_trade, last_trade)})
     found = periods(security, START, END)
     assert [f"{p.ticker} {p.first} {p.last}" for p in found] == expected
     assert all(security_on(p.ticker, p.since) == security_on(p.ticker, p.as_of) == security for p in found
-               if p.ticker != "GDI")
+               if p.ticker not in ("GDI", "MRKT"))
 
 
 def test_earlier_tickers_end_just_before_the_company_joined():

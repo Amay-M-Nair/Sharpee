@@ -1,0 +1,116 @@
+security,date,check,explanation
+GHC-2014,2013-11-29,missing day,Yahoo lacks the first days under the new ticker
+AMD,2015-01-02,missing day,Yahoo lacks the day on which it moved to another exchange
+REGN,2015-06-09,odd volume,Yahoo repeats the day before
+JCI,2016-01-04,difference,Yahoo's Johnson Controls was Tyco until September 2016
+WTW,2016-01-04,missing day,the last day before its merger under the ticker WSH
+WTW,2016-01-06,difference,ours is the official auction and Yahoo repeats the day before
+CB,2016-01-15,difference,ours is the official auction and Yahoo repeats the day before
+JCI,2016-01-26,difference,Yahoo's Johnson Controls was Tyco until September 2016
+CHK-2018,2016-02-08,jump,real: reports that it had hired advisers for a restructuring
+ADT-2016,2016-02-16,jump,real: Apollo agreed to buy it
+CHK-2018,2016-03-03,jump,real: indebted energy companies rose with the oil price and many had bet against it
+POM-2016,2016-03-23,jump,real: the last regulator allowed Exelon to buy it
+CHK-2018,2016-04-12,jump,real: its banks kept its credit line open
+STJ-2017,2016-04-28,jump,real: Abbott agreed to buy it
+ENDP-2017,2016-05-06,jump,real: it cut its forecast
+LLTC-2017,2016-07-26,jump,real: Analog Devices agreed to buy it
+JCI,2016-08-11,difference,Yahoo's Johnson Controls was Tyco until September 2016
+HWM,2016-11-01,difference,Yahoo's prices include a spin-off of 2020 that it does not list
+HAR-2017,2016-11-14,jump,real: Samsung agreed to buy it
+SBAC,2017-01-17,difference,ours is the official auction and Yahoo repeats the day before
+CAG,2017-03-20,difference,ours is the official auction and Yahoo has a trade from after the close
+GIS,2017-03-20,difference,ours is the official auction and Yahoo has a trade from after the close
+WFM-2017,2017-06-16,jump,real: Amazon agreed to buy it
+BHF-2019,2017-07-26,missing day,traded before its official start and nothing earlier exists under this ticker
+FL-2019,2017-08-18,jump,real: weak quarterly results
+EVHC-2018,2017-11-01,jump,real: weak quarterly results and a lower forecast
+FL-2019,2017-11-17,jump,real: quarterly results better than feared
+CSRA-2018,2018-02-12,jump,real: General Dynamics agreed to buy it
+XL-2018,2018-03-05,jump,real: AXA agreed to buy it
+T,2018-07-09,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+NLSN-2022,2018-07-26,jump,real: weak quarterly results and a lower forecast
+RHT-2019,2018-10-29,jump,real: IBM agreed to buy it
+IPGP-2022,2018-10-30,reversal,"real: the official auction, and trades in the next minute were at the same price"
+CPRI-2020,2019-01-02,difference,ours is the official auction and Yahoo has the next opening price
+T,2019-01-09,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+PCG,2019-01-17,reversal,"real: the official auction, and trades in the next minute were at the same price"
+FOX,2019-03-13,missing day,traded before its official start and nothing earlier exists under this ticker
+FOXA,2019-03-13,missing day,traded before its official start and nothing earlier exists under this ticker
+T,2019-04-09,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+APC-2019,2019-04-12,jump,real: Chevron agreed to buy it
+DD,2019-06-03,ticker change,real: the first day after the spin-off of Corteva
+AGN-2020,2019-06-25,jump,real: AbbVie agreed to buy it
+ABMD-2022,2019-08-01,jump,real: weak quarterly results
+*,2019-08-12,difference,"the closing auctions of that day are not listed, so the last trade stands in"
+BKR,2019-10-18,difference,ours is the official auction and Yahoo repeats the day before
+TIF-2021,2019-10-28,jump,real: LVMH made an offer for it
+DOC,2019-11-05,difference,ours is the official auction and Yahoo repeats the day before
+GEN,2019-11-05,difference,ours is the official auction and Yahoo repeats the day before
+MRNA,2020-02-27,reversal,"real: the official auction, and trades in the next minute were at the same price"
+HES-2025,2020-03-09,jump,real: the crash of March 2020 and its rebounds
+MRO-2024,2020-03-09,jump,real: the crash of March 2020 and its rebounds
+NBL-2020,2020-03-09,jump,real: the crash of March 2020 and its rebounds
+PXD-2024,2020-03-09,jump,real: the crash of March 2020 and its rebounds
+CXO-2021,2020-03-09,reversal,"real: the official auction, and trades in the next minute were at the same price"
+KIM,2020-03-12,reversal,"real: the official auction, and trades in the next minute were at the same price"
+NCLH,2020-03-13,reversal,"real: the official auction, and trades in the next minute were at the same price"
+DFS-2025,2020-03-16,jump,real: the crash of March 2020 and its rebounds
+NBL-2020,2020-03-16,jump,real: the crash of March 2020 and its rebounds
+CHD,2020-03-16,reversal,"real: the official auction, and trades in the next minute were at the same price"
+ROP,2020-03-16,reversal,"real: the official auction, and trades in the next minute were at the same price"
+DFS-2025,2020-03-18,jump,real: the crash of March 2020 and its rebounds
+NBL-2020,2020-03-18,jump,real: the crash of March 2020 and its rebounds
+NBL-2020,2020-03-19,jump,real: the crash of March 2020 and its rebounds
+SEE-2023,2020-03-19,jump,real: the crash of March 2020 and its rebounds
+CARR,2020-03-19,missing day,traded before its official start and nothing earlier exists under this ticker
+OTIS,2020-03-19,missing day,traded before its official start and nothing earlier exists under this ticker
+FTI-2021,2020-03-23,reversal,"real: the official auction, and trades in the next minute were at the same price"
+HBI-2021,2020-03-23,reversal,"real: the official auction, and trades in the next minute were at the same price"
+DFS-2025,2020-03-24,jump,real: the crash of March 2020 and its rebounds
+INFO-2022,2020-03-24,jump,real: the crash of March 2020 and its rebounds
+NBL-2020,2020-03-24,jump,real: the crash of March 2020 and its rebounds
+CZR-2025,2020-04-07,reversal,"real: the official auction, and trades in the next minute were at the same price"
+PENN-2022,2020-04-07,reversal,"real: the official auction, and trades in the next minute were at the same price"
+T,2020-04-08,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+UAL,2020-06-05,reversal,"real: the official auction, and trades in the next minute were at the same price"
+T,2020-07-09,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+CCI,2020-07-31,difference,ours is the official auction and Yahoo repeats the day before
+VNT-2021,2020-09-24,missing day,traded before its official start and nothing earlier exists under this ticker
+T,2020-10-08,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+VNT-2021,2020-10-09,difference,ours is the official auction and Yahoo has the next opening price
+BIIB,2020-11-06,missing day,halted all day before a vote of advisers to the drug regulator
+SBNY-2023,2020-11-09,jump,real: the first good news on a vaccine
+MRNA,2020-12-01,reversal,"real: the official auction, and trades in the next minute were at the same price"
+ALXN-2021,2020-12-14,jump,real: AstraZeneca agreed to buy it
+T,2021-01-08,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+DISCK-2022,2021-03-26,jump,real: forced sales by the fund Archegos
+WBD,2021-03-26,jump,real: forced sales by the fund Archegos
+T,2021-04-08,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+OGN-2023,2021-05-14,missing day,traded before its official start and nothing earlier exists under this ticker
+DISCK-2022,2021-05-17,reversal,"real: the official auction, and trades in the next minute were at the same price"
+T,2021-07-08,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+T,2021-10-07,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+AXON,2021-11-16,reversal,"real: the official auction, and trades in the next minute were at the same price"
+BKR,2021-12-07,difference,ours is the official auction on the first day on another exchange and Yahoo is wrong
+GRMN,2021-12-07,difference,ours is the official auction on the first day on another exchange and Yahoo is wrong
+T,2022-01-07,return,Yahoo's dividends before 2022 are a third too high because of a later spin-off
+ATVI-2023,2022-01-18,jump,real: Microsoft agreed to buy it
+NLSN-2022,2022-03-14,jump,real: reports that it was about to be bought
+TWTR-2022,2022-04-04,jump,real: Elon Musk's stake became known
+ABMD-2022,2022-11-01,jump,real: Johnson & Johnson agreed to buy it
+SIVB-2023,2023-03-09,jump,real: the run on the bank began
+CMA-2024,2023-03-13,jump,real: regional banks fell after SVB had failed
+RF,2023-03-13,reversal,"real: the official auction, and trades in the next minute were at the same price"
+FRC-2023,2023-03-14,reversal,"real: the official auction, and trades in the next minute were at the same price"
+HBAN,2023-03-14,reversal,"real: the official auction, and trades in the next minute were at the same price"
+ZION-2024,2023-03-14,reversal,"real: the official auction, and trades in the next minute were at the same price"
+FRC-2023,2023-03-16,reversal,"real: the official auction, and trades in the next minute were at the same price"
+FRC-2023,2023-03-27,reversal,"real: the official auction, and trades in the next minute were at the same price"
+CTLT-2024,2023-04-14,jump,real: problems in production and a new head of finance
+CTLT-2024,2023-05-08,jump,real: it cut its forecast and delayed its results
+BIIB,2023-06-09,missing day,halted all day before a vote of advisers to the drug regulator
+QRVO-2024,2024-10-30,jump,real: a weak forecast
+WBA-2025,2025-01-10,jump,real: quarterly results better than feared
+DAY,2025-08-18,jump,real: reports that Thoma Bravo wanted to buy it
+WBD,2025-09-11,jump,real: reports that Paramount wanted to buy it

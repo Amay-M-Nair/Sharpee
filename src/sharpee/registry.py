@@ -1,6 +1,6 @@
 """The experiment log. Every run gets a number and a record that is never changed, even if it fails.
 
-    with new_run("tuning", model="ou", dataset="...", universe="point_in_time", first=..., last=..., seed=0) as run:
+    with new_run("tuning", model="ou", data=load("clean-...", "point_in_time"), first=..., last=..., seed=0) as run:
         run.metrics(sharpe=0.41)
 
 Records are committed in reports/runs/, and large tables stay local in runs/. Each record holds the checksum of the one
@@ -32,10 +32,11 @@ SIMULATED = "simulated"
 # Fixed here, so that no settings file can turn survivors into evidence.
 POINT_IN_TIME = "point_in_time"
 DEVELOPMENT = "development"
+INDEX_MEMBERS = "index_members"
 UNIVERSES = {
     POINT_IN_TIME: "the most traded S&P 500 members, chosen again each month from what was known then",
     DEVELOPMENT: "100 companies chosen in 2026, when it was known who had done well; to build and debug only",
-    "index_members": "every S&P 500 member of the day that has prices, for Gate 4",
+    INDEX_MEMBERS: "every S&P 500 member of the day that has prices, for Gate 4",
     "sample": "a few companies picked by hand, to test a data source",
 }
 DEVELOPMENT_LABEL = "Development set, survivors only"
@@ -187,18 +188,26 @@ class Run:
         return False
 
 
-def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = None, first: date | None = None,
-            last: date | None = None, seed: int | None = None, settings: Settings | None = None,
-            choices: dict | None = None, note: str = "", allow_uncommitted: bool = False,
-            places: Places | None = None) -> Run:
+def new_run(purpose: str, *, model: str, data=None, dataset: str | None = None, universe: str | None = None,
+            first: date | None = None, last: date | None = None, seed: int | None = None,
+            settings: Settings | None = None, choices: dict | None = None, note: str = "",
+            allow_uncommitted: bool = False, places: Places | None = None) -> Run:
     """Give the run a number and write its start record.
 
-    universe: one of UNIVERSES. Tuning runs and results need "point_in_time". Simulated data has none.
+    data: a Market from preprocessing.universe.load, which names its dataset and universe. Tuning runs and results need
+    the universe "point_in_time".
+    dataset, universe: by hand only for simulated data, which has no universe, and to check a data source.
     choices: what this attempt tries, such as {"entry": 1.5}. Runs that differ only in their seed are one attempt.
     """
     places = places or Places()
     if purpose not in PURPOSES:
         raise RegistryError(f"purpose must be one of {', '.join(PURPOSES)}, not '{purpose}'")
+    if data is None and universe in (POINT_IN_TIME, DEVELOPMENT):
+        raise RegistryError(f"only loaded data can have the universe {universe}, see preprocessing.universe.load")
+    if data is not None:
+        if dataset or universe:
+            raise RegistryError("the data names its dataset and its universe itself")
+        dataset, universe = data.dataset, data.universe
     if dataset != SIMULATED or first or last:
         if not (first and last):
             raise RegistryError("a run on market data needs its first and last day")

@@ -206,8 +206,9 @@ def test_a_download_goes_on_where_it_stopped(connect, tmp_path):
     with pytest.raises(ProviderError, match="no route\nThe same command goes on where this one stopped"):
         download("alpaca", ["AAPL", "META"], FIRST, LAST, tmp_path)
     assert not (tmp_path / "manifests").exists() and [path[-11:] for path in contents(tmp_path)] == ["AAPL.pickle"]
-    other = connect(Source(30.0))
-    assert download("alpaca", ["AAPL"], FIRST, LAST, tmp_path).prices["close"].max() == 34.0 and other.asked
+    connect(Source(30.0))                                                      # other questions start from nothing
+    for companies, last in ((["AAPL"], LAST), (["AAPL", "META"], date(2022, 6, 14))):
+        assert download("alpaca", companies, FIRST, last, tmp_path).prices["close"].min() >= 32.0
     again = connect(Source(20.0))
     found = download("alpaca", ["META", "AAPL"], FIRST, LAST, tmp_path)
     assert [ticker for ticker, *_ in again.asked] == ["FB", "META"]

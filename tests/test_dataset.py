@@ -60,7 +60,7 @@ def test_the_data_after_the_rules(pair, tmp_path):
     about = found.manifest
     assert list(about["from"]) == pair and about["code"] == "c" * 40 and about["companies"] == 3
     assert (about["first"], about["last"]) == (str(DAYS[0].date()), str(DAYS[-1].date()))
-    assert about["doubts_in_index"] == found.doubts["in_index"].sum() > 0
+    assert about["doubts"] == found.doubts["used"].sum() > 0
 
 
 def test_yahoo_gives_the_years_before_alpaca(tmp_path):
@@ -142,7 +142,7 @@ def test_the_command(pair, tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     name = next((tmp_path / "processed").iterdir()).name
     assert f"built: {name}, 3 companies, {3 * len(DAYS)} daily prices, 6 corporate actions" in out
-    assert f"the same as before: {name}, 3 companies" in out and "doubts on days in the index" in out
+    assert f"the same as before: {name}, 3 companies" in out and "doubts on days that are used" in out
     assert cli.main(["build", *pair[::-1]]) == 1 and "is not from alpaca" in capsys.readouterr().err
 
 

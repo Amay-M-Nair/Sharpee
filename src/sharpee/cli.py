@@ -12,7 +12,7 @@ from .ingestion.securities import known
 from .ingestion.snapshots import SnapshotError, open_snapshot
 from .preprocessing import dataset
 from .registry import RegistryError, all_runs, attempts, problems
-from .validation.validate import validate
+from .validation.validate import explain, validate
 
 
 def show(value, indent: int = 0):
@@ -86,11 +86,13 @@ def download(args):
 
 def check(args):
     companies, doubts = validate(open_snapshot(args.alpaca), open_snapshot(args.yfinance), load_settings().validation)
-    shown, prices = doubts[doubts["in_index"]], sum(len(company.prices) for company in companies.values())
+    used, prices = doubts[doubts["used"]], sum(len(company.prices) for company in companies.values())
+    shown = used[explain(used) == ""]
     for row in shown.itertuples():
         print(f"{row.security:12}  {row.date:%Y-%m-%d}  {row.check:14}  {row.reason}")
     print(f"{len(companies)} companies, {prices:,} daily prices")
-    print(f"{len(shown)} doubts on days in the index, and {len(doubts) - len(shown)} on others")
+    print(f"{len(shown)} new doubts on days that are used, {len(used) - len(shown)} explained ones, and "
+          f"{len(doubts) - len(used)} on other days")
 
 
 def build(args):
@@ -98,7 +100,7 @@ def build(args):
     about = data.manifest
     print(f"{'the same as before' if known else 'built'}: {about['id']}, {about['companies']} companies, "
           f"{len(data.prices):,} daily prices, {len(data.actions):,} corporate actions")
-    print(f"{about['doubts_in_index']} doubts on days in the index, see sharpee check")
+    print(f"{about['doubts']} doubts on days that are used, see sharpee check")
 
 
 def gate(args):

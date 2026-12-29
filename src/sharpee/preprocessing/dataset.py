@@ -57,7 +57,7 @@ def build(alpaca: str, yfinance: str, folder: Path = DATA) -> tuple[Dataset, boo
             "from": {snapshot.manifest["id"]: checksum(snapshot.manifest) for snapshot in (one, other)},
             "first": one.manifest["first"], "last": one.manifest["last"], "adjustment": "none, as traded",
             "companies": len(companies), "left_out": one.manifest["quarantined"],
-            "doubts_in_index": int(doubts["in_index"].sum()), "files": files})
+            "doubts": int(doubts["used"].sum()), "files": files})
     return open_dataset(name, folder), known
 
 

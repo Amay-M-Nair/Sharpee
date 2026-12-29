@@ -2,16 +2,18 @@
 
 import pandas as pd
 
-from ..config import Validation
+from ..config import CONFIGS, Validation
 from ..ingestion.alpaca import Alpaca
-from ..ingestion.provider import Download
-from ..ingestion.securities import FUNDS, members
+from ..ingestion.provider import DAY, Download
+from ..ingestion.securities import FUNDS, development, members
 from ..ingestion.snapshots import Snapshot, SnapshotError
 from .calendar import sessions
 from .checks import Company, doubts
 from .rules import assume_loss, clean, looked_up
 
 HELD = pd.Timedelta(days=60)          # after leaving the index. The stocks are chosen again each month
+WARM_UP = 564                         # trading days before a company joins, for the longest windows of PCA and OU
+EXPLAINED = CONFIGS / "explained_doubts.csv"
 
 
 def validate(alpaca: Snapshot, yahoo: Snapshot, limits: Validation) -> tuple[dict[str, Download], pd.DataFrame]:
@@ -42,7 +44,7 @@ def validate(alpaca: Snapshot, yahoo: Snapshot, limits: Validation) -> tuple[dic
         found.append(doubts(company, limits).assign(security=security))
         good[security] = Download(data.prices, data.actions.dropna())        # spin-offs without a value are left out
     table = pd.concat(found, ignore_index=True)[["security", "date", "check", "reason"]]
-    return good, table.assign(in_index=_in_index(table))
+    return good, table.assign(used=used(table))
 
 
 def _held_until(security: str) -> pd.Timestamp:
@@ -63,8 +65,19 @@ def require_pair(alpaca: dict, yahoo: dict):
         raise SnapshotError(f"only one of the downloads was asked for {', '.join(sorted(one ^ other)[:10])}")
 
 
-def _in_index(table: pd.DataFrame) -> pd.Series:
-    """The benchmark counts as well."""
-    both = table.reset_index().merge(members(), on="security")
-    inside = both[(both["date"] >= both["first_day"]) & (both["date"] <= both["last_day"])]["index"]
-    return table.index.isin(inside) | table["security"].isin(FUNDS)
+def used(table: pd.DataFrame) -> pd.Series:
+    """Is the day read by a later step? For members, that is their time in the index and the warm-up before it."""
+    days, periods = sessions(pd.Timestamp.min, pd.Timestamp.max), members()
+    begins = days[(days.searchsorted(periods["first_day"]) - WARM_UP).clip(min=0)]
+    both = table.reset_index().merge(periods.assign(begins=begins), on="security")
+    inside = both[(both["date"] >= both["begins"]) & (both["date"] <= both["last_day"])]["index"]
+    return table.index.isin(inside) | table["security"].isin([*FUNDS, *development()])
+
+
+def explain(doubts: pd.DataFrame) -> pd.Series:
+    """The explanation of each doubt that somebody has written, or an empty text. A * stands for every company."""
+    table = pd.read_csv(EXPLAINED, encoding="utf-8").astype({"date": DAY}).set_index(["date", "check", "security"])
+    found = [doubts[["date", "check"]].assign(security=who) for who in (doubts["security"], "*")]
+    own, everyone = (pd.Series(table["explanation"].reindex(pd.MultiIndex.from_frame(keys)).to_numpy(), doubts.index)
+                     for keys in found)
+    return own.fillna(everyone).fillna("")

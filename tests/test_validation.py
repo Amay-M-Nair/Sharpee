@@ -13,6 +13,7 @@ from sharpee import cli
 from sharpee.config import ROOT, load_settings
 from sharpee.ingestion import Download
 from sharpee.ingestion.provider import AUCTIONS
+from sharpee.ingestion.securities import known
 from sharpee.validation import validate as whole
 from sharpee.validation.calendar import sessions
 from sharpee.validation.checks import CHECKS, Company, doubts
@@ -221,6 +222,14 @@ def test_our_own_table_overrules_both_sources():
     assert found["source"].tolist() == ["alpaca", "own", "alpaca", "own", "own"]
 
 
+def test_our_own_table_can_correct_a_closing_price():
+    """On 13 March 2020, Royal Caribbean was halted, and one small trade after the end is Alpaca's close."""
+    own = listed((DAYS[20], "close", 12.34), (DAYS[20], "dividend", 0.5))
+    found = clean(answer(), None, own, LIMITS.min_auction)[0]
+    assert found.prices["close"][DAYS[20]] == 12.34 and found.actions["value"].tolist() == [0.3, 0.5, 2]
+    assert found.prices["close"].drop(DAYS[20]).equals(answer().prices["auction_close"].drop(DAYS[20]))
+
+
 def test_the_second_source_is_made_comparable():
     found = comparable(adjusted(later=4), answer())
     assert np.allclose(found.prices["close"], answer().prices["close"], atol=0.01)
@@ -264,9 +273,30 @@ def two(tmp_path):
                      yfinance=dict.fromkeys(["AAPL", "META", "SNDK", "SPY"], adjusted()))
 
 
-def test_doubts_about_the_benchmark_are_shown():
-    table = pd.DataFrame({"security": ["SPY", "SNDK"], "date": DAYS[:2]})
-    assert whole._in_index(table).tolist() == [True, False]
+@pytest.mark.parametrize("security, day, right", [
+    ("SPY", "2013-10-01", True), ("AMD", "2013-10-01", True),                   # the benchmark, and a development stock
+    ("MRNA", "2019-04-25", True), ("MRNA", "2019-04-24", False),                # 564 trading days before it joined
+    ("TWTR-2022", "2022-10-28", True), ("TWTR-2022", "2022-11-01", False)])
+def test_which_days_a_later_step_reads(security, day, right):
+    table = pd.DataFrame({"security": [security], "date": pd.DatetimeIndex([day]).as_unit("us")})
+    assert whole.used(table).tolist() == [right]
+
+
+def test_an_explanation_belongs_to_one_doubt_or_to_a_whole_day(tmp_path, monkeypatch):
+    path = tmp_path / "explained.csv"
+    path.write_text("security,date,check,explanation\nAAPL,2021-03-01,jump,real\n*,2021-03-02,jump,a crash\n")
+    monkeypatch.setattr(whole, "EXPLAINED", path)
+    table = pd.DataFrame([("AAPL", DAYS[0], "jump"), ("AAPL", DAYS[0], "reversal"), ("KO", DAYS[0], "jump"),
+                          ("KO", DAYS[1], "jump"), ("AAPL", DAYS[1], "jump")], columns=["security", "date", "check"])
+    assert whole.explain(table).tolist() == ["real", "", "", "a crash", "a crash"]
+
+
+def test_the_written_explanations_are_in_order():
+    table = pd.read_csv(whole.EXPLAINED)
+    assert set(table["security"]) <= {*known(), "*"} and set(table["check"]) <= set(CHECKS)
+    assert not table.duplicated(["security", "date", "check"]).any() and table["explanation"].str.len().min() > 10
+    assert table.sort_values(["date", "check", "security"]).index.is_monotonic_increasing
+    assert pd.to_datetime(table["date"]).isin(sessions(date(2013, 10, 1), date(2025, 12, 31))).all()
 
 
 def test_two_downloads_are_checked_together(two):
@@ -274,7 +304,7 @@ def test_two_downloads_are_checked_together(two):
     assert found["date"].dtype == DAYS.dtype
     assert list(good) == ["AAPL", "META", "SNDK", "SPY"]
     assert good["META"].actions["value"].tolist() == [0.3, 2] and good["SPY"].prices["open"].notna().all()
-    assert [tuple(row) for row in found[["security", "date", "check", "in_index"]].to_numpy()] == [
+    assert [tuple(row) for row in found[["security", "date", "check", "used"]].to_numpy()] == [
         ("AAPL", DAYS[20], "difference", True), ("SNDK", DAYS[20], "difference", False)]
 
 
@@ -312,5 +342,6 @@ def test_the_command(two, monkeypatch, capsys):
     assert cli.main(["check", *(s.manifest["id"] for s in two)]) == 0
     out = capsys.readouterr().out
     assert f"AAPL          {DAYS[20]:%Y-%m-%d}  difference      +2.0% from the second source" in out
-    assert "SNDK" not in out and out.endswith("1 doubts on days in the index, and 1 on others\n")
+    assert "SNDK" not in out
+    assert out.endswith("1 new doubts on days that are used, 0 explained ones, and 1 on other days\n")
     assert f"4 companies, {4 * len(DAYS)} daily prices" in out

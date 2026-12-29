@@ -41,6 +41,15 @@ def coverage(found: dict, marks: Gates) -> list[Check]:
               not any(missing.values()))]
 
 
+def dataset(found: dict, marks: Gates) -> list[Check]:
+    """Gate 2, from scripts/dataset.py."""
+    doubts, open_ones = sum(found["doubts"].values()), found["unexplained"]
+    return [
+        Check("Every validation check passes or has a written explanation",
+              f"{doubts} doubts, {len(open_ones) or 'none'} of them without an explanation", not open_ones),
+        Check("A rebuild gives the same checksums", "the same" if found["rebuilt"] else "others", found["rebuilt"])]
+
+
 @dataclass(frozen=True)
 class Gate:
     question: str
@@ -48,7 +57,8 @@ class Gate:
     check: Callable[[dict, Gates], list[Check]]
 
 
-GATES = {1: Gate("can free sources provide the required coverage?", "coverage", coverage)}
+GATES = {1: Gate("can free sources provide the required coverage?", "coverage", coverage),
+         2: Gate("can the dataset be trusted and rebuilt?", "dataset", dataset)}
 
 
 def answer(number: int, runs: list[Record] | None = None, marks: Gates | None = None) -> tuple[bool, str]:
