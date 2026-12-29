@@ -30,10 +30,13 @@ prices, and gives the years before 2016.
 **What we found wrong**
 
 - **Old tickers** go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank,
-  but only what was left of its shares after it had failed. `JCI` before September 2016 is Tyco, which Johnson Controls merged with.
+  but only what was left of its shares after it had failed. `JCI` before September 2016 is Tyco, which Johnson Controls merged
+  with. `COR` has twelve dividends of CoreSite, which had this ticker until 2021.
 - **Opening prices** are the day's first trade on any exchange, like Alpaca's daily ones, and [not the official open](data_checks.md).
-- **Dividends** from before a spin-off are sometimes adjusted for it like the prices, and sometimes not, as for AT&T in 2022.
-- **Spin-offs:** one in the index since 2016 is in the prices but not in the list, Howmet's of April 2020.
+- **Dividends** from before a spin-off are sometimes adjusted for it like the prices, and sometimes not, as for AT&T in 2022. 28 on index
+  days since 2016 are missing, such as three of Everest's, and two of Broadcom's in 2018 are doubled.
+- **Spin-offs:** one in the index since 2016 is in the prices but not in the list, Howmet's of April 2020. [Others](data_checks.md#our-own-table)
+  are in neither, or have a wrong value.
 - **Volume:** a missing one is reported as 0.
 
 ## Alpaca
@@ -63,22 +66,24 @@ prices, and gives the years before 2016.
   (3M in 2024). Yahoo was at most 1.1 points off in the five that we could work out.
 - **Adjusted prices go by ticker,** not by company, so `adj_close` jumps on the day of a ticker change. On 1 April 2020, Howmet's fell
   by 80%, and the price itself by 18%. FB's is also adjusted for the dividends of the fund that has the ticker now.
-- **Dividends:** of the 14,860 on index days since 2016 that Yahoo can confirm, 387 differ:
+- **Dividends:** of the 14,951 on index days since 2016 of companies that Yahoo has as well, 238 are wrong or missing, and 16 more were never
+  paid:
   - Since April 2023, twelve companies based in Ireland, such as Accenture and Medtronic, have only 75% of the real amount, and NXP in
     the Netherlands has 85%. That matches the tax there.
-  - 44 are missing, among them twelve of AmerisourceBergen's and two of SPY's (March 2016 and June 2018). Another 84, from December
-    2025, are not listed yet, because they are paid after 2025.
-  - Of three of Ford's (2016 to 2018) and six of Freeport's, only a part is listed.
+  - 23 are missing, among them two of SPY's (March 2016 and June 2018). Another 84, from December 2025, are not listed yet, because they
+    are paid after 2025.
+  - 13 have another amount. Of three of Ford's (2016 to 2018) and six of Freeport's, for example, only a part is listed.
 - **Dividends listed twice,** on 22 days in the index, because the shares got a new number or the payment day was corrected. An
   example is GE's of 25 June 2021. Freeport's are 50% too high on five more days, because a part is listed beside the total. But two
   equal ones can be real: Ford's of 18 February 2025 were a regular and a special one. `adj_close` has the same mistakes.
 - **Older spin-offs** are listed as splits with odd ratios, such as 1.319 for Danaher in 2016. Some are missing, such as those of
-  Raytheon in 2020 and Pentair in 2018. A stock dividend of Raymond James in April 2023 never happened.
+  Raytheon in 2020 and Pentair in 2018. A stock dividend of Raymond James in April 2023 never happened. Where a company goes on as
+  another one after a merger, the ratio can be that of the other company's shares, as for Johnson Controls in 2016.
 - **Takeovers and failures** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's end is listed
   under its later ticker, `SIVBQ`.
 - **Ticker changes:** it does not know all of them, so we ask by [our own table](data_fields.md#companies).
 
-Takeovers come with the price paid, which 2.4 needs for final returns.
+What is wrong here is repaired by the [rules](data_checks.md#rules) and by [our own table](data_checks.md#our-own-table).
 
 **Getting the key**
 

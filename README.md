@@ -54,7 +54,7 @@ one free key. `sharpee sources` tests the connections, `sharpee download` [saves
 | Folder | Contents |
 |---|---|
 | `src/sharpee/` | The code |
-| `configs/` | Settings, and which company had which ticker in the S&P 500 |
+| `configs/` | Settings, which company had which ticker in the S&P 500, and the corporate actions that no source has right |
 | `tests/` | Tests, run on GitHub on Windows and Linux |
 | `reports/` | Results, with the experiment log in `reports/runs/` |
 | `scripts/` | Checks that are run by hand, such as the count for Gate 1 |

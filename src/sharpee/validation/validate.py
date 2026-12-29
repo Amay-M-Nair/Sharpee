@@ -7,8 +7,11 @@ from ..ingestion.alpaca import Alpaca
 from ..ingestion.provider import Download
 from ..ingestion.securities import FUNDS, members
 from ..ingestion.snapshots import Snapshot, SnapshotError
+from .calendar import sessions
 from .checks import Company, doubts
-from .rules import clean
+from .rules import assume_loss, clean, looked_up
+
+HELD = pd.Timedelta(days=60)          # after leaving the index. The stocks are chosen again each month
 
 
 def validate(alpaca: Snapshot, yahoo: Snapshot, limits: Validation) -> tuple[dict[str, Download], pd.DataFrame]:
@@ -20,18 +23,32 @@ def validate(alpaca: Snapshot, yahoo: Snapshot, limits: Validation) -> tuple[dic
     mine, others, good, found = alpaca.companies(), yahoo.companies(), {}, []
     asked = pd.concat([alpaca.tickers, yahoo.tickers]).drop_duplicates("security").set_index("security")
     tickers = alpaca.tickers.groupby("security")["first_day"].agg(list)
+    begin, end = (pd.Timestamp(alpaca.manifest[day]) for day in ("first", "last"))
+    table = looked_up()
+    table = table[(table.index >= begin) & (table.index <= end)]
     for security in sorted({*mine, *others} - {*alpaca.manifest["quarantined"]}):
-        data, other = clean(mine.get(security), others.get(security), limits.min_auction)
+        own = table[table["security"] == security]
+        data, other = clean(mine.get(security), others.get(security), own, limits.min_auction)
         if data.prices.empty:
             continue
-        good[security] = data
         first, last = asked.loc[security, ["first_trade", "last_trade"]]
+        if len(final := data.actions.index[data.actions["kind"] == "final"]):       # some were halted before they left
+            last = sessions(begin, final[0])[-2]
+        elif last < end and _held_until(security) >= last:
+            data = assume_loss(data, limits.unknown_final)
         if data.prices.index[0] >= (begins := pd.Timestamp(Alpaca.first_day)):          # Yahoo lacks the company
             first = max(first, begins)
-        company = Company(data, tickers.get(security, []), first, last, other)
+        company = Company(data, tickers.get(security, []), first, last, other, tuple(own.index))
         found.append(doubts(company, limits).assign(security=security))
+        good[security] = Download(data.prices, data.actions.dropna())        # spin-offs without a value are left out
     table = pd.concat(found, ignore_index=True)[["security", "date", "check", "reason"]]
     return good, table.assign(in_index=_in_index(table))
+
+
+def _held_until(security: str) -> pd.Timestamp:
+    """The last day on which someone could still hold it."""
+    days = members().loc[members()["security"] == security, "last_day"]
+    return days.max() + HELD if len(days) else pd.Timestamp.min
 
 
 def require_pair(alpaca: dict, yahoo: dict):

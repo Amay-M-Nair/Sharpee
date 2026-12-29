@@ -1,0 +1,212 @@
+security,date,kind,value,reason
+ABMD-2022,2022-12-22,final,381.02,its last price. $380 and a right to later payments
+ACN,2025-10-10,dividend,1.63,Alpaca lists what is left after Irish tax
+ADT-2016,2016-05-02,final,42,bought for cash
+AEE,2016-04-20,dividend,0,listed by Alpaca but not paid
+AET-2018,2018-11-29,final,212.51,$145 and 0.8378 CVS
+AGN-2020,2020-05-11,final,193.98,$120.30 and 0.866 AbbVie
+AIV-2020,2019-02-21,dividend,0.45,the part of a special dividend that was paid in cash
+AIV-2020,2019-02-21,split,1,a dividend in shares undid the reverse split
+ALL,2023-03-30,dividend,0,listed by Alpaca but not paid
+ALLE,2025-09-15,dividend,0.51,Alpaca lists what is left after Irish tax
+ALLE,2025-12-16,dividend,0.51,Alpaca lists what is left after Irish tax
+ALXN-2021,2021-07-21,final,183.02,$60 and 2.1243 AstraZeneca
+ANDV-2018,2018-10-01,final,152.42,1.87 Marathon Petroleum
+ANSS-2025,2025-07-17,final,392.95,$199.91 and 0.3399 Synopsys
+AON,2025-11-03,dividend,0.745,Alpaca lists what is left after Irish tax
+APC-2019,2019-08-09,final,72.81,$59 and 0.2934 Occidental
+ARG-2016,2016-05-23,final,143,bought for cash
+ATVI-2023,2023-10-13,final,95,bought for cash
+AVB,2025-12-31,dividend,1.75,missing at Alpaca because it was paid in 2026
+AVGO,2018-03-21,dividend,1.75,Yahoo lists it twice
+AVGO,2018-06-19,dividend,1.75,Yahoo lists it twice
+BBWI-2024,2017-08-16,dividend,0.6,right at Alpaca. Yahoo lists it a day late
+BBWI-2024,2017-08-17,dividend,0,right at Alpaca. Yahoo lists it a day late
+BBWI-2024,2021-08-03,spin_off,16.3333,1/3 Victoria's Secret. Yahoo values it at $15.31
+BCR-2018,2017-12-29,final,332.92,$222.93 and 0.5077 Becton Dickinson
+BHI-2017,2017-07-05,final,58.3,$17.50 and 1 the new Baker Hughes
+BIIB,2017-02-02,spin_off,22.395,0.5 Bioverativ. In no list
+BKR,2017-07-05,dividend,0,paid to the holders of the old Baker Hughes
+BMS-2019,2019-06-11,final,56.66,5.1 Amcor
+BRCM-2016,2016-02-01,final,54.5,bought for cash
+BXLT-2016,2016-06-03,final,46.63,$18 and 0.1482 Shire
+CA-2018,2018-11-05,final,44.5,bought for cash
+CAM-2016,2016-04-04,final,66.35,$14.44 and 0.716 Schlumberger
+CB-2016,2016-01-15,final,129.68,$62.93 and 0.6019 ACE
+CCE-2016,2016-05-31,final,52.62,$14.50 and 1 Coca-Cola European Partners
+CELG-2019,2019-11-21,final,109.45,$50 and 1 Bristol-Myers and a right worth $2.30
+CERN-2022,2022-06-08,final,95,bought for cash
+CHTR,2016-05-18,split,0.9042,new shares after the merger with Time Warner Cable. In no list
+COL-2018,2018-11-27,final,140.07,$93.33 and 0.37525 United Technologies
+COR,2019-03-28,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2019-06-27,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2019-09-27,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2019-12-30,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2020-03-30,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2020-06-29,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2020-09-29,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2020-12-30,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2021-03-30,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2021-06-29,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2021-09-29,dividend,0,paid by CoreSite which had the ticker COR before
+COR,2021-12-01,dividend,0,paid by CoreSite which had the ticker COR before
+CPGX-2016,2016-07-01,final,25.5,bought for cash
+CSRA-2018,2018-04-04,final,41.25,bought for cash
+CTLT-2024,2024-12-18,final,63.5,bought for cash
+CTRA,2021-05-12,dividend,0.11,missing at Alpaca
+CTRA,2021-08-11,dividend,0.11,missing at Alpaca
+CTXS-2022,2017-02-01,spin_off,18.5935,0.1718 LogMeIn. In no list
+CTXS-2022,2022-09-30,final,104,bought for cash
+CVC-2016,2016-06-21,final,34.9,bought for cash
+CXO-2021,2021-01-19,final,65.92,1.46 ConocoPhillips
+DD,2019-04-02,spin_off,18.28,1/3 Dow. Yahoo values it at $17.82
+DD,2019-06-03,spin_off,8.8333,1/3 Corteva. The lists mix it with the reverse split
+DD,2019-06-03,split,0.33333333,a reverse split. The lists mix it with Corteva
+DD,2025-11-03,spin_off,48.07,0.5 Qnity. Yahoo values it at $47.49
+DD-2017,2017-09-01,final,85.46,1.282 DowDuPont
+DFS-2025,2025-05-19,final,199.55,1.0192 Capital One
+DHR,2016-07-05,dividend,0,Yahoo lists the spin-off a second time
+DISCK-2022,2022-04-11,final,24.04,1 Warner Bros. Discovery
+DOV,2018-05-09,spin_off,18.5,0.5 Apergy. Yahoo values it at $18.02
+DRE-2022,2022-10-03,final,49.16,0.475 Prologis
+DVN,2024-09-13,dividend,0.44,Alpaca has another amount
+EFX,2022-08-17,dividend,0,listed by Alpaca but not paid
+EG,2018-11-27,dividend,1.4,right at Alpaca and missing at Yahoo
+EG,2025-09-03,dividend,2,right at Alpaca and missing at Yahoo
+EG,2025-11-26,dividend,2,right at Alpaca and missing at Yahoo
+EMC-2016,2016-09-07,final,29.07,$24.05 and 0.11146 Dell's VMware tracking stock
+ESRX-2018,2018-12-21,final,92.13,$48.75 and 0.2434 Cigna
+ETFC-2020,2020-10-02,final,48.59,1.0432 Morgan Stanley
+ETN,2018-08-02,dividend,0.66,right at Alpaca and missing at Yahoo
+ETN,2018-11-01,dividend,0.66,right at Alpaca and missing at Yahoo
+ETN,2020-05-13,dividend,0.73,right at Alpaca. Yahoo has a tenth of it
+ETN,2025-11-06,dividend,1.04,Alpaca lists what is left after Irish tax
+EVHC-2018,2018-10-11,final,46,bought for cash
+F,2016-01-27,dividend,0.4,Alpaca has another amount
+F,2017-01-18,dividend,0.2,Alpaca has another amount
+F,2018-01-29,dividend,0.28,Alpaca has another amount
+FANG,2023-05-10,dividend,0.83,Alpaca has another amount
+FBIN-2022,2022-12-15,spin_off,8.12,1 MasterBrand. Yahoo values it at $8.99
+FCX,2022-01-13,dividend,0.15,Alpaca has another amount
+FCX,2023-01-12,dividend,0.15,Alpaca has another amount
+FCX,2023-04-13,dividend,0.15,Alpaca has another amount
+FCX,2023-07-13,dividend,0.15,Alpaca has another amount
+FCX,2024-01-11,dividend,0.15,Alpaca has another amount
+FCX,2024-10-15,dividend,0.15,Alpaca has another amount
+FLIR-2021,2021-05-14,final,57.67,$28 and 0.0718 Teledyne
+FOX,2019-04-05,dividend,0,listed by Alpaca but not paid
+FOXA,2019-04-05,dividend,0,listed by Alpaca but not paid
+FRC-2023,2023-05-01,final,0.33,failed. Close of its first day over the counter on 3 May 2023
+FTI-2017,2017-01-17,final,35.89,1 TechnipFMC
+FTV,2025-06-30,spin_off,16.75,1/3 Ralliant. Yahoo values it at $17.64
+GAS-2016,2016-07-01,final,66,bought for cash
+GE,2019-02-25,spin_off,0,Alpaca lists Wabtec a day early
+GE,2023-01-04,spin_off,18.0433,1/3 GE HealthCare. Yahoo values it at $18.64
+GGP-2018,2018-08-28,final,22.06,its last price. Cash or shares of Brookfield by choice
+GMCR-2016,2016-03-03,final,92,bought for cash
+GPS-2022,2020-04-07,dividend,0,listed by Alpaca but not paid
+GRMN,2016-03-11,dividend,0,listed by Alpaca but not paid
+HAR-2017,2017-03-13,final,112,bought for cash
+HCA,2020-10-29,dividend,0,listed by Yahoo but not paid
+HCA,2020-12-24,dividend,0,listed by Yahoo but not paid
+HCA,2020-12-30,dividend,0,listed by Alpaca but not paid
+HES-2025,2025-07-18,final,158.88,1.025 Chevron
+HOT-2016,2016-05-13,spin_off,5.9789,0.4289 ILG. In no list
+HOT-2016,2016-09-23,final,76.49,$21 and 0.8 Marriott
+HWM,2016-11-01,spin_off,7.3333,1/3 Alcoa. In no list
+HWM,2016-11-08,dividend,0.09,missing at Alpaca. Yahoo divides it by a spin-off that it does not list
+HWM,2020-04-01,spin_off,1.73,0.25 Arconic. Not in the lists. At its first close because it opened with few shares and lost half within two hours
+INFO-2022,2022-02-28,final,107.56,0.2838 S&P Global
+IPG-2025,2025-11-28,final,24.44,0.344 Omnicom
+IR,2020-03-02,split,1,the listed 0.8824 was for the holders of the old Ingersoll Rand
+IR,2020-03-12,dividend,0,paid by the old Ingersoll Rand which is now TT
+JCI,2016-01-20,dividend,0,paid by Tyco which is JCI at Yahoo
+JCI,2016-03-09,dividend,0.29,right at Alpaca. Yahoo has Tyco's
+JCI,2016-04-20,dividend,0,paid by Tyco which is JCI at Yahoo
+JCI,2016-07-20,dividend,0,paid by Tyco which is JCI at Yahoo
+JCI,2016-09-06,dividend,5.7293,merger with Tyco. Cash beside the new shares
+JCI,2016-09-06,split,0.8357,merger with Tyco. The listed 0.955 was for the holders of Tyco
+JCI,2025-09-22,dividend,0.4,Alpaca lists what is left after Irish tax
+JNPR-2025,2025-07-02,final,40,bought for cash
+K-2025,2023-10-02,spin_off,3.45,0.25 WK Kellogg. Alpaca gives no value
+K-2025,2025-12-11,final,83.5,bought for cash
+KSU-2021,2021-12-14,final,292.23,$90 and 2.884 Canadian Pacific
+LEN,2025-01-21,spin_off,11.395,0.5 Millrose. Yahoo values it at $4.52
+LLL-2019,2019-07-01,final,246.69,1.3 Harris
+LLTC-2017,2017-03-13,final,65.07,$46 and 0.2321 Analog Devices
+LMT,2021-03-09,dividend,0,listed by Alpaca but not paid
+LNT,2018-01-30,dividend,0.335,Alpaca has another amount
+LNT,2019-08-14,dividend,0,listed by Alpaca but not paid
+LVLT-2017,2017-11-01,final,53.71,$26.50 and 1.4286 CenturyLink
+MAA,2021-09-14,dividend,0,listed by Alpaca but not paid
+MJN-2017,2016-09-15,dividend,0.4125,missing at Alpaca. The day follows from the other quarters
+MJN-2017,2017-06-15,final,90,bought for cash
+MON-2018,2018-06-07,final,128,bought for cash
+MRO-2024,2024-11-22,final,28.6,0.255 ConocoPhillips
+MTCH,2020-07-01,dividend,3,cash beside the new shares when it left IAC. In no list
+MTCH,2020-07-01,split,1,the listed 3.502 was for the holders of IAC
+MXIM-2021,2021-08-26,final,103.95,0.63 Analog Devices
+NBL-2020,2020-10-05,final,8.56,0.1191 Chevron
+NFX-2019,2019-02-14,final,16.94,2.6719 Encana
+NLSN-2022,2022-10-12,final,28,bought for cash
+NWL-2023,2021-06-30,dividend,0,listed by Alpaca but not paid
+OXY,2020-07-02,spin_off,0.6438,0.125 warrants. In no list
+PBCT-2022,2022-04-04,final,19.47,0.118 M&T Bank
+PCL-2016,2016-02-22,final,36.99,1.6 Weyerhaeuser
+PCP-2016,2016-02-01,final,235,bought for cash
+PGR,2020-01-07,dividend,2.35,Alpaca has another amount
+PNR,2018-05-01,spin_off,21,1 nVent. Yahoo values it at $22.10
+POM-2016,2016-03-24,final,27.25,bought for cash
+PX-2018,2018-10-31,final,161.74,1 Linde
+PXD-2024,2024-05-03,final,268.35,2.3234 ExxonMobil
+QCOM,2018-02-15,dividend,0,listed by Alpaca but not paid
+RAI-2017,2017-07-25,final,65.82,$29.44 and 0.526 British American Tobacco
+RHT-2019,2019-07-09,final,190,bought for cash
+RJF,2023-04-13,split,1,listed by Alpaca but never happened
+RTN-2020,2020-04-03,final,119.07,2.3348 Raytheon Technologies
+RTX,2020-04-03,spin_off,35.625,1 Carrier and 0.5 Otis. Yahoo values them at $31.88
+RVTY,2017-10-06,dividend,0,listed by Alpaca but not paid
+SBNY-2023,2023-03-13,final,0.2,failed. A trade in its first week over the counter from 28 March 2023
+SCG-2019,2019-01-02,final,47.77,0.669 Dominion
+SE-2017,2017-02-27,final,41.16,0.984 Enbridge
+SIVB-2023,2023-03-10,final,0.4,failed. Close of its first day over the counter on 28 March 2023
+SNDK-2016,2016-05-12,final,76.33,$67.50 and 0.2387 Western Digital
+SNI-2018,2018-03-07,final,89.86,$65.82 and 1.0584 Discovery
+SPLS-2017,2017-09-13,final,10.25,bought for cash
+SRE,2016-12-07,dividend,0,listed by Alpaca but not paid
+STE,2025-11-18,dividend,0.63,Alpaca lists what is left after Irish tax
+STI-2019,2019-12-09,final,71.17,1.295 BB&T
+STJ-2017,2017-01-05,final,80.91,$46.75 and 0.8708 Abbott
+SW,2025-11-14,dividend,0.4308,Alpaca lists what is left after Irish tax
+TE-2016,2016-07-01,final,27.55,bought for cash
+TEL,2025-11-21,dividend,0.71,Alpaca lists what is left after Irish tax
+TFCF-2019,2019-03-19,spin_off,13.8,1/3 of the new Fox. In no list
+TFCF-2019,2019-03-19,split,0.736817,the rest of each share was exchanged for the new Fox
+TFCF-2019,2019-03-20,final,49.8,0.4517 Disney
+TFCFA-2019,2019-03-19,spin_off,13.85,1/3 of the new Fox. In no list
+TFCFA-2019,2019-03-19,split,0.736817,the rest of each share was exchanged for the new Fox
+TFCFA-2019,2019-03-20,final,49.8,0.4517 Disney
+TGNA-2017,2017-06-01,spin_off,8.4467,1/3 Cars.com. Alpaca lists it as a split
+TIF-2021,2021-01-07,final,131.5,bought for cash
+TSS-2019,2019-09-18,final,133.06,0.8101 Global Payments
+TT,2025-12-05,dividend,0.94,Alpaca lists what is left after Irish tax
+TWC-2016,2016-05-18,final,210,$100 and 0.4891 the new Charter
+TWTR-2022,2022-10-28,final,54.2,bought for cash
+TWX-2018,2018-06-15,final,100.68,$53.75 and 1.437 AT&T
+TYC-2016,2016-09-06,final,45.52,0.955 Johnson Controls
+VAR-2021,2017-01-30,spin_off,10,0.4 Varex. Alpaca gives no value
+VAR-2021,2021-04-15,final,177.5,bought for cash
+VIAB-2019,2019-12-05,final,24.45,0.59625 ViacomCBS
+VTR,2015-08-18,spin_off,8.517,0.25 Care Capital. Yahoo lists its factor the wrong way round
+WBA-2025,2025-08-28,final,11.98,its last price. $11.45 and a right to later payments
+WCG-2020,2020-01-24,final,350.99,$120 and 3.38 Centene
+WDC,2025-02-24,spin_off,17.5667,1/3 Sandisk. Yahoo values it at $16.77
+WFM-2017,2017-08-28,final,42,bought for cash
+WRK-2024,2016-05-16,spin_off,4.1767,1/6 Ingevity. Alpaca lists it as a split
+WRK-2024,2024-07-08,final,52.4,$5 and 1 Smurfit Westrock
+XEC-2020,2017-09-14,dividend,0,listed by Alpaca but not paid
+XL-2018,2018-09-12,final,57.6,bought for cash
+XLNX-2022,2022-02-14,final,198.88,1.7234 AMD
+XRX-2021,2017-01-03,dividend,0,Yahoo lists the spin-off a second time
+XRX-2021,2017-01-03,spin_off,2.9,0.2 Conduent. Yahoo values it at $2.98
+YHOO-2017,2017-06-19,final,54,1 Altaba

@@ -7,9 +7,10 @@ import pandas as pd
 import pytest
 
 from sharpee.ingestion import Download
+from sharpee.ingestion.provider import KINDS
 from sharpee.ingestion.provider import PRICES as COLUMNS
 from sharpee.ingestion.provider import problems as broken_agreement
-from sharpee.ingestion.tables import KINDS, as_traded, is_split, later_splits, problems, rows, stored
+from sharpee.ingestion.tables import as_traded, is_split, later_splits, problems, rows
 from sharpee.validation.calendar import sessions
 
 DAYS = sessions(date(2025, 11, 3), date(2025, 12, 31))
@@ -87,26 +88,18 @@ def test_one_wrong_price_does_not_hide_a_split_but_two_different_companies_do():
         later_splits(traded(), Download(traded().prices.iloc[:0], traded().actions))
 
 
-def test_both_sources_end_up_in_the_same_form():
-    prices, actions = stored("META", "yfinance", as_traded(adjusted()))
-    other_prices, other_actions = stored("META", "alpaca", traded())
+def test_a_download_is_stored_with_the_values_of_the_source():
+    prices, actions = rows("META", "yfinance", adjusted(4.0))
+    other_prices, other_actions = rows("META", "alpaca", traded())
     assert problems(pd.concat([prices, other_prices]), pd.concat([actions, other_actions])) == []
     assert list(prices.columns) == ["security", "date", *COLUMNS, "source"]
-    assert list(actions["kind"]) == ["dividend", "split", "dividend", "spin_off_factor", "dividend"]
-    assert list(other_actions["kind"]) == ["dividend", "split", "dividend", "spin_off", "dividend"]
-    assert {*actions["kind"], *other_actions["kind"]} == set(KINDS)
-    assert np.allclose(prices["close"], other_prices["close"], atol=1e-4)
-
-
-def test_the_values_of_the_source_can_be_kept_as_well():
-    prices, actions = rows("META", "yfinance", adjusted(4.0))
-    assert problems(prices, actions) == [] and prices["close"].tolist() == adjusted(4.0).prices["close"].tolist()
+    assert prices["close"].tolist() == adjusted(4.0).prices["close"].tolist()
     assert list(actions["kind"]) == ["dividend", "split", "dividend", "split", "dividend"]
+    assert set(other_actions["kind"]) == KINDS
 
 
 def test_a_company_without_corporate_actions():
-    quiet = Download(traded().prices, traded().actions.iloc[:0])
-    prices, actions = stored("META", "alpaca", quiet)
+    prices, actions = rows("META", "alpaca", Download(traded().prices, traded().actions.iloc[:0]))
     assert actions.empty and problems(prices, actions) == []
 
 
@@ -132,5 +125,5 @@ FAULTS = {
 
 @pytest.mark.parametrize("change, message", FAULTS.values(), ids=FAULTS.keys())
 def test_tables_that_break_the_form_are_noticed(change, message):
-    found = problems(*change(*stored("META", "alpaca", traded())))
+    found = problems(*change(*rows("META", "alpaca", traded())))
     assert len(found) == 1 and message in found[0]

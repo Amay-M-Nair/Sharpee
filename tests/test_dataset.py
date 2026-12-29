@@ -68,7 +68,8 @@ def test_yahoo_gives_the_years_before_alpaca(tmp_path):
     good, since, spin_off = answer(early), early >= "2016-01-01", early[60]
     close = good.prices["close"].where(early < spin_off, good.prices["close"] / 1.054).round(2)           # as traded
     daily = {"open": close, "high": close * 1.02, "low": close * 0.98, "close": close}
-    prices = good.prices.assign(**daily, auction_open=close, auction_close=close)
+    whole = close.where(early >= spin_off, close / 1.054) * np.where(early < early[5], 1 - 0.4 / close.iloc[4], 1)
+    prices = good.prices.assign(**daily, auction_open=close, auction_close=close, adj_close=whole)
     adjusted = prices.assign(**{name: price.where(early >= spin_off, price / 1.054) for name, price in daily.items()},
                              **dict.fromkeys(AUCTIONS, np.nan))
     pair = snapshots(
@@ -79,9 +80,9 @@ def test_yahoo_gives_the_years_before_alpaca(tmp_path):
     assert table.index.equals(early) and table["open"].notna().tolist() == since.tolist()
     assert np.allclose(table["close"], close, atol=0.01)
     assert table["source"].tolist() == ["alpaca" if new else "yfinance" for new in since]
-    assert found.actions["kind"].tolist() == ["dividend", "spin_off_factor"] and found.doubts.empty
-    assert found.actions["value"].tolist() == pytest.approx([0.4, 1.054])
-    assert found.actions["source"].tolist() == ["yfinance", "alpaca"]
+    assert found.actions["kind"].tolist() == ["dividend", "spin_off"] and found.doubts.empty
+    assert found.actions["value"].tolist() == pytest.approx([0.4, close.iloc[59] * (1 - 1 / 1.054)], abs=0.01)
+    assert found.actions["source"].tolist() == ["yfinance", "yfinance"]
 
 
 def test_a_damaged_dataset_is_refused_and_a_rebuild_repairs_it(pair, tmp_path):

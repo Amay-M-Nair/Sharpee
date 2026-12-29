@@ -1,9 +1,10 @@
 # Data checks
 
-How wrong prices are kept out. `sharpee check` runs everything on this page on two [downloads](data_fields.md#downloads) of the same
-companies and shows the doubts. `sharpee build` saves the result as [processed data](data_fields.md#processed-data). The code is in
-[`src/sharpee/validation/`](../src/sharpee/validation/), and the limits are in [`validation.yaml`](../configs/validation.yaml). All
-numbers were measured on 29 December 2026, on the whole index since 2016, which is 1.27 million daily prices.
+How wrong prices and returns are kept out. `sharpee check` runs everything on this page on two
+[downloads](data_fields.md#downloads) of the same companies and shows the doubts. `sharpee build` saves the result as
+[processed data](data_fields.md#processed-data). The code is in [`src/sharpee/validation/`](../src/sharpee/validation/), and the limits
+are in [`validation.yaml`](../configs/validation.yaml). All numbers were measured on 29 December 2026, on the whole index since 2016,
+which is 1.27 million daily prices.
 
 ## The open and the close
 
@@ -33,8 +34,45 @@ A price that cannot be trusted is left out. It is never guessed, and never fille
 | No real opening auction: less than $25,000 was traded in it, or there was none | No opening price, so the stock is not traded that day | 837 days, 307 of them on 24 January 2023, when an error at the New York Stock Exchange skipped them |
 | The closing auction is not listed | The day's last trade stands in | 531 days, 362 of them on 12 August 2019, with a median error of 0.1% |
 | A day without volume | Not a trading day. Sources fill such days with the last price | 15 days |
+| The years before 2016 | Yahoo's prices, as traded. They have no official open, and nothing is traded then. They are left out if they don't meet Alpaca's in January 2016 | 2 companies left out: Yahoo's Johnson Controls was Tyco then, and its Match is off by a factor |
 | A dividend is listed twice | It counts once, unless Yahoo says that both were paid. Without Yahoo, different amounts on one day are added | 51 days |
-| The years before 2016 | Yahoo's prices, as traded. They have no official open, and nothing is traded then | |
+| Alpaca lists a dividend after Irish or Dutch tax, or not at all | Yahoo's amount counts | 212 dividends |
+| A spin-off is listed as a split with an odd ratio, such as 1.281 | It is stored in dollars. The ratio says which part of the last close it was | 42 spin-offs |
+| Neither source is right | [Our own table](#our-own-table) counts | 211 entries |
+
+## Returns
+
+A total return is `(price × new shares + cash) / price before − 1`, for each old share. Cash means dividends, and the value of a
+spin-off: the new company's shares at their first official opening price, as if they were sold at once. The code is in
+[`returns.py`](../src/sharpee/preprocessing/returns.py).
+
+**They match Yahoo's adjusted close.** Of 1.37 million daily returns in the index since October 2013, 112 differ by more than 0.1%.
+On 51 of those days, our own table knows that Yahoo is wrong. The other 61 differences are below 0.7%, and all but one come from
+Yahoo's dividends. Most are AT&T's and International Paper's, which are not adjusted for a later spin-off.
+
+### Our own table
+
+[`corporate_actions.csv`](../configs/corporate_actions.csv) holds what neither source has right, with a reason for each entry. An
+entry overrules both sources on that day. Nothing happened if a dividend or spin-off is 0, or a split is 1.
+
+**Splits and spin-offs** (36 entries). Neither source has the spin-offs of Citrix, Biogen and the old Fox, for example, or the
+exchange of Charter's shares in 2016. A [public list](https://stockanalysis.com/actions/spinoffs/) of spin-offs since 2016 names no
+other that gave something to all holders of an index member. For the 52 that Yahoo has, its value was compared with the new
+company's first opening price. The median error is 0.2% of the share price. The 12 that were more than 0.5% off are in the table,
+such as Raytheon's in 2020 (4.4%).
+
+**Dividends** (79 entries). Twelve were CoreSite's, which had the ticker COR before Cencora. Others were never paid, or one source
+has only a part.
+
+**What the shares of companies that left brought** (96 entries). These are all that stopped trading in the index or up to 60 days
+after it, since 2016.
+
+- **93 takeovers:** the cash, and the buyer's shares at their next opening price. Alpaca lists the terms since 2020. The older ones
+  are from general knowledge, and each was tested against the last price. All are within 3%, and a wrong one stood out at once.
+  The last price alone would not do. Index funds sell in the last auction, so it was 2% too low for Chubb and the old DuPont.
+- **3 failed banks:** their first prices over the counter, from the press and Yahoo. SVB's shares fell from $106.04 to $0.40,
+  Signature's from $70 to $0.20, and First Republic's from $3.51 to $0.33.
+- **If a company is not in the table,** a last return of −30% is assumed, and the delisting check names it. Today that is no company.
 
 ## Checks
 
@@ -48,13 +86,14 @@ What the rules do not repair is reported as a doubt. Each check is tested with a
 | Odd volume | Less than 5% of the usual volume, the median of the last 20 days |
 | Jump | More than 25% from one close to the next, unless Yahoo has the same |
 | Reversal | A price at least 15% away from those before and after it, in one direction. It would look like mean reversion |
-| Wrong split | One that leaves a move of more than 15%, or that only one source lists |
+| Wrong split | A split or spin-off that leaves a move of more than 15%, or a spin-off whose value nobody lists |
+| Return | A total return more than 0.5% from that of Yahoo's adjusted close, although the prices agree. Days in our own table are left out |
 | Ticker change | More than 10% on the first day under a new ticker |
-| Delisting | Prices that end more than a day before or after the company left the market |
+| Delisting | Prices that end more than a day before or after the company left the market, or a company that left for an unknown price |
 | Difference | A close more than 0.5% from Yahoo's |
 
 Days that appear twice are refused with the [download](data_fields.md#downloads) already.
 
-**Result for the whole index:** 140 doubts on days in the index. Most are real events, such as 52 large moves, nearly all of
-companies that Yahoo no longer has, or 18 extreme openings, most of them in March 2020 and March 2023. The others are faults in the
-lists of splits and spin-offs. Step 2.4 settles those, and 2.5 explains every doubt that is left.
+**Result for the whole index:** 116 doubts on days in the index. 49 are large moves of companies that Yahoo no longer has. 33 are
+closes that differ from Yahoo's. 18 are extreme openings, most of them in March 2020 and March 2023, and 11 come from AT&T's
+dividends at Yahoo. Step 2.5 explains each of them.

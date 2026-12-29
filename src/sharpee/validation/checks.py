@@ -13,6 +13,7 @@ import pandas as pd
 
 from ..config import Validation
 from ..ingestion.provider import DAY, Download
+from ..preprocessing.returns import given
 from .calendar import sessions
 
 
@@ -20,7 +21,7 @@ from .calendar import sessions
 class Company:
     """What the rules made of it, with the first day of each ticker, and the first and last trading day.
 
-    other: the second source, as traded, if it has the company.
+    other: the second source, as traded, if it has the company. settled: the days in our own table.
     """
 
     data: Download
@@ -28,16 +29,15 @@ class Company:
     first: pd.Timestamp
     last: pd.Timestamp
     other: Download | None = None
+    settled: tuple[pd.Timestamp, ...] = ()
 
     @property
     def prices(self) -> pd.DataFrame:
         return self.data.prices
 
     @cached_property
-    def factor(self) -> pd.Series:
-        """New shares per old share, by day."""
-        splits = self.data.actions[self.data.actions["kind"].isin(["split", "spin_off_factor"])]["value"]
-        return splits.groupby(level=0).prod().reindex(self.prices.index, fill_value=1.0)
+    def given(self) -> pd.DataFrame:
+        return given(self.data.actions, self.prices.index)
 
     @cached_property
     def other_close(self) -> pd.Series:
@@ -45,8 +45,8 @@ class Company:
         return close.reindex(self.prices.index)
 
     def moves(self, prices: pd.Series) -> pd.Series:
-        """From one close to the next, without splits."""
-        return prices * self.factor / prices.shift() - 1
+        """Total returns from one close to the next."""
+        return (prices * self.given["split"] + self.given["cash"]) / prices.shift() - 1
 
 
 Doubts = Iterator[tuple[pd.Timestamp, str]]
@@ -99,9 +99,10 @@ def jumps(c: Company, limits: Validation) -> Doubts:
 
 def reversals(c: Company, limits: Validation) -> Doubts:
     """Prices that jump and come back, which look like mean reversion."""
-    p, after = c.prices, c.factor.shift(-1)
-    before, following = p["close"].shift() / c.factor, p["close"].shift(-1) * after
-    around = {"open": (before, p["close"]), "close": (before, following, p["open"], p["open"].shift(-1) * after)}
+    p, split, cash = c.prices, c.given["split"], c.given["cash"]
+    before = (p["close"].shift() - cash) / split
+    close, start = (p[column].shift(-1) * split.shift(-1) + cash.shift(-1) for column in ("close", "open"))
+    around = {"open": (before, p["close"]), "close": (before, close, p["open"], start)}
     for column, others in around.items():
         away = pd.concat([p[column] / other - 1 for other in others], axis=1)
         known = away.iloc[:, :2].notna().all(axis=1)                        # the opening prices can be missing
@@ -112,15 +113,28 @@ def reversals(c: Company, limits: Validation) -> Doubts:
 
 
 def wrong_splits(c: Company, limits: Validation) -> Doubts:
-    """A split has to explain the day's move, and both sources have to list it."""
-    move = c.moves(c.prices["close"])
-    for day, value in move[(c.factor != 1) & (move.abs() > limits.max_split_move)].items():
-        yield day, f"a split of {c.factor[day]:.4g} leaves a move of {value:+.0%}"
-    if c.other:
-        mine, others = (d.actions[d.actions["kind"] != "dividend"] for d in (c.data, c.other))
-        for day in mine.index.symmetric_difference(others.index).unique().intersection(c.prices.index):
-            who, table = ("the second", others) if day in others.index else ("the first", mine)
-            yield day, f"a split or spin-off that only {who} source lists, {table.loc[[day], 'value'].iloc[0]:.4g}"
+    """A split or spin-off has to explain the day's move."""
+    move, actions = c.moves(c.prices["close"]), c.data.actions
+    for day, kind, value in actions[actions["kind"].isin(["split", "spin_off"])][["kind", "value"]].itertuples():
+        name = "a split of " if kind == "split" else "a spin-off worth $"
+        if np.isnan(value):
+            yield day, "a spin-off whose value nobody lists"
+        elif abs(move.get(day, 0)) > limits.max_split_move:
+            yield day, f"{name}{value:.4g} leaves a move of {move[day]:+.0%}"
+
+
+def returns(c: Company, limits: Validation) -> Doubts:
+    """Total returns against those of the second source's adjusted close, where the prices agree.
+
+    Days in our own table are left out. There, the second source is known to be wrong.
+    """
+    close, theirs = c.prices["close"], c.other_close
+    adjusted = (c.other.prices["adj_close"] if c.other else theirs).reindex(close.index)
+    mine = close * c.given["split"] / (close.shift() - c.given["cash"]) - 1          # it reinvests all payments
+    away = mine - (adjusted / adjusted.shift() - 1)
+    same = (close / close.shift() - theirs / theirs.shift()).abs() < limits.max_difference
+    for day in close.index[(away.abs() > limits.max_difference) & same & ~close.index.isin(list(c.settled))]:
+        yield day, f"a total return {away[day]:+.1%} from that of the second source"
 
 
 def ticker_changes(c: Company, limits: Validation) -> Doubts:
@@ -140,6 +154,8 @@ def delistings(c: Company, limits: Validation) -> Doubts:
         yield last, f"the prices end {early} trading days before the company left the market"
     if late > 1:
         yield last, f"the prices go on for {late} trading days after the company left the market"
+    if (c.data.actions["source"] == "assumed").any():
+        yield last, "it left the market, and nobody has looked up what its shares brought"
 
 
 def differences(c: Company, limits: Validation) -> Doubts:
@@ -153,8 +169,8 @@ def differences(c: Company, limits: Validation) -> Doubts:
 
 CHECKS = {
     "missing day": missing_days, "closed day": closed_days, "invalid price": invalid_prices, "odd volume": odd_volume,
-    "jump": jumps, "reversal": reversals, "wrong split": wrong_splits, "ticker change": ticker_changes,
-    "delisting": delistings, "difference": differences,
+    "jump": jumps, "reversal": reversals, "wrong split": wrong_splits, "return": returns,
+    "ticker change": ticker_changes, "delisting": delistings, "difference": differences,
 }
 
 

@@ -4,7 +4,7 @@ How prices, corporate actions and companies are stored, whatever source they com
 [`src/sharpee/ingestion/`](../src/sharpee/ingestion/) and [`src/sharpee/preprocessing/`](../src/sharpee/preprocessing/).
 
 **Everything is as traded:** the dollars and shares that people saw on that day. Prices and corporate actions are separate
-tables, so that nobody has to guess what a price already contains. Step 2.4 builds returns from both.
+tables, so that nobody has to guess what a price already contains. [Returns](data_checks.md#returns) are built from both.
 
 ## Prices
 
@@ -29,12 +29,12 @@ A missing price stays missing. It is never filled with the previous close.
 
 One row per event and source, on the first day without the right to it.
 
-| Kind | Value |
-|---|---|
-| `dividend` | Dollars per share, as paid |
-| `split` | New shares per old share |
-| `spin_off` | Shares of the new company per share. This is how Alpaca lists it |
-| `spin_off_factor` | The price with the new company, divided by the price without it. This is how Yahoo lists it, and Alpaca before about 2020 |
+| Kind | In a download | In the [processed data](#processed-data) |
+|---|---|---|
+| `dividend` | Dollars per share, as paid | The same |
+| `split` | New shares per old share. Yahoo also lists spin-offs here, and so does Alpaca before about 2020: the price with the new company, divided by the price without it | New shares per old share |
+| `spin_off` | Shares of the new company per share. Only Alpaca has it | The value of those shares, in dollars per old share |
+| `final` | | What a share brought when the company left the market, in dollars, on the first day without trading |
 
 ## Companies
 
@@ -81,8 +81,9 @@ digit each time.
 
 `sharpee build ALPACA_ID YFINANCE_ID` turns two downloads into the data that every later step uses. It applies the
 [rules](data_checks.md#rules): everything is as traded, the open and the close are the official auctions, and Yahoo gives the years
-before 2016. `adj_close` and the auction columns are gone, because they have done their job. What the checks still doubt is saved
-beside the prices.
+before 2016. The corporate actions are one list, in which `source` says where each one comes from: `alpaca`, `yfinance`, or
+`own` for [our own table](data_checks.md#our-own-table). `adj_close` and the auction columns are gone, because they have done their
+job. What the checks still doubt is saved beside the prices.
 
 **The same downloads always give the same files.** The ID, such as `clean-e18d1036`, comes from their checksums, so equal data has
 an equal name. After a rebuild, the command says whether it is the same as before. Only committed code can build, and the manifest

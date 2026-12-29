@@ -19,7 +19,7 @@ from ..config import DATA, load_settings
 from ..ingestion.alpaca import Alpaca
 from ..ingestion.provider import DAY
 from ..ingestion.snapshots import SnapshotError, open_snapshot, read, read_manifest, write, write_manifest
-from ..ingestion.tables import ACTIONS, stored
+from ..ingestion.tables import ACTIONS
 from ..registry import checksum, commit, uncommitted
 from ..validation.validate import validate
 
@@ -41,14 +41,13 @@ def build(alpaca: str, yfinance: str, folder: Path = DATA) -> tuple[Dataset, boo
         raise SnapshotError(f"commit the code first, or this data could never be built again:\n{changes}")
     one, other = open_snapshot(alpaca, folder), open_snapshot(yfinance, folder)
     companies, doubts = validate(one, other, load_settings().validation)
-    parts = [stored(security, "", data) for security, data in companies.items()]
-    prices, actions = (pd.concat(tables, ignore_index=True) for tables in zip(*parts, strict=True))
-    for table in (prices, actions):                     # Yahoo's years come first
-        table["source"] = np.where(table["date"] < pd.Timestamp(Alpaca.first_day), "yfinance", "alpaca")
+    prices, actions = (pd.concat({security: getattr(data, name) for security, data in companies.items()},
+                                 names=["security"]).reset_index() for name in ("prices", "actions"))
+    prices["source"] = np.where(prices["date"] < pd.Timestamp(Alpaca.first_day), "yfinance", "alpaca")
     aside = folder / "processed" / f".new-{uuid.uuid4().hex}"
     aside.mkdir(parents=True)
-    files = write({"prices": prices[list(PRICES)].astype(PRICES), "actions": actions.astype(ACTIONS), "doubts": doubts},
-                  aside)
+    files = write({"prices": prices[list(PRICES)].astype(PRICES), "actions": actions[list(ACTIONS)].astype(ACTIONS),
+                   "doubts": doubts}, aside)
     name = f"clean-{checksum(files)[:8]}"
     shutil.rmtree(folder / "processed" / name, ignore_errors=True)            # the same data, or a damaged copy of it
     aside.rename(folder / "processed" / name)

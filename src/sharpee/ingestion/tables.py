@@ -6,18 +6,12 @@ import numpy as np
 import pandas as pd
 
 from ..config import LAST_OPEN_DATE
-from .provider import DAY, Download
+from .provider import DAY, KINDS, Download
 from .provider import PRICES as COLUMNS
 from .securities import known
 
 PRICES = {"security": "str", "date": DAY, **dict.fromkeys(COLUMNS, "float64"), "source": "str"}
 ACTIONS = {"security": "str", "date": DAY, "kind": "str", "value": "float64", "source": "str"}
-KINDS = {
-    "dividend": "dollars per share, as paid",
-    "split": "new shares per old share",
-    "spin_off": "shares of the new company per share",
-    "spin_off_factor": "the price with the new company, divided by the price without it",
-}
 
 
 def nearest_split(ratio: float) -> float:
@@ -74,14 +68,6 @@ def rows(security: str, source: str, download: Download) -> tuple[pd.DataFrame, 
     return prices, actions
 
 
-def stored(security: str, source: str, download: Download) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """The same with spin-offs told from splits. The download has to be as traded."""
-    actions = download.actions.copy()
-    odd = (actions["kind"] == "split") & ~actions["value"].map(is_split).astype(bool)
-    actions["kind"] = actions["kind"].mask(odd, "spin_off_factor")
-    return rows(security, source, Download(download.prices, actions))
-
-
 def problems(prices: pd.DataFrame, actions: pd.DataFrame) -> list[str]:
     """Where the two tables break this form."""
     found = []
@@ -100,7 +86,7 @@ def problems(prices: pd.DataFrame, actions: pd.DataFrame) -> list[str]:
             found.append(f"the {name} have a row without a day")
     if prices.duplicated(["security", "date", "source"]).any():
         found.append("a company has two prices from one source on one day")
-    if unknown := set(actions["kind"]) - set(KINDS):
+    if unknown := set(actions["kind"]) - KINDS:
         found.append(f"unknown kind of action: {', '.join(sorted(unknown))}")
     if not (actions["value"] > 0).all():
         found.append("an action has no positive value")

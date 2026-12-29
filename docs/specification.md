@@ -130,7 +130,8 @@ and none from 2020 on. The project uses its own copy, with permanent company IDs
 | Earn the return | From the open of `t+1` to the open of `t+2`, dividends included |
 
 The open and the close are the official auctions on the stock's main exchange. A stock without an opening auction is not traded
-that day ([data checks](data_checks.md)).
+that day ([data checks](data_checks.md)). New shares from a spin-off count as sold at their first opening price. A company that leaves
+the market brings what its holders got, or −30% if nobody knows.
 
 ## Costs
 
@@ -288,4 +289,5 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 29 December 2026 | The list of index members is a corrected copy in `configs/`, with a permanent ID for each company | Four ticker changes in the source were a day off, and seven tickers passed to another company without a note |
 | 29 December 2026 | Gate 1 names the three companies that failed while in the index, and says when a member-day has a price | Software needs both to answer the gate. The pass marks are the same |
 | 29 December 2026 | Alpaca is the main source from 2016 on, instead of yfinance | The author's decision. It has every company of the index, while Yahoo lacks 128 of 706 and drops more as they leave the market |
+| 29 December 2026 | Spin-offs count at the new company's first opening price, and a company that leaves the market brings what its holders got | "Final return" was not defined, and spin-offs were not mentioned |
 | 29 December 2026 | The open and the close are defined as the official auctions | On 13% of the days, the daily open is another exchange's first trade and more than 0.1% off. An order for the open is filled in the auction |

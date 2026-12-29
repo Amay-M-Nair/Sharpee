@@ -1,4 +1,4 @@
-# When a price is doubted (docs/data_checks.md). Shares are of the price, 0.25 means 25%.
+# When a price or return is doubted (docs/data_checks.md). Shares are of the price, 0.25 means 25%.
 min_auction: 25000                # dollars; a smaller opening auction is not the one on the main exchange
 max_move: 0.25                    # from one close to the next
 max_reversal: 0.15                # a price that far from those before and after it, in one direction
@@ -7,3 +7,4 @@ max_ticker_move: 0.10             # on the first day under a new ticker
 max_difference: 0.005             # between the closing prices of the two sources
 max_outside: 0.005                # of an auction price beyond the day's highest or lowest price
 min_volume: 0.05                  # of the usual volume, the median of the last 20 days
+unknown_final: -0.30              # last return of a company that left, if nobody knows what its shares brought

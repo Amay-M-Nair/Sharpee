@@ -11,7 +11,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
-| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 3 |
+| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 4 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
@@ -134,25 +134,16 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
   The open and the close are now the official auction prices, which Alpaca has for every company.
 - [x] **2.3 Storage:** [`sharpee build`](data_fields.md#processed-data) makes the data for the later steps from two downloads. Built
   again, it has the same checksums. The [layout](data_fields.md#where-everything-is) is the proposal's, and only manifests are public.
-- [ ] **2.4 Corporate actions and delistings (new)** · `src/sharpee/preprocessing/`
-  - *Why added:* it is a box in the proposal's pipeline without tasks, and Rule 2 depends on it.
-  - [ ] Build total returns from raw prices, splits, dividends and spin-offs, and compare them with the provider's adjusted
-    close. Alpaca's own is wrong for some spin-offs and on the days of ticker changes, and it lists takeovers only since about 2020.
-    The test of 1.2 did this for twelve stocks: `git show 4dd062a:scripts/feasibility.py`.
-  - [ ] Settle the splits and spin-offs that only one source lists, or that don't fit the price. `sharpee check` names them.
-  - [ ] Settle the [387 dividends](data_sources.md#alpaca) that differ between the sources.
-  - [ ] Work out by hand what no list has right: Howmet's spin-off of 2020 is missing at Yahoo, TEGNA's of 2017 is wrong at
-    Alpaca, and Johnson Controls' holders got shares and cash when it merged with Tyco in 2016.
-  - [ ] Give every company that left a final return: the cash price for a takeover, the real last price for a failure. If
-    it is unknown, use −30% and test −100%.
-  - *Done when:* NVIDIA's splits, one spin-off, Twitter and SVB match a calculation by hand.
+- [x] **2.4 Corporate actions and delistings (new):** [total returns](data_checks.md#returns) match Yahoo's adjusted close on all but
+  112 of 1.37 million days, and nearly all of those are Yahoo's errors. What neither source has right is in
+  [our own table](data_checks.md#our-own-table), with the final value of all 96 companies that left the market.
 - [ ] **2.5 Full download (new)** · `reports/coverage.md`
   - *Why added:* the proposal forbids the full download before Gate 1 but never schedules it.
   - [ ] Download the 100 development stocks and SPY, then every index member since October 2013. Let a download go on after a lost
     connection: Alpaca needs over 20 minutes for the whole index, and today one failed request ends everything.
   - [ ] Look for companies that changed their ticker shortly before they joined the index. Their dividends from before the change are
     missing, and so are all of Ingersoll Rand's days as GDI, because another company had its ticker until March 2020.
-  - [ ] Explain every doubt that `sharpee check` leaves on days in the index, about 140, and on the days before that PCA and OU read,
+  - [ ] Explain every doubt that `sharpee check` leaves on days in the index, about 120, and on the days before that PCA and OU read,
     about 20.
   - [ ] Build the point-in-time set month by month, using only what was known on the day of the choice.
   - [ ] Apply the $5 minimum to the price **as traded that day**. Version 1 used the adjusted price, so a later split could

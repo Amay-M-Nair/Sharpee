@@ -52,6 +52,7 @@ class Validation:
     max_difference: float = limits(above=0, high=0.1)
     max_outside: float = limits(low=0, high=0.1)
     min_volume: float = limits(low=0, high=1)
+    unknown_final: float = limits(low=-1, high=0)
 
 
 @dataclass(frozen=True)
