@@ -3,8 +3,8 @@
 How wrong prices and returns are kept out. `sharpee check` runs everything on this page on two
 [downloads](data_fields.md#downloads) of the same companies and shows the doubts. `sharpee build` saves the result as
 [processed data](data_fields.md#processed-data). The code is in [`src/sharpee/validation/`](../src/sharpee/validation/), and the limits
-are in [`validation.yaml`](../configs/validation.yaml). All numbers were measured on 29 December 2026, on the whole index since 2016,
-which is 1.27 million daily prices.
+are in [`validation.yaml`](../configs/validation.yaml). All numbers were measured on 29 and 30 December 2026, on the whole index since
+2016, which is 1.27 million daily prices.
 
 ## The open and the close
 
@@ -38,7 +38,7 @@ A price that cannot be trusted is left out. It is never guessed, and never fille
 | A dividend is listed twice | It counts once, unless Yahoo says that both were paid. Without Yahoo, different amounts on one day are added | 51 days |
 | Alpaca lists a dividend after Irish or Dutch tax, or not at all | Yahoo's amount counts | 212 dividends |
 | A spin-off is listed as a split with an odd ratio, such as 1.281 | It is stored in dollars. The ratio says which part of the last close it was | 42 spin-offs |
-| Neither source is right | [Our own table](#our-own-table) counts | 211 entries |
+| Neither source is right | [Our own table](#our-own-table) counts | 216 entries |
 
 ## Returns
 
@@ -46,9 +46,9 @@ A total return is `(price × new shares + cash) / price before − 1`, for each 
 spin-off: the new company's shares at their first official opening price, as if they were sold at once. The code is in
 [`returns.py`](../src/sharpee/preprocessing/returns.py).
 
-**They match Yahoo's adjusted close.** Yahoo has 1.37 million of the daily returns in the index since October 2013, and 112 of them
-differ by more than 0.1%. On 51 of those days, our own table knows that Yahoo is wrong. The other 61 differences are below 0.7%, and
-all but one come from Yahoo's dividends. Most are AT&T's and International Paper's, which are not adjusted for a later spin-off.
+**They match Yahoo's adjusted close.** Yahoo has 1.37 million of the daily returns in the index since October 2013, and 111 of them
+differ by more than 0.1%. On 51 of those days, our own table knows that Yahoo is wrong. The other 60 differences are below 0.7% and
+come from Yahoo's dividends. Most are AT&T's and International Paper's, which are not adjusted for a later spin-off.
 The companies that Yahoo lacks can't be compared like this. For them, every large fall at the open and every gap between dividends was
 looked through instead.
 
@@ -63,8 +63,11 @@ other that gave something to all holders of an index member. For the 52 that Yah
 company's first opening price. The median error is 0.2% of the share price. The 12 that were more than 0.5% off are in the table,
 such as Raytheon's in 2020 (4.4%).
 
-**Dividends** (79 entries). Twelve were CoreSite's, which had the ticker COR before Cencora. Others were never paid, or one source
-has only a part.
+**Dividends** (83 entries). Where a ticker passed to another company, Yahoo can mix the two. Twelve were CoreSite's, which had `COR`
+before Cencora, and four the old Ingersoll Rand's. Others were never paid, or one source has only a part.
+
+**A closing price** (1 entry). On 13 March 2020, trading in Royal Caribbean was halted at 14:57, at $32.33. Alpaca's close is $28.94, from
+one trade of 100 shares after the end.
 
 **What the shares of companies that left brought** (96 entries). These are all that stopped trading in the index or up to 60 days
 after it, since 2016.
@@ -78,7 +81,9 @@ after it, since 2016.
 
 ## Checks
 
-What the rules do not repair is reported as a doubt. Each check is tested with an error planted on purpose.
+What the rules do not repair is reported as a doubt. Each check is tested with an error planted on purpose. A doubt matters if a later
+step reads that day: for a member of the index, its time in it and the 564 trading days before, and every day of SPY and the
+development stocks.
 
 | Check | What it doubts |
 |---|---|
@@ -96,6 +101,14 @@ What the rules do not repair is reported as a doubt. Each check is tested with a
 
 Days that appear twice are refused with the [download](data_fields.md#downloads) already.
 
-**Result for the whole index:** 116 doubts on days in the index. 49 are large moves of companies that Yahoo no longer has. 33 are
-closes that differ from Yahoo's. 18 are extreme openings, most of them in March 2020 and March 2023, and 11 come from AT&T's
-dividends at Yahoo. Step 2.5 explains each of them.
+**Result for the whole index:** 130 doubts on days that a later step reads. Each has an explanation in
+[`explained_doubts.csv`](../configs/explained_doubts.csv), and `sharpee check` shows only new ones.
+
+| Doubts | Explanation |
+|---|---|
+| 50 jumps | Real, of companies that Yahoo no longer has: takeovers, results, and the crash of March 2020 |
+| 33 different closes | Yahoo is wrong in 17. It often repeats the day before when a ticker is new, and the minutes before the end confirm our official auction. 16 are from 12 August 2019, when no closing auctions are listed and the last trade stands in |
+| 22 extreme openings | Real: large auctions, often after a halt, and trades at the same price in the next minute. 13 are from March 2020 and March 2023 |
+| 12 missing days | Mostly days before the official start of a spin-off, and two halts of Biogen |
+| 11 returns | AT&T's dividends at Yahoo |
+| 2 others | The first day after a spin-off of DuPont, and a day on which Yahoo repeats the one before |

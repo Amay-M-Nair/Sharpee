@@ -1,0 +1,21 @@
+{
+  "id": "clean-d1919beb",
+  "built": "2026-12-29T18:56:12+00:00",
+  "code": "f52ece126cdec2247bdea96ecb2913ba521c60ab",
+  "from": {
+    "alpaca-20261229-184433": "b4aa0e0942343239618d55c81eb2573be3078602868b84cea2cb3a01222fe4ae",
+    "yfinance-20261229-180639": "2ed26acd1f49ad6ed578fab57fe188129747b7a4fc4bcebfcd9441bf4232d28b"
+  },
+  "first": "2013-10-01",
+  "last": "2025-12-31",
+  "adjustment": "none, as traded",
+  "companies": 728,
+  "left_out": [],
+  "doubts": 130,
+  "files": {
+    "actions.parquet": "b4e1bc4dfb48f723d75b52cefcceca3990d567bd15567c40f362ff9667fafbe1",
+    "doubts.parquet": "70f40d62dcd637051545d6381105a022b70906ce83a1cee17e48eb030e696aaa",
+    "prices.parquet": "1a8806b38b66045adb381a11c3dd014bcd27d4675c233bab96e18964784e4785"
+  },
+  "checksum": "196dacd1c21b2d1c036ea60f23ee7e1602532aab1da016e78c265b61568b7591"
+}

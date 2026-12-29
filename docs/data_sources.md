@@ -31,7 +31,8 @@ prices, and gives the years before 2016.
 
 - **Old tickers** go to other companies: `FB` is a fund since 2025, and `CPWR` is no longer Compuware. `SBNY` is still Signature Bank,
   but only what was left of its shares after it had failed. `JCI` before September 2016 is Tyco, which Johnson Controls merged
-  with. `COR` has twelve dividends of CoreSite, which had this ticker until 2021.
+  with. `COR` has twelve dividends of CoreSite, and `IR` four of the old Ingersoll Rand, which had these tickers before.
+- **New tickers:** on the first day under a new one, the close is often still that of the day before.
 - **Opening prices** are the day's first trade on any exchange, like Alpaca's daily ones, and [not the official open](data_checks.md).
 - **Dividends** from before a spin-off are sometimes adjusted for it like the prices, and sometimes not, as for AT&T in 2022. 28 on index
   days since 2016 are missing, such as three of Everest's, and two of Broadcom's in 2018 are doubled.

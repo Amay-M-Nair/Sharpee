@@ -68,10 +68,18 @@ two companies into one series. Under `FOXA`, the old Fox closed at $51 on 18 Mar
 Nobody lost that money, but a backtest would believe it. So each ticker is asked for on its own, and never on days when another
 company in the index had it.
 
+**Before it joined the index,** a company is asked for by its first ticker in it. Four had another one until shortly before:
+Ingersoll Rand (`GDI`), Evergy (`WR`), IHS Markit (`MRKT`) and Envision (`AMSG`). They are in
+[`securities.py`](../src/sharpee/ingestion/securities.py), and their prices go on without a jump.
+
 ## Downloads
 
 `sharpee download alpaca META TWTR-2022` asks a source for companies by their ID, on all days on which they traded, and saves what
-it has. A download is never changed. Its own ID is the source and the time in UTC, such as `alpaca-20261229-150258`.
+it has. Without an ID, it takes every company of the index and SPY, which needs 20 minutes at Alpaca and 3 at Yahoo. A download is
+never changed. Its own ID is the source and the time in UTC, such as `alpaca-20261229-184433`.
+
+**If it stops,** for example because the connection is lost for more than eight minutes, the same command goes on where it stopped.
+Until then, the answers wait in a folder `.unfinished-…`.
 
 It keeps the source's own values. So Yahoo's prices are still [adjusted for later splits](#yahoos-prices-back-to-what-they-were), and
 a dividend can appear twice. Another download from Yahoo never gives the same file, because its `adj_close` differs in the seventh
@@ -85,9 +93,24 @@ before 2016. The corporate actions are one list, in which `source` says where ea
 `own` for [our own table](data_checks.md#our-own-table). `adj_close` and the auction columns are gone, because they have done their
 job. What the checks still doubt is saved beside the prices.
 
-**The same downloads always give the same files.** The ID, such as `clean-bcd09939`, comes from their checksums, so equal data has
+**The same downloads always give the same files.** The ID, such as `clean-d1919beb`, comes from their checksums, so equal data has
 an equal name. After a rebuild, the command says whether it is the same as before. Only committed code can build, and the manifest
 names the commit.
+
+## The stocks of each month
+
+```python
+market = load("clean-d1919beb", "point_in_time")          # from sharpee.preprocessing.universe
+with new_run("tuning", model="ou", data=market, ...) as run:
+```
+
+`load` opens a dataset together with a universe: `point_in_time`, `development`, or `index_members` for Gate 4. `market.chosen` says
+for each day and company whether it belongs to the universe. The choice follows the
+[specification](specification.md#the-two-datasets), on the last trading day of the month before. Changing every later price in the
+real data, at six different days, changed no choice made until then.
+
+**The data names its own universe in the log.** Nobody can type `point_in_time` or `development` by hand any more, so a run cannot
+be logged under the wrong one.
 
 ## Where everything is
 

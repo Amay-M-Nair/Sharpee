@@ -11,7 +11,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
-| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 4 |
+| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
@@ -126,7 +126,7 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 ## Phase 2: Data engineering and preprocessing
 
-*Goal: a dataset that can be rebuilt exactly, and that catches its own errors.*
+*Done. The [dataset](../reports/dataset.md) can be rebuilt exactly, and it catches its own errors.*
 
 - [x] **2.1 Ingestion pipeline:** [every download](data_fields.md#downloads) has its own folder and is never changed. One altered byte
   is caught, no source can be asked for 2026, and data that breaks the form goes to quarantine.
@@ -135,24 +135,14 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 - [x] **2.3 Storage:** [`sharpee build`](data_fields.md#processed-data) makes the data for the later steps from two downloads. Built
   again, it has the same checksums. The [layout](data_fields.md#where-everything-is) is the proposal's, and only manifests are public.
 - [x] **2.4 Corporate actions and delistings (new):** [total returns](data_checks.md#returns) match Yahoo's adjusted close on all but
-  112 of 1.37 million days, and nearly all of those are Yahoo's errors. What neither source has right is in
+  111 of 1.37 million days, and nearly all of those are Yahoo's errors. What neither source has right is in
   [our own table](data_checks.md#our-own-table), with the final value of all 96 companies that left the market.
-- [ ] **2.5 Full download (new)** · `reports/coverage.md`
-  - *Why added:* the proposal forbids the full download before Gate 1 but never schedules it.
-  - [ ] Download the 100 development stocks and SPY, then every index member since October 2013. Let a download go on after a lost
-    connection: Alpaca needs over 20 minutes for the whole index, and today one failed request ends everything.
-  - [ ] Look for companies that changed their ticker shortly before they joined the index. Their dividends from before the change are
-    missing, and so are all of Ingersoll Rand's days as GDI, because another company had its ticker until March 2020.
-  - [ ] Explain every doubt that `sharpee check` leaves on days in the index, about 120, and on the days before that PCA and OU read,
-    about 20.
-  - [ ] Build the point-in-time set month by month, using only what was known on the day of the choice.
-  - [ ] Apply the $5 minimum to the price **as traded that day**. Version 1 used the adjusted price, so a later split could
-    remove a stock from the past.
-  - [ ] Let the loader hand over the name of the universe with the prices, so that a run cannot be logged under the wrong one.
-  - *Done when:* changing a future price changes nothing in any past universe.
+- [x] **2.5 Full download (new):** the [whole index](../reports/dataset.md) is on disk, 728 companies since October 2013, and a download
+  that stops goes on where it was. Every doubt that matters has a [written explanation](data_checks.md#checks). The
+  [stocks of each month](data_fields.md#the-stocks-of-each-month) are chosen from nothing that came later, at the price as traded, and
+  the data names its own universe in the log.
 
-**Gate 2: can the dataset be trusted and rebuilt?** Pass mark in the [specification](specification.md#gates).
-**If no:** stay in Phase 2.
+**Gate 2** passed on 29 December 2026 ([answer](gates.md)).
 
 ## Phase 3: Statistical foundation and rolling PCA
 

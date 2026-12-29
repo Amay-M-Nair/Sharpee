@@ -31,3 +31,12 @@ The test was whether these questions can be answered from the specification alon
 
 **Main source:** Alpaca from 2016 on, for every company. yfinance gives the years before 2016, and checks Alpaca's prices. Decided
 by the author on 29 December 2026 ([D9](overhaul_plan.md#decisions)).
+
+## Gate 2: can the dataset be trusted and rebuilt?
+
+**Passed on 29 December 2026.** Decided by software, from run 0009.
+
+| Pass mark | Result | Passed? |
+|---|---|---|
+| Every validation check passes or has a written explanation | 130 doubts, none of them without an explanation | Yes |
+| A rebuild gives the same checksums | the same | Yes |

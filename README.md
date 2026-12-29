@@ -47,14 +47,14 @@ experiment and checks that no record was changed or removed.
 
 Prices come from free sources only. Most need no account, and [docs/data_sources.md](docs/data_sources.md) says how to get the
 one free key. `sharpee sources` tests the connections, `sharpee download` [saves prices](docs/data_fields.md#downloads) on your machine,
-`sharpee check` looks for wrong ones, and `sharpee build` makes the data for the later steps.
+`sharpee check` looks for wrong ones, and `sharpee build` makes the [data](reports/dataset.md) for the later steps.
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
 | `src/sharpee/` | The code |
-| `configs/` | Settings, which company had which ticker in the S&P 500, and the corporate actions that no source has right |
+| `configs/` | Settings, and what we looked up ourselves: tickers in the S&P 500, corrections, and explained doubts |
 | `tests/` | Tests, run on GitHub on Windows and Linux |
 | `reports/` | Results, with the experiment log in `reports/runs/` |
 | `scripts/` | Checks that are run by hand, such as the count for Gate 1 |
