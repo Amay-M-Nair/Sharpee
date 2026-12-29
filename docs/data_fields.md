@@ -1,7 +1,7 @@
 # Data fields
 
 How prices, corporate actions and companies are stored, whatever source they come from. The code is in
-[`src/sharpee/ingestion/`](../src/sharpee/ingestion/).
+[`src/sharpee/ingestion/`](../src/sharpee/ingestion/) and [`src/sharpee/preprocessing/`](../src/sharpee/preprocessing/).
 
 **Everything is as traded:** the dollars and shares that people saw on that day. Prices and corporate actions are separate
 tables, so that nobody has to guess what a price already contains. Step 2.4 builds returns from both.
@@ -14,9 +14,9 @@ One row per company, day and source.
 |---|---|---|
 | `security` | Permanent ID of the company, see [below](#companies) | Following a company through ticker changes |
 | `date` | Trading day in New York | |
-| `open` | In a download, the day's first trade, in dollars. After the [checks](data_checks.md), the opening auction | Filling trades |
+| `open` | In a download, the day's first trade, in dollars. In the [processed data](#processed-data), the opening auction | Filling trades |
 | `high`, `low` | Highest and lowest price | Finding wrong prices |
-| `close` | In a download, the day's last trade. After the checks, the closing auction | Signals, and the $5 minimum |
+| `close` | In a download, the day's last trade. In the processed data, the closing auction | Signals, and the $5 minimum |
 | `volume` | Shares traded | Choosing the most traded stocks |
 | `adj_close` | The source's own price, adjusted for everything | Checking our returns, nothing else |
 | `auction_open`, `auction_close` | Price of the official auctions on the stock's main exchange. Only Alpaca has them | Becoming the open and the close |
@@ -27,7 +27,7 @@ A missing price stays missing. It is never filled with the previous close.
 
 ## Corporate actions
 
-One row per event and source, on the first day without the right to it. In a download, a dividend can appear twice.
+One row per event and source, on the first day without the right to it.
 
 | Kind | Value |
 |---|---|
@@ -71,16 +71,36 @@ company in the index had it.
 ## Downloads
 
 `sharpee download alpaca META TWTR-2022` asks a source for companies by their ID, on all days on which they traded, and saves what
-it has. A download is never changed. Its own ID is the source and the time in UTC, such as `alpaca-20261229-134840`.
+it has. A download is never changed. Its own ID is the source and the time in UTC, such as `alpaca-20261229-150258`.
 
-| In `data/` | Contents |
-|---|---|
-| `raw/<source>/<ID>/` | Prices and corporate actions with the source's own values. Yahoo's are still [adjusted for later splits](#yahoos-prices-back-to-what-they-were). `tickers` says what each company was asked for by, and on which days |
-| `manifests/<ID>.json` | What the download holds, and a checksum per file. The only part in the repository, because it has no prices |
-| `quarantine/<ID>/` | Companies whose data breaks the form, with the reasons in `report.txt`. They are left out of the download |
+It keeps the source's own values. So Yahoo's prices are still [adjusted for later splits](#yahoos-prices-back-to-what-they-were), and
+a dividend can appear twice. Another download from Yahoo never gives the same file, because its `adj_close` differs in the seventh
+digit each time.
 
-`open_snapshot` compares every file with its checksum first, and refuses one that has changed. Another download does not give the
-same file, because Yahoo's `adj_close` differs in the seventh digit each time.
+## Processed data
+
+`sharpee build ALPACA_ID YFINANCE_ID` turns two downloads into the data that every later step uses. It applies the
+[rules](data_checks.md#rules): everything is as traded, the open and the close are the official auctions, and Yahoo gives the years
+before 2016. `adj_close` and the auction columns are gone, because they have done their job. What the checks still doubt is saved
+beside the prices.
+
+**The same downloads always give the same files.** The ID, such as `clean-e18d1036`, comes from their checksums, so equal data has
+an equal name. After a rebuild, the command says whether it is the same as before. Only committed code can build, and the manifest
+names the commit.
+
+## Where everything is
+
+| In `data/` | Contents | Public? |
+|---|---|---|
+| `raw/<source>/<ID>/` | A download: `prices`, `actions`, and `tickers` with what each company was asked for by, and on which days | No |
+| `processed/<ID>/` | `prices`, `actions` and `doubts` after the rules | No |
+| `quarantine/<ID>/` | Companies whose data breaks the form, with the reasons in `report.txt`. They are left out of the download | No |
+| `reference/` | Today's ticker and the trading days of every company, from [Sharadar's list](data_sources.md#sharadars-list-of-securities) | No |
+| `manifests/<ID>.json` | Where a download or dataset comes from: source, date, range of days, adjustment, symbol map, and a checksum per file | Yes |
+
+Every file is compared with its checksum when it is opened, and refused if it has changed. Manifests are the only part in the
+repository, because they hold no prices. For the symbol map, they give the checksum of
+[`index_members.csv`](../configs/index_members.csv). The full map stays in `raw/`, since a part of it comes from Sharadar's list.
 
 ## Yahoo's prices, back to what they were
 

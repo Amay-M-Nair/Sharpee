@@ -11,7 +11,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
-| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 2 |
+| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 3 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
@@ -132,12 +132,8 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
   is caught, no source can be asked for 2026, and data that breaks the form goes to quarantine.
 - [x] **2.2 Validation:** [rules and checks](data_checks.md) for all nine problems of the proposal, each tested with a planted error.
   The open and the close are now the official auction prices, which Alpaca has for every company.
-- [ ] **2.3 Storage** · `data/`
-  - [ ] Use the proposal's layout: `raw/<provider>/`, `processed/`, `reference/` and `manifests/`.
-  - [ ] Record the source, date, adjustment method, symbol map and date range in each manifest. Today's tickers and trading days
-    come from [Sharadar's list](data_sources.md#sharadars-list-of-securities), so they must not get into a public one.
-  - [ ] Extend `.gitignore` to every folder with prices. Manifests hold no prices and may be committed.
-  - *Done when:* one command rebuilds the processed data from a snapshot with identical checksums.
+- [x] **2.3 Storage:** [`sharpee build`](data_fields.md#processed-data) makes the data for the later steps from two downloads. Built
+  again, it has the same checksums. The [layout](data_fields.md#where-everything-is) is the proposal's, and only manifests are public.
 - [ ] **2.4 Corporate actions and delistings (new)** · `src/sharpee/preprocessing/`
   - *Why added:* it is a box in the proposal's pipeline without tasks, and Rule 2 depends on it.
   - [ ] Build total returns from raw prices, splits, dividends and spin-offs, and compare them with the provider's adjusted

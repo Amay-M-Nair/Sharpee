@@ -1,0 +1,21 @@
+{
+  "id": "clean-e18d1036",
+  "built": "2026-12-29T15:04:34+00:00",
+  "code": "54377f600cccf200f27004ba46c6573ff7e0d3df",
+  "from": {
+    "alpaca-20261229-150258": "6f78a9aaafaab68deafbfc1f8a4f4d994f7bf2d94253433651df2f1ef4825486",
+    "yfinance-20261229-150131": "d093ec9f9b225ed5600ef1ef4d02407fb354cc713ae65a9108864d007d3ec7ef"
+  },
+  "first": "2013-10-01",
+  "last": "2025-12-31",
+  "adjustment": "none, as traded",
+  "companies": 18,
+  "left_out": [],
+  "doubts_in_index": 18,
+  "files": {
+    "actions.parquet": "8f4d2435f94427ec50807d2fd2719b625a12cd53bc7f9b362d42afe1fb6f1b03",
+    "doubts.parquet": "ee3514225816c3836ec6d9824fdb96ae81aea300cb69747d8704f6fcf0dd1d58",
+    "prices.parquet": "58352b86b9e2eb57bd3d4a6bf06c3b456e91640155889de7ddeef2ef12396c2a"
+  },
+  "checksum": "589b41b77d59ce7e09973de024c404b592bccbf31dcddc73f9c16f17e32f9423"
+}

@@ -47,7 +47,7 @@ experiment and checks that no record was changed or removed.
 
 Prices come from free sources only. Most need no account, and [docs/data_sources.md](docs/data_sources.md) says how to get the
 one free key. `sharpee sources` tests the connections, `sharpee download` [saves prices](docs/data_fields.md#downloads) on your machine,
-and `sharpee check` looks for wrong ones.
+`sharpee check` looks for wrong ones, and `sharpee build` makes the data for the later steps.
 
 ## Folders
 

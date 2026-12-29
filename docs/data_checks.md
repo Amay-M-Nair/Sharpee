@@ -1,9 +1,9 @@
 # Data checks
 
 How wrong prices are kept out. `sharpee check` runs everything on this page on two [downloads](data_fields.md#downloads) of the same
-companies. The code is in [`src/sharpee/validation/`](../src/sharpee/validation/), and the limits are in
-[`validation.yaml`](../configs/validation.yaml). All numbers were measured on 29 December 2026, on the whole index since 2016,
-which is 1.27 million daily prices.
+companies and shows the doubts. `sharpee build` saves the result as [processed data](data_fields.md#processed-data). The code is in
+[`src/sharpee/validation/`](../src/sharpee/validation/), and the limits are in [`validation.yaml`](../configs/validation.yaml). All
+numbers were measured on 29 December 2026, on the whole index since 2016, which is 1.27 million daily prices.
 
 ## The open and the close
 
