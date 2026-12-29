@@ -1,14 +1,16 @@
 """Every member of the index has one permanent ID, and the script that builds the table works."""
 
 import csv
+from collections import defaultdict
 from datetime import date
 
 import pandas as pd
 import pytest
 from conftest import load
 
-from sharpee.config import ROOT
-from sharpee.ingestion.securities import members, members_on, security_on
+from sharpee.config import ROOT, ConfigError
+from sharpee.ingestion import securities
+from sharpee.ingestion.securities import members, members_on, periods, security_on
 from sharpee.validation.calendar import sessions
 
 builder = load("index_members")
@@ -63,6 +65,63 @@ def test_known_companies(ticker, day, security):
 def test_a_ticker_that_nobody_in_the_index_had(ticker, day):
     with pytest.raises(LookupError, match=ticker):
         security_on(ticker, day)
+
+
+def trading(monkeypatch, companies: dict[str, tuple]):
+    """Invented: today's ticker, and the first and last trading day."""
+    table = pd.DataFrame.from_dict(companies, orient="index", columns=["ticker_today", "first_trade", "last_trade"])
+    days = {column: pd.to_datetime(table[column]) for column in ("first_trade", "last_trade")}
+    monkeypatch.setattr(securities, "listed", lambda: table.assign(**days))
+
+
+START, END = date(2016, 1, 1), date(2025, 12, 31)
+
+
+@pytest.mark.parametrize("security, first_trade, last_trade, expected", [
+    ("META", "2012-01-03", "2025-12-31", ["FB 2016-01-01 2022-06-08", "META 2022-06-09 2025-12-31"]),
+    ("KDP", "2008-01-02", "2025-12-31", ["DPS 2016-01-01 2018-07-01", "KDP 2018-07-02 2025-12-31"]),  # back in 2022
+    ("SNDK", "2025-03-03", "2025-12-31", ["SNDK 2025-03-03 2025-12-31"]),           # another company until 2016
+    ("FOXA", "2019-03-04", "2025-12-31", ["FOXA 2019-03-19 2025-12-31"]),           # the old Fox until the day before
+    ("AAL-2024", "2013-12-02", "2025-12-31", ["AAL 2016-01-01 2025-12-31"]),
+    ("TWTR-2022", "2013-11-01", "2022-10-27", ["TWTR 2016-01-01 2022-10-31"]),
+    ("AGN-2015", "2000-01-03", "2015-03-16", []),
+])
+def test_a_company_is_asked_for_by_the_tickers_it_had(security, first_trade, last_trade, expected, monkeypatch):
+    trading(monkeypatch, {security: ("TODAY", first_trade, last_trade)})
+    found = periods(security, START, END)
+    assert [f"{p.ticker} {p.first} {p.last}" for p in found] == expected
+    assert all(security_on(p.ticker, p.since) == security_on(p.ticker, p.as_of) == security for p in found)
+
+
+def test_a_source_that_knows_only_todays_tickers_is_asked_once(monkeypatch):
+    trading(monkeypatch, {"META": ("TODAY", "2012-01-03", "2025-12-31"), "SNDK": ("SNDK", "2025-03-03", "2025-12-31"),
+                          "AGN-2015": ("AGN1", "2000-01-03", "2015-03-16")})
+    asked = {security: [p[:3] for p in periods(security, START, END, old_tickers=False)]
+             for security in ("META", "SNDK", "AGN-2015")}
+    assert asked == {"META": [("TODAY", START, END)], "SNDK": [("SNDK", date(2025, 3, 3), END)], "AGN-2015": []}
+
+
+def test_a_fund_keeps_its_ticker():
+    assert [p[:3] for p in periods("SPY", START, END)] == [("SPY", START, END)]
+
+
+def test_every_day_in_the_index_is_asked_for_and_no_day_of_another_company(monkeypatch):
+    table, asked = members(), defaultdict(list)
+    trading(monkeypatch, dict.fromkeys(table["security"], ("TODAY", "1990-01-02", "2025-12-31")))
+    for security in table["security"].unique():
+        for period in periods(security, date(2013, 10, 1), END):
+            asked[period.ticker].append((security, period))
+    for row in table.itertuples():
+        first, last = row.first_day.date(), row.last_day.date()
+        found = [(security, p) for security, p in asked[row.ticker] if p.first <= last and p.last >= first]
+        assert [security for security, _ in found] == [row.security]
+        assert found[0][1].first <= first and found[0][1].last >= last
+
+
+def test_without_the_private_list_the_error_says_how_to_get_it(monkeypatch, tmp_path):
+    monkeypatch.setattr(securities, "PRIVATE", tmp_path / "securities.csv")
+    with pytest.raises(ConfigError, match="python scripts/index_members.py --write"):
+        securities.listed.__wrapped__()
 
 
 def test_the_development_stocks_are_members():

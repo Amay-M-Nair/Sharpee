@@ -22,7 +22,7 @@ import requests
 from sharpee.config import LAST_OPEN_DATE, ROOT, load_settings
 from sharpee.ingestion import NoData, open_provider
 from sharpee.ingestion.provider import CLIENT
-from sharpee.ingestion.securities import TABLE, members
+from sharpee.ingestion.securities import PRIVATE, TABLE, listed, members
 from sharpee.registry import new_run
 from sharpee.validation.calendar import sessions
 
@@ -30,7 +30,6 @@ MEMBERS_URL = ("https://raw.githubusercontent.com/fja05680/sp500/5c34a7e3f7b70f2
                "S%26P%20500%20Ticker%20Intervals.csv")
 SECURITIES_URL = "https://api.sharadar.com/v1.0/data/tickers"
 SAMPLE_KEY = "test-api-key"                      # public, from its documentation
-LOCAL = ROOT / "data" / "reference" / "securities.csv"
 
 DAY = pd.Timedelta(days=1)
 NEAR = 12 * DAY                                  # the list can drop a company this long after its last trading day
@@ -229,7 +228,7 @@ def prove(change, ticker_today: dict) -> dict:
 
 
 def prove_all() -> dict:
-    ticker_today = pd.read_csv(LOCAL, keep_default_na=False).set_index("security")["ticker_today"].to_dict()
+    ticker_today = listed()["ticker_today"].to_dict()
     with ThreadPoolExecutor(4) as pool:
         proofs = list(pool.map(lambda change: prove(change, ticker_today), changes(members()).itertuples()))
     for p in proofs:
@@ -262,9 +261,9 @@ def main(args: list[str]):
                   f"{row.first_day:%Y-%m-%d} to {row.last_day:%Y-%m-%d}")
     if "--write" in args:
         table.to_csv(TABLE, index=False, encoding="utf-8", lineterminator="\n", date_format="%Y-%m-%d")
-        LOCAL.parent.mkdir(parents=True, exist_ok=True)
-        private.to_csv(LOCAL, index=False, encoding="utf-8", lineterminator="\n", date_format="%Y-%m-%d")
-        print(f"saved {TABLE.relative_to(ROOT)} and, on this computer only, {LOCAL.relative_to(ROOT)}")
+        PRIVATE.parent.mkdir(parents=True, exist_ok=True)
+        private.to_csv(PRIVATE, index=False, encoding="utf-8", lineterminator="\n", date_format="%Y-%m-%d")
+        print(f"saved {TABLE.relative_to(ROOT)} and, on this computer only, {PRIVATE.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

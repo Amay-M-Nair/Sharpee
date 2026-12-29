@@ -14,6 +14,7 @@ from .validation.calendar import sessions
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIGS = ROOT / "configs"
+DATA = ROOT / "data"
 
 # 2026 is the final test (7.5). This is code on purpose, so that no settings file can open it.
 LAST_OPEN_DATE = date(2025, 12, 31)

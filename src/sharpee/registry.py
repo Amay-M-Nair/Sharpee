@@ -89,11 +89,11 @@ def checksum(content: dict) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def _file_checksum(path: Path) -> str:
+def file_checksum(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _write_once(path: Path, content: dict):
+def write_once(path: Path, content: dict):
     content = _plain(content)
     try:
         with open(path, "x", encoding="utf-8", newline="\n") as f:
@@ -153,7 +153,7 @@ class Run:
             raise RegistryError(f"run {self.name} already has a table '{name}'")
         path.parent.mkdir(parents=True, exist_ok=True)
         table.to_parquet(path)
-        self._tables[name] = _file_checksum(path)
+        self._tables[name] = file_checksum(path)
 
     def write_report(self, name: str, text: str) -> Path:
         path = self.places.reports / name
@@ -164,7 +164,7 @@ class Run:
         return path
 
     def _finish(self, status: str, error: str | None):
-        _write_once(self.places.records / self.name / "result.json", {
+        write_once(self.places.records / self.name / "result.json", {
             "run": self.number, "status": status, "error": error,
             "finished": datetime.now(UTC).isoformat("T", "seconds"),
             "metrics": self._metrics, "tables": self._tables, "start_checksum": self.start_checksum})
@@ -214,7 +214,7 @@ def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = No
         "first": first, "last": last, "seed": seed, "note": note,
         "settings": asdict(settings or load_settings()), "choices": choices or {},
         "code": _git(places.root, "rev-parse", "HEAD"), "uncommitted_changes": bool(changed),
-        "python": platform.python_version(), "requirements": _file_checksum(pins) if pins.exists() else None,
+        "python": platform.python_version(), "requirements": file_checksum(pins) if pins.exists() else None,
         "started": datetime.now(UTC).isoformat("T", "seconds")}
     content = _plain(content)
 
@@ -226,7 +226,7 @@ def new_run(purpose: str, *, model: str, dataset: str, universe: str | None = No
         numbered = {"run": number, **content, "previous": previous}
         aside, target = places.records / f".new-{uuid.uuid4().hex}", places.records / f"{number:04d}"
         aside.mkdir()
-        _write_once(aside / "start.json", numbered)
+        write_once(aside / "start.json", numbered)
         try:
             aside.rename(target)
         except OSError:
@@ -265,7 +265,7 @@ class Record:
             raise RegistryError(f"run {self.number:04d} has no table '{name}'")
         if not path.exists():
             raise RegistryError(f"{path} is not on this computer; tables are not committed")
-        if _file_checksum(path) != self.result["tables"][name]:
+        if file_checksum(path) != self.result["tables"][name]:
             raise RegistryError(f"{path} has changed since the run")
         return pd.read_parquet(path)
 

@@ -1,22 +1,24 @@
 """Alpaca's free market data, from January 2016 on. docs/data_sources.md lists its known errors.
 
-A ticker means the company that had it on the last day asked for. Alpaca does not know every ticker change, so each
-ticker in configs/index_members.csv has to be asked for on its own.
+A ticker means the company that had it on the day as_of. Alpaca does not know every ticker change, so each ticker in
+configs/index_members.csv has to be asked for on its own.
 """
 
 import time
 from collections.abc import Iterator
 from datetime import date, timedelta
+from threading import Lock
 
 import pandas as pd
 import requests
 
 from ..config import LAST_OPEN_DATE, require_open
 from .keys import read_key
-from .provider import CLIENT, PRICES, Download, NoData, Provider, ProviderError, by_day, list_actions
+from .provider import CLIENT, PRICES, BrokenAnswer, Download, NoData, Provider, ProviderError, by_day, list_actions
 
 URL = "https://data.alpaca.markets"
-WAITS = (5, 20, 60)                      # seconds before each new try. The free plan allows 200 requests a minute
+PAUSE = 0.32                             # seconds between requests. The free plan allows 200 a minute
+WAITS = (5, 20, 60)                      # seconds before each new try
 TRY_AGAIN = {429, 500, 502, 503, 504}
 COLUMNS = {"o": "open", "h": "high", "l": "low", "c": "close", "v": "volume"}
 GROUPS = {"cash_dividends", "stock_dividends", "forward_splits", "reverse_splits", "spin_offs"}
@@ -25,42 +27,33 @@ GROUPS = {"cash_dividends", "stock_dividends", "forward_splits", "reverse_splits
 class Alpaca(Provider):
     name = "alpaca"
     split_adjusted = False
+    old_tickers = True
+    first_day = date(2016, 1, 1)
+    at_once = 6
 
     def __init__(self):
+        self.lock, self.turn = Lock(), 0.0
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": CLIENT, "APCA-API-KEY-ID": read_key("ALPACA_KEY_ID"),
                                      "APCA-API-SECRET-KEY": read_key("ALPACA_SECRET_KEY")})
 
-    def _request(self, symbol: str, first: date, last: date) -> Download:
-        prices = self._bars(symbol, first, last, "raw")
+    def _request(self, symbol: str, first: date, last: date, as_of: date) -> Download:
+        prices = self._bars(symbol, first, last, as_of, "raw")
         if prices.empty:
             raise NoData(f"{self.name} has no prices of {symbol} from {first} to {last}")
-        adjusted = self._bars(symbol, first, last, "all")
+        adjusted = self._bars(symbol, first, last, as_of, "all")["close"].rename("adj_close")
+        actions = self._actions(symbol, first, last)
         if not adjusted.index.equals(prices.index):
-            raise ProviderError(f"{self.name}, {symbol}: the adjusted prices cover other days than the prices")
-        return Download(prices.assign(adj_close=adjusted["close"])[PRICES], self._actions(symbol, first, last))
+            raise BrokenAnswer(f"{self.name}, {symbol}: the adjusted prices cover other days than the prices",
+                               Download(prices.join(adjusted, how="outer"), actions))
+        return Download(prices.assign(adj_close=adjusted)[PRICES], actions)
 
-    def daily(self, symbols: list[str], first: date, last: date) -> dict[str, pd.DataFrame]:
-        """Daily prices as traded, for many companies at once. Those without prices are left out."""
-        require_open(last)
-        found = {}
-        for page in self._pages("/v2/stocks/bars", {"symbols": ",".join(symbols), **self._days(first, last, "raw")}):
-            for symbol, bars in (page.get("bars") or {}).items():
-                found.setdefault(symbol, []).extend(bars)
-        return {symbol: self._table(bars) for symbol, bars in found.items()}
-
-    def _bars(self, symbol: str, first: date, last: date, adjustment: str) -> pd.DataFrame:
-        pages = self._pages(f"/v2/stocks/{symbol}/bars", self._days(first, last, adjustment))
-        return self._table([bar for page in pages for bar in page.get("bars") or []])
-
-    @staticmethod
-    def _days(first: date, last: date, adjustment: str) -> dict:
+    def _bars(self, symbol: str, first: date, last: date, as_of: date, adjustment: str) -> pd.DataFrame:
         # Daily bars carry the time of midnight in New York, so noon in UTC includes the last day and not the next.
-        return {"timeframe": "1Day", "start": f"{first}T00:00:00Z", "end": f"{last}T12:00:00Z",
-                "adjustment": adjustment, "feed": "sip", "asof": last.isoformat(), "limit": 10000}
-
-    @staticmethod
-    def _table(bars: list[dict]) -> pd.DataFrame:
+        pages = self._pages(f"/v2/stocks/{symbol}/bars", {
+            "timeframe": "1Day", "start": f"{first}T00:00:00Z", "end": f"{last}T12:00:00Z", "adjustment": adjustment,
+            "feed": "sip", "asof": as_of.isoformat(), "limit": 10000})
+        bars = [bar for page in pages for bar in page.get("bars") or []]
         table = pd.DataFrame(bars, columns=["t", *COLUMNS]).rename(columns=COLUMNS)
         return table.set_axis(by_day(pd.to_datetime(table.pop("t"), utc=True))).astype(float)
 
@@ -86,6 +79,7 @@ class Alpaca(Provider):
         return table[(table.index >= pd.Timestamp(first)) & (table.index <= pd.Timestamp(last))]
 
     def _pages(self, path: str, params: dict) -> Iterator[dict]:
+        require_open(date.fromisoformat(params["end"][:10]))         # without an end, Alpaca answers until today
         while True:
             page = self._get(path, params)
             yield page
@@ -95,6 +89,7 @@ class Alpaca(Provider):
 
     def _get(self, path: str, params: dict) -> dict:
         for wait in (*WAITS, None):
+            self._wait_for_turn()
             try:
                 answer = self.session.get(URL + path, params=params, timeout=30)
                 if answer.ok:
@@ -109,3 +104,8 @@ class Alpaca(Provider):
             if wait:
                 time.sleep(wait)
         raise ProviderError(f"{self.name}: {problem}")
+
+    def _wait_for_turn(self):
+        with self.lock:
+            turn = self.turn = max(self.turn + PAUSE, time.monotonic())
+        time.sleep(max(turn - time.monotonic(), 0))

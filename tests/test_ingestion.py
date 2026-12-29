@@ -14,7 +14,7 @@ from sharpee import cli
 from sharpee.config import ROOT, ConfigError
 from sharpee.ingestion import SOURCES, Download, MissingKey, NoData, Provider, ProviderError, alpaca, open_provider
 from sharpee.ingestion.keys import read_key
-from sharpee.ingestion.provider import ACTIONS, PRICES
+from sharpee.ingestion.provider import ACTIONS, PRICES, BrokenAnswer
 
 FIRST, LAST = date(2021, 3, 1), date(2021, 3, 3)
 DAYS = pd.DatetimeIndex(["2021-03-01", "2021-03-02", "2021-03-03"], name="date")
@@ -63,7 +63,7 @@ class Invented(Provider):
         actions = pd.DataFrame({"kind": ["dividend"], "value": [0.5]}, index=DAYS[1:2])
         self.download, self.requests = Download(*change(prices, actions)), 0
 
-    def _request(self, symbol, first, last):
+    def _request(self, symbol, first, last, as_of):
         self.requests += 1
         return self.download
 
@@ -85,9 +85,11 @@ FAULTS = {
 
 
 @pytest.mark.parametrize("change, message", FAULTS.values(), ids=FAULTS.keys())
-def test_an_answer_that_breaks_the_agreement_is_refused(change, message):
-    with pytest.raises(ProviderError, match=message):
-        Invented(change).fetch("ABC", FIRST, LAST)
+def test_an_answer_that_breaks_the_agreement_is_refused_and_comes_along(change, message):
+    source = Invented(change)
+    with pytest.raises(BrokenAnswer, match=message) as raised:
+        source.fetch("ABC", FIRST, LAST)
+    assert raised.value.download is source.download
 
 
 def test_a_good_answer_is_passed_on_and_missing_prices_stay_missing():
@@ -227,20 +229,39 @@ def test_alpaca_prices_and_actions(monkeypatch):
         ("2021-03-03", "split", 1.5)]
 
 
-def test_alpaca_answers_for_many_companies_at_once(monkeypatch):
-    def answer(_, params):
-        if "page_token" not in params:
-            return 200, {"bars": {"ABC": [bar("2021-03-01", 20.0)], "BRK.B": [bar("2021-03-01", 5.0)]},
-                         "next_page_token": "more"}
-        return 200, {"bars": {"ABC": [bar("2021-03-02", 21.0)]}, "next_page_token": None}
-    source = connected("alpaca", answer, monkeypatch)
-    found = source.daily(["ABC", "BRK.B", "GONE"], FIRST, LAST)
-    assert list(found) == ["ABC", "BRK.B"] and list(found["ABC"]["open"]) == [20.0, 21.0]
-    assert list(found["ABC"].index) == list(DAYS[:2]) and list(found["ABC"].columns) == PRICES[:5]
-    asked = source.session.asked[0][1]
-    assert asked["symbols"] == "ABC,BRK.B,GONE" and asked["adjustment"] == "raw"
+def test_alpaca_can_be_asked_for_the_company_that_had_the_ticker_earlier(monkeypatch):
+    source = connected("alpaca", alpaca_answer, monkeypatch)
+    source.fetch("ABC", FIRST, LAST, as_of=date(2020, 6, 30))
+    assert {params["asof"] for url, params in source.session.asked if "/bars" in url} == {"2020-06-30"}
+
+
+def test_alpaca_refuses_closed_days_on_every_path(monkeypatch):
+    source = connected("alpaca", lambda *_: 1 / 0, monkeypatch)
     with pytest.raises(ConfigError, match="2026-01-02 is closed"):
-        source.daily(["ABC"], FIRST, date(2026, 1, 2))
+        next(source._pages("/v2/stocks/ABC/bars", {"end": "2026-01-02T09:40:00-05:00"}))
+    with pytest.raises(KeyError, match="end"):
+        next(source._pages("/v2/stocks/ABC/bars", {"start": "2025-12-01"}))
+    assert source.session.asked == []
+
+
+def test_alpaca_is_asked_at_most_200_times_a_minute(monkeypatch):
+    source, waited = connected("alpaca", alpaca_answer, monkeypatch), []
+    monkeypatch.setattr(alpaca.time, "monotonic", lambda: 1000.0)
+    monkeypatch.setattr(alpaca.time, "sleep", waited.append)
+    source.fetch("ABC", FIRST, LAST)
+    assert len(waited) == len(source.session.asked) == 5
+    assert np.allclose(waited, alpaca.PAUSE * np.arange(5)) and 60 / alpaca.PAUSE < 200
+
+
+def test_alpaca_with_adjusted_prices_for_other_days(monkeypatch):
+    def answer(url, params):
+        status, content = alpaca_answer(url, params)
+        if params.get("adjustment") == "all" and "page_token" in params:
+            content = {**content, "bars": []}
+        return status, content
+    with pytest.raises(BrokenAnswer, match="alpaca, ABC: the adjusted prices cover other days") as raised:
+        connected("alpaca", answer, monkeypatch).fetch("ABC", FIRST, LAST)
+    assert raised.value.download.prices["adj_close"].isna().tolist() == [False, False, True]
 
 
 def test_alpaca_is_never_asked_for_closed_days_and_never_shows_the_key(monkeypatch):

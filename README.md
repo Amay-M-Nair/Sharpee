@@ -45,7 +45,8 @@ sharpee runs
 experiment and checks that no record was changed or removed.
 
 Prices come from free sources only. Most need no account, and [docs/data_sources.md](docs/data_sources.md) says how to get the
-one free key. `sharpee sources` tests the connections.
+one free key. `sharpee sources` tests the connections, and `sharpee download` [saves prices](docs/data_fields.md#downloads) on your
+machine.
 
 ## Folders
 
@@ -56,7 +57,7 @@ one free key. `sharpee sources` tests the connections.
 | `tests/` | Tests, run on GitHub on Windows and Linux |
 | `reports/` | Results, with the experiment log in `reports/runs/` |
 | `scripts/` | Checks that are run by hand, such as the count for Gate 1 |
-| `data/`, `runs/` | Prices and model runs. They stay on your machine and are never committed |
+| `data/`, `runs/` | Prices and model runs. They stay on your machine, except for `data/manifests/`, which holds no prices |
 
 ## License
 

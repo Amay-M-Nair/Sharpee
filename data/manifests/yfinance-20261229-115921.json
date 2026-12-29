@@ -1,0 +1,30 @@
+{
+  "id": "yfinance-20261229-115921",
+  "source": "yfinance",
+  "saved": "2026-12-29T11:59:21+00:00",
+  "first": "2013-10-01",
+  "last": "2025-12-31",
+  "companies": [
+    "AAPL",
+    "APTV",
+    "BRK.B",
+    "FOXA",
+    "GE",
+    "HWM",
+    "META",
+    "NVDA",
+    "SNDK",
+    "SPY"
+  ],
+  "no_data": [
+    "SIVB-2023",
+    "TWTR-2022"
+  ],
+  "quarantined": [],
+  "files": {
+    "actions.parquet": "4a60c98201000f5921d746f00c0628fc21c3ace972050766969a929a62741c5d",
+    "prices.parquet": "088fb6154f44cb210c2ab575c0342e997e3572440dc09fd689ab1cfc52d55ee4",
+    "tickers.parquet": "77c6304e5dc4c99e09dd23a7812a1edeadecac04db8dbe7e459f1b6473fd5449"
+  },
+  "checksum": "d6e5a7d2b850f4ee7378a1159ac6d886c0d084b632ca44f077f7be042f7d966c"
+}

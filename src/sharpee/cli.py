@@ -7,7 +7,9 @@ from datetime import date
 
 from . import gates
 from .config import LAST_OPEN_DATE, ConfigError, load_settings
-from .ingestion import SOURCES, NoData, ProviderError, open_provider
+from .ingestion import SOURCES, NoData, ProviderError, open_provider, pipeline
+from .ingestion.securities import known
+from .ingestion.snapshots import SnapshotError
 from .registry import RegistryError, all_runs, attempts, problems
 
 
@@ -61,6 +63,25 @@ def sources(_):
         raise ProviderError(f"not usable yet: {', '.join(broken)}")
 
 
+def company(text: str) -> str:
+    if text not in known():
+        raise argparse.ArgumentTypeError(f"no company has the ID {text}, see configs/index_members.csv")
+    return text
+
+
+def download(args):
+    days = load_settings().data
+    saved = pipeline.download(args.source, args.companies, days.first_price_date, days.last_date)
+    found = saved.manifest
+    print(f"saved as {found['id']}: {len(found['companies'])} companies, {len(saved.prices):,} daily prices, "
+          f"{len(saved.actions):,} corporate actions")
+    if found["no_data"]:
+        print(f"{args.source} has nothing on {', '.join(found['no_data'])}")
+    if found["quarantined"]:
+        raise ProviderError(f"kept out: {', '.join(found['quarantined'])}. "
+                            f"The reasons are in data/quarantine/{found['id']}/report.txt")
+
+
 def gate(args):
     passed, text = gates.answer(args.number)
     print(text)
@@ -77,6 +98,10 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("settings", help="check and print the settings").set_defaults(run=settings)
     commands.add_parser("runs", help="list every run and check the log").set_defaults(run=runs)
     commands.add_parser("sources", help="test the connection to every data source").set_defaults(run=sources)
+    command = commands.add_parser("download", help="save the prices and corporate actions of some companies")
+    command.add_argument("source", choices=SOURCES)
+    command.add_argument("companies", nargs="+", type=company, metavar="ID", help="for example META or TWTR-2022")
+    command.set_defaults(run=download)
     command = commands.add_parser("gate", help="answer a gate from the newest run that measured it")
     command.add_argument("number", type=int)
     command.add_argument("--write", action="store_true", help="put the answer into docs/gates.md")
@@ -84,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         args.run(args)
-    except (ConfigError, RegistryError, ProviderError, gates.GateError) as error:
+    except (ConfigError, RegistryError, ProviderError, SnapshotError, gates.GateError) as error:
         print(f"sharpee: {error}", file=sys.stderr)
         return 1
     return 0

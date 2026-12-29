@@ -1,6 +1,6 @@
 """How much of the index do the free sources cover? (Gate 1)
 
-    python scripts/coverage.py [--log]          # about five minutes
+    python scripts/coverage.py [--log]          # about 15 minutes
 
 A member-day is one company on one trading day in the index. It is covered if a source has its opening and closing
 price, and shares were really traded.
@@ -14,8 +14,9 @@ import numpy as np
 import pandas as pd
 
 from sharpee.config import LAST_OPEN_DATE, ROOT, load_settings
-from sharpee.ingestion import Download, NoData, open_provider
-from sharpee.ingestion.securities import members, members_on
+from sharpee.ingestion import Download, Provider, ProviderError, open_provider
+from sharpee.ingestion.pipeline import ask
+from sharpee.ingestion.securities import listed, members, members_on
 from sharpee.ingestion.tables import as_traded, later_splits
 from sharpee.registry import new_run
 from sharpee.validation.calendar import sessions
@@ -23,9 +24,6 @@ from sharpee.validation.calendar import sessions
 SETTINGS = load_settings()
 FIRST = SETTINGS.data.first_decision_date
 FAILED = SETTINGS.gates.coverage.failed
-PRIVATE = ROOT / "data" / "reference" / "securities.csv"           # from scripts/index_members.py
-AT_ONCE = {"yfinance": 4, "alpaca": 6}                             # requests
-IN_ONE_REQUEST = 20                                                # companies
 NOTICEABLE, LARGE = 0.001, 0.01
 WEEKS = 21
 DISPUTED, CONTROL = 40, 10
@@ -49,61 +47,11 @@ def member_days(table: pd.DataFrame) -> dict[str, pd.DatetimeIndex]:
     return found
 
 
-def ask_alpaca(table: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    """Each ticker as of its last day in the index, because Alpaca does not know every ticker change."""
-    batches = []
-    for last, rows in table.sort_values("first_day").groupby("last_day"):
-        for start in range(0, len(rows), IN_ONE_REQUEST):
-            batches.append((last, rows.iloc[start:start + IN_ONE_REQUEST]))
-
-    def ask(batch) -> list[tuple[str, pd.DataFrame]]:
-        last, rows = batch
-        prices = open_provider("alpaca").daily(list(rows["ticker"]), rows["first_day"].min().date(), last.date())
-        return [(row.security, prices[row.ticker].loc[row.first_day:row.last_day]) for row in rows.itertuples()
-                if row.ticker in prices]
-    with ThreadPoolExecutor(AT_ONCE["alpaca"]) as pool:
-        parts = [part for answer in pool.map(ask, batches) for part in answer]
-    found = {}
-    for security, prices in parts:
-        found.setdefault(security, []).append(prices)
-    return {security: pd.concat(prices).sort_index() for security, prices in found.items()}
-
-
-def fill_alpaca(table: pd.DataFrame, found: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
-    """Alpaca loses a company's past when its shares get a new number. Asked as of an earlier day, it still has it."""
-    source, days = open_provider("alpaca"), sessions(FIRST, LAST_OPEN_DATE)
-
-    def fill(row) -> tuple[str, list[pd.DataFrame]]:
-        more, have = [], found[row.security].index if row.security in found else days[:0]
-        missing = days[(days >= row.first_day) & (days <= row.last_day)].difference(have)
-        while len(missing):
-            answer = source.daily([row.ticker], missing[0].date(), missing[-1].date()).get(row.ticker)
-            new = answer[answer.index.isin(missing)] if answer is not None else []
-            if not len(new):
-                break
-            more.append(new)
-            missing = missing.difference(new.index)
-        return row.security, more
-    with ThreadPoolExecutor(AT_ONCE["alpaca"]) as pool:
-        for security, more in pool.map(fill, table.itertuples()):
-            if more:
-                found[security] = pd.concat([found[security], *more] if security in found else more).sort_index()
-    return found
-
-
-def ask_yahoo(securities: list[str]) -> dict[str, Download]:
-    """By today's ticker, the only one that Yahoo knows."""
-    today = pd.read_csv(PRIVATE, keep_default_na=False).set_index("security")["ticker_today"]
-    source = open_provider("yfinance")
-
-    def ask(security: str) -> Download | None:
-        try:
-            return source.fetch(today[security], FIRST, LAST_OPEN_DATE)
-        except NoData:
-            return None
-    with ThreadPoolExecutor(AT_ONCE["yfinance"]) as pool:
-        answers = pool.map(ask, securities)
-        return {security: download for security, download in zip(securities, answers, strict=True) if download}
+def downloads(source: str, days: dict[str, pd.DatetimeIndex]) -> dict[str, Download]:
+    answers = ask(source, days, FIRST, LAST_OPEN_DATE)
+    if broken := [problem for answer in answers.values() for problem in answer.broken]:
+        raise ProviderError("; ".join(broken))
+    return {security: answer.download for security, answer in answers.items() if answer.download}
 
 
 def traded_days(prices: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DatetimeIndex:
@@ -135,7 +83,7 @@ def by_year(days: list[pd.DatetimeIndex]) -> dict[str, int]:
 
 def fallen(alpaca: dict, days: dict) -> dict[str, float]:
     """Companies that stopped trading after losing more than 40% in their last 60 days."""
-    last_trade = pd.read_csv(PRIVATE, parse_dates=["last_trade"]).set_index("security")["last_trade"]
+    last_trade = listed()["last_trade"]
     found = {}
     for security, mine in days.items():
         gone = mine[-1] < pd.Timestamp(LAST_OPEN_DATE) and last_trade[security] <= mine[-1] + pd.Timedelta(days=20)
@@ -145,10 +93,10 @@ def fallen(alpaca: dict, days: dict) -> dict[str, float]:
     return found
 
 
-def busiest_minute(ticker: str, day: pd.Timestamp, kind: str) -> float:
+def busiest_minute(source: Provider, ticker: str, day: pd.Timestamp, kind: str) -> float:
     """The average price in the busiest minute around an auction, which is nearly always the official price."""
     first, last = (pd.Timestamp(f"{day:%Y-%m-%d} {time}", tz="America/New_York").isoformat() for time in AUCTION[kind])
-    pages = open_provider("alpaca")._pages(f"/v2/stocks/{ticker}/bars", {
+    pages = source._pages(f"/v2/stocks/{ticker}/bars", {
         "timeframe": "1Min", "start": first, "end": last, "adjustment": "raw", "feed": "sip",
         "asof": f"{day:%Y-%m-%d}", "limit": 100})
     bars = [bar for page in pages for bar in page.get("bars") or []]
@@ -157,7 +105,7 @@ def busiest_minute(ticker: str, day: pd.Timestamp, kind: str) -> float:
 
 def judge(ratios: pd.DataFrame, alpaca: dict) -> dict:
     """Who is nearer to the referee where the two are more than 1% apart, and how near is it on ordinary days?"""
-    pick, result = np.random.default_rng(0), {}
+    pick, result, source = np.random.default_rng(0), {}, open_provider("alpaca")
     for kind in AUCTION:
         apart = (ratios[kind] - 1).abs()
         disputed, normal = ratios[apart > LARGE], ratios[apart < 0.0001]
@@ -167,9 +115,10 @@ def judge(ratios: pd.DataFrame, alpaca: dict) -> dict:
 
         def distance(row, kind=kind) -> tuple[float, float]:
             ticker = members_on(row.date).set_index("security")["ticker"][row.security]
-            price, real = float(alpaca[row.security].loc[row.date, kind]), busiest_minute(ticker, row.date, kind)
+            price = float(alpaca[row.security].loc[row.date, kind])
+            real = busiest_minute(source, ticker, row.date, kind)
             return abs(price / getattr(row, kind) / real - 1), abs(price / real - 1)
-        with ThreadPoolExecutor(AT_ONCE["alpaca"]) as pool:
+        with ThreadPoolExecutor(source.at_once) as pool:
             found = pd.DataFrame(list(pool.map(distance, rows.itertuples())), columns=["yfinance", "alpaca"])
         ours, control = found.iloc[:len(jobs[0])].dropna(), found.iloc[len(jobs[0]):].dropna()
         result[kind] = {"disputed": len(disputed), "looked_at": len(ours),
@@ -180,11 +129,10 @@ def judge(ratios: pd.DataFrame, alpaca: dict) -> dict:
 
 
 def measure() -> dict:
-    table = entries()
-    days = member_days(table)
+    days = member_days(entries())
     with ThreadPoolExecutor(2) as pool:
-        alpaca, yahoo = pool.submit(ask_alpaca, table), pool.submit(ask_yahoo, sorted(days))
-        alpaca, yahoo = fill_alpaca(table, alpaca.result()), yahoo.result()
+        alpaca, yahoo = pool.map(lambda source: downloads(source, days), ("alpaca", "yfinance"))
+    alpaca = {s: download.prices[download.prices.index.isin(days[s])] for s, download in alpaca.items()}
     have = {"yfinance": {}, "alpaca": {s: traded_days(prices, days[s]) for s, prices in alpaca.items()}}
     ratios = []
     for security, download in yahoo.items():

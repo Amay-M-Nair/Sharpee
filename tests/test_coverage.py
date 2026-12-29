@@ -9,7 +9,8 @@ import pytest
 from conftest import load
 
 from sharpee.config import ROOT
-from sharpee.ingestion import Download, NoData
+from sharpee.ingestion import Download, ProviderError
+from sharpee.ingestion.pipeline import Answer
 from sharpee.registry import open_run
 from sharpee.validation.calendar import sessions
 
@@ -66,59 +67,26 @@ def test_another_company():
     assert (found["kind"] == "other").sum() >= 95 and set(found["kind"][DAYS[111:]]) == {"same"}
 
 
-TABLE = pd.DataFrame({"security": ["NEW", "NEW", "GONE-2025"], "ticker": ["OLD", "NEW", "GONE"],
-                      "first_day": pd.to_datetime(["2025-01-02", "2025-06-02", "2025-01-02"]),
-                      "last_day": pd.to_datetime(["2025-06-01", "2025-12-31", "2025-06-30"])})
-
-
-class Alpaca:
-    """Knows a ticker only while it is in use, and loses the days before a reverse split on 3 March."""
-
-    asked = []
-
-    def daily(self, symbols, first, last):
-        self.asked.append((tuple(symbols), last))
-        found = {}
-        for symbol in symbols:
-            start = pd.Timestamp(2025, 3, 3) if symbol == "OLD" and last >= date(2025, 3, 3) else pd.Timestamp(first)
-            end = pd.Timestamp(2025, 6, 26) if symbol == "GONE" else pd.Timestamp(last)
-            days = DAYS[(DAYS >= max(start, pd.Timestamp(first))) & (DAYS <= end)]
-            if len(days):
-                found[symbol] = alpaca(days)
-        return found
-
-
-def test_every_ticker_is_asked_for_as_of_its_own_last_day(monkeypatch):
-    Alpaca.asked = []
-    monkeypatch.setattr(coverage, "open_provider", lambda _: Alpaca())
+def test_only_days_in_the_index_count(monkeypatch):
     monkeypatch.setattr(coverage, "FIRST", date(2025, 1, 2))
-    days = coverage.member_days(TABLE)
-    found = coverage.ask_alpaca(TABLE)
-    assert {symbols: last for symbols, last in Alpaca.asked} == {
-        ("OLD",): date(2025, 6, 1), ("NEW",): date(2025, 12, 31), ("GONE",): date(2025, 6, 30)}
-    assert found["NEW"].index[0] == pd.Timestamp(2025, 3, 3) and found["NEW"].index.is_unique
-    filled = coverage.fill_alpaca(TABLE, found)
-    assert filled["NEW"].index.equals(DAYS) and filled["NEW"].index.equals(days["NEW"])
-    assert [f"{d:%m-%d}" for d in days["GONE-2025"].difference(filled["GONE-2025"].index)] == ["06-27", "06-30"]
+    table = pd.DataFrame({"security": ["NEW", "NEW", "GONE-2025"], "ticker": ["OLD", "NEW", "GONE"],
+                          "first_day": pd.to_datetime(["2025-01-02", "2025-06-02", "2025-01-02"]),
+                          "last_day": pd.to_datetime(["2025-06-01", "2025-12-31", "2025-06-30"])})
+    days = coverage.member_days(table)
+    assert days["NEW"].equals(DAYS) and days["GONE-2025"].equals(DAYS[DAYS <= "2025-06-30"])
 
 
-def test_yahoo_is_asked_by_todays_ticker_and_may_have_nothing(monkeypatch, tmp_path):
-    (tmp_path / "private.csv").write_text("security,ticker_today\nNEW,NEWEST\nGONE-2025,GONE\n", encoding="utf-8")
-
-    class Yahoo:
-        def fetch(self, ticker, first, last):
-            if ticker == "GONE":
-                raise NoData("nothing")
-            return ticker
-    monkeypatch.setattr(coverage, "PRIVATE", tmp_path / "private.csv")
-    monkeypatch.setattr(coverage, "open_provider", lambda _: Yahoo())
-    assert coverage.ask_yahoo(["GONE-2025", "NEW"]) == {"NEW": "NEWEST"}
+def test_an_answer_that_breaks_the_agreement_stops_the_count(monkeypatch):
+    answers = {"GOOD": Answer([], yahoo()), "NONE": Answer([]), "BAD": Answer([], yahoo(), ["a day appears twice"])}
+    monkeypatch.setattr(coverage, "ask", lambda source, days, first, last: {name: answers[name] for name in days})
+    assert list(coverage.downloads("yfinance", ["GOOD", "NONE"])) == ["GOOD"]
+    with pytest.raises(ProviderError, match="a day appears twice"):
+        coverage.downloads("yfinance", answers)
 
 
-def test_companies_that_lost_much_before_they_were_gone(monkeypatch, tmp_path):
-    (tmp_path / "private.csv").write_text(
-        "security,last_trade\nBROKE,2025-06-27\nBOUGHT,2025-06-27\nREMOVED,2025-12-31\n", encoding="utf-8")
-    monkeypatch.setattr(coverage, "PRIVATE", tmp_path / "private.csv")
+def test_companies_that_lost_much_before_they_were_gone(monkeypatch):
+    last_trade = pd.Series({"BROKE": "2025-06-27", "BOUGHT": "2025-06-27", "REMOVED": "2025-12-31"})
+    monkeypatch.setattr(coverage, "listed", lambda: pd.DataFrame({"last_trade": pd.to_datetime(last_trade)}))
     first = DAYS[DAYS <= "2025-06-30"]
     prices = {name: alpaca(first) for name in ("BROKE", "BOUGHT", "REMOVED")}
     for name in ("BROKE", "REMOVED"):

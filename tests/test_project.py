@@ -39,13 +39,14 @@ def test_the_environment_matches_the_pins():
 
 
 @pytest.mark.parametrize("path, ignored", [
-    ("data/raw/yahoo/20270101/prices.parquet", True),
+    ("data/raw/yfinance/yfinance-20270101-120000/prices.parquet", True),
+    ("data/quarantine/alpaca-20270101-120000/GE-prices.csv", True),
     ("data/processed/returns.parquet", True),
     ("data/reference/securities.parquet", True),
     ("runs/0001/metrics.json", True),
     (".env", True),
     (".venv-overhaul/pyvenv.cfg", True),
-    ("data/manifests/20270101.json", False),
+    ("data/manifests/alpaca-20270101-120000.json", False),
     ("src/sharpee/ingestion/yahoo.py", False),
     ("configs/data.yaml", False),
 ])

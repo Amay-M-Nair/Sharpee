@@ -25,12 +25,15 @@ WAITS = (30, 60, 120)                                      # seconds, after too 
 class Yahoo(Provider):
     name = "yfinance"
     split_adjusted = True
+    old_tickers = False
+    first_day = date.min
+    at_once = 4
 
     def __init__(self):
         self.session = requests.Session()
         self.session.headers["User-Agent"] = CLIENT
 
-    def _request(self, symbol: str, first: date, last: date) -> Download:
+    def _request(self, symbol: str, first: date, last: date, as_of: date) -> Download:
         ticker = yf.Ticker(symbol.replace(".", "-"), session=self.session)
         ticker._tz = "America/New_York"                 # or yfinance asks for today's price to find out
         try:

@@ -7,7 +7,7 @@ import pandas as pd
 
 from ..config import LAST_OPEN_DATE
 from .provider import DAY, Download
-from .securities import FUNDS, members
+from .securities import known
 
 PRICES = {"security": "str", "date": DAY, "open": "float64", "high": "float64", "low": "float64", "close": "float64",
           "volume": "float64", "adj_close": "float64", "source": "str"}
@@ -66,15 +66,20 @@ def later_splits(adjusted: Download, traded: Download) -> float:
     return exact if abs(exact / factor - 1) < 0.002 else round(factor, 3)     # Yahoo's factors have three decimals
 
 
+def rows(security: str, source: str, download: Download) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One company's rows of both tables, with the values that the source gave."""
+    prices, actions = (
+        table.rename_axis("date").reset_index().assign(security=security, source=source)[list(form)].astype(form)
+        for table, form in ((download.prices, PRICES), (download.actions, ACTIONS)))
+    return prices, actions
+
+
 def stored(security: str, source: str, download: Download) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """One company's rows of both tables. The download has to be as traded."""
+    """The same with spin-offs told from splits. The download has to be as traded."""
     actions = download.actions.copy()
     odd = (actions["kind"] == "split") & ~actions["value"].map(is_split).astype(bool)
     actions["kind"] = actions["kind"].mask(odd, "spin_off_factor")
-    prices, actions = (
-        table.rename_axis("date").reset_index().assign(security=security, source=source)[list(form)].astype(form)
-        for table, form in ((download.prices, PRICES), (actions, ACTIONS)))
-    return prices, actions
+    return rows(security, source, Download(download.prices, actions))
 
 
 def problems(prices: pd.DataFrame, actions: pd.DataFrame) -> list[str]:
@@ -86,9 +91,8 @@ def problems(prices: pd.DataFrame, actions: pd.DataFrame) -> list[str]:
             found.append(f"the {name} have the columns {have}")
     if found:
         return found
-    known = {*members()["security"], *FUNDS}
     for name, table in (("prices", prices), ("actions", actions)):
-        if unknown := set(table["security"]) - known:
+        if unknown := set(table["security"]) - known():
             found.append(f"the {name} have companies without an ID: {', '.join(sorted(unknown))}")
         if (table["date"] > pd.Timestamp(LAST_OPEN_DATE)).any():
             found.append(f"the {name} have days after {LAST_OPEN_DATE}")
@@ -96,8 +100,8 @@ def problems(prices: pd.DataFrame, actions: pd.DataFrame) -> list[str]:
             found.append(f"the {name} have a row without a day")
     if prices.duplicated(["security", "date", "source"]).any():
         found.append("a company has two prices from one source on one day")
-    if actions.duplicated().any():
-        found.append("a corporate action appears twice")
+    if len(twice := actions[actions.duplicated()]):
+        found.append(f"a corporate action appears twice, a {twice['kind'].iloc[0]} on {twice['date'].iloc[0]:%Y-%m-%d}")
     if unknown := set(actions["kind"]) - set(KINDS):
         found.append(f"unknown kind of action: {', '.join(sorted(unknown))}")
     if not (actions["value"] > 0).all():

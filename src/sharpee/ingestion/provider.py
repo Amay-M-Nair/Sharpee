@@ -41,22 +41,33 @@ class Download:
     actions: pd.DataFrame
 
 
+class BrokenAnswer(ProviderError):
+    """The answer breaks the form. It comes along, so that it can be put aside."""
+
+    def __init__(self, message: str, download: Download):
+        super().__init__(message)
+        self.download = download
+
+
 class Provider(ABC):
     name: str
     split_adjusted: bool      # for later splits, or as traded?
+    old_tickers: bool         # does it know the tickers of the time, or only today's?
+    first_day: date           # of its prices
+    at_once: int              # requests
 
-    def fetch(self, symbol: str, first: date, last: date) -> Download:
-        """Both days are included. symbol: the ticker on the last day, with share classes written like BRK.B."""
+    def fetch(self, symbol: str, first: date, last: date, as_of: date | None = None) -> Download:
+        """Both days are included. symbol: the ticker on the day as_of, or else on the last day, written like BRK.B."""
         if first > last:
             raise ValueError(f"{symbol}: the first day, {first}, is after the last, {last}")
         require_open(last)
-        download = self._request(symbol, first, last)
+        download = self._request(symbol, first, last, as_of or last)
         if found := problems(download, first, last):
-            raise ProviderError(f"{self.name}, {symbol}: {'; '.join(found)}")
+            raise BrokenAnswer(f"{self.name}, {symbol}: {'; '.join(found)}", download)
         return download
 
     @abstractmethod
-    def _request(self, symbol: str, first: date, last: date) -> Download:
+    def _request(self, symbol: str, first: date, last: date, as_of: date) -> Download:
         """Raise NoData if the source has nothing, and ProviderError if anything goes wrong."""
 
 

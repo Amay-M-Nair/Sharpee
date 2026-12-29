@@ -11,7 +11,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 |---|---|---|---|---|
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
-| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 0 |
+| [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 1 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
@@ -128,12 +128,8 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 *Goal: a dataset that can be rebuilt exactly, and that catches its own errors.*
 
-- [ ] **2.1 Ingestion pipeline** · `src/sharpee/ingestion/`
-  - [ ] Save each download in a new folder with its own ID. Never overwrite one.
-  - [ ] Store a checksum per file and check it on opening.
-  - [ ] Call `require_open` before every download, so that no provider can deliver 2026 early.
-  - [ ] Send data that fails validation to a quarantine folder with an error report.
-  - *Done when:* a second download leaves the first unchanged, and one altered byte is caught.
+- [x] **2.1 Ingestion pipeline:** [every download](data_fields.md#downloads) has its own folder and is never changed. One altered byte
+  is caught, no source can be asked for 2026, and data that breaks the form goes to quarantine.
 - [ ] **2.2 Validation** · `src/sharpee/validation/`
   - [ ] Check for all nine problems in the proposal: duplicates, missing sessions, invalid prices, jumps, wrong splits,
     odd volume, ticker changes, delistings and calendar differences.
@@ -146,19 +142,22 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
   - [ ] Write a rule for days with unreliable opening prices before any strategy runs. On 24 January 2023, an error at the New
     York Stock Exchange skipped many opening auctions, and sources differ by up to 12% on that day's open.
   - [ ] Never fill a missing price with the previous close.
+  - [ ] Write a rule for dividends that [Alpaca lists twice](data_sources.md#alpaca), without losing two real ones of the same
+    size. Until then, such a company goes to quarantine.
   - [ ] Apply the $5 minimum to the price **as traded that day**. Version 1 used the adjusted price, so a later split could
     remove a stock from the past.
   - *Done when:* each check catches an error planted on purpose.
 - [ ] **2.3 Storage** · `data/`
   - [ ] Use the proposal's layout: `raw/<provider>/`, `processed/`, `reference/` and `manifests/`.
-  - [ ] Record the source, date, adjustment method, symbol map and date range in each manifest.
+  - [ ] Record the source, date, adjustment method, symbol map and date range in each manifest. Today's tickers and trading days
+    come from [Sharadar's list](data_sources.md#sharadars-list-of-securities), so they must not get into a public one.
   - [ ] Extend `.gitignore` to every folder with prices. Manifests hold no prices and may be committed.
   - *Done when:* one command rebuilds the processed data from a snapshot with identical checksums.
 - [ ] **2.4 Corporate actions and delistings (new)** · `src/sharpee/preprocessing/`
   - *Why added:* it is a box in the proposal's pipeline without tasks, and Rule 2 depends on it.
   - [ ] Build total returns from raw prices, splits, dividends and spin-offs, and compare them with the provider's adjusted
-    close. Alpaca's own is wrong for some spin-offs, and it lists takeovers only since about 2020. The test of 1.2 did this for
-    twelve stocks: `git show 4dd062a:scripts/feasibility.py`.
+    close. Alpaca's own is wrong for some spin-offs and on the days of ticker changes, and it lists takeovers only since about 2020.
+    The test of 1.2 did this for twelve stocks: `git show 4dd062a:scripts/feasibility.py`.
   - [ ] Work out by hand what no list has right: Howmet's spin-off of 2020 is missing at Yahoo, TEGNA's of 2017 is wrong at
     Alpaca, and Johnson Controls' holders got shares and cash when it merged with Tyco in 2016.
   - [ ] Give every company that left a final return: the cash price for a takeover, the real last price for a failure. If
@@ -167,6 +166,8 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 - [ ] **2.5 Full download (new)** · `reports/coverage.md`
   - *Why added:* the proposal forbids the full download before Gate 1 but never schedules it.
   - [ ] Download the 100 development stocks and SPY, then every index member since October 2013.
+  - [ ] Look for companies that changed their ticker shortly before they joined the index. Their dividends from before the change are
+    missing, and so are all of Ingersoll Rand's days as GDI, because another company had its ticker until March 2020.
   - [ ] Build the point-in-time set month by month, using only what was known on the day of the choice.
   - [ ] Let the loader hand over the name of the universe with the prices, so that a run cannot be logged under the wrong one.
   - *Done when:* changing a future price changes nothing in any past universe.

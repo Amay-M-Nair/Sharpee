@@ -1,4 +1,4 @@
-"""Which company had a ticker on a given day.
+"""Which company had a ticker on a given day, and which tickers a company had.
 
 Every company has a permanent ID. META also covers its years as FB, and TWTR-2022 left the index in 2022. The table in
 configs/index_members.csv is built by scripts/index_members.py.
@@ -6,19 +6,34 @@ configs/index_members.csv is built by scripts/index_members.py.
 
 from datetime import date
 from functools import cache
+from typing import NamedTuple
 
 import pandas as pd
 
-from ..config import CONFIGS
+from ..config import CONFIGS, DATA, ConfigError
 
 TABLE = CONFIGS / "index_members.csv"
+PRIVATE = DATA / "reference" / "securities.csv"      # from Sharadar's list, which must not be published
 FUNDS = ("SPY",)                     # their ticker is their ID
+DAY = pd.Timedelta(days=1)
 
 
 @cache
 def members() -> pd.DataFrame:
     """One row per ticker and period in the S&P 500 since October 2013. Both days are included."""
     return pd.read_csv(TABLE, parse_dates=["first_day", "last_day"], keep_default_na=False, encoding="utf-8")
+
+
+@cache
+def listed() -> pd.DataFrame:
+    """Today's ticker, and the first and last trading day of each company."""
+    if not PRIVATE.exists():
+        raise ConfigError(f"{PRIVATE.name} is missing. Get it with: python scripts/index_members.py --write")
+    return pd.read_csv(PRIVATE, parse_dates=["first_trade", "last_trade"], keep_default_na=False).set_index("security")
+
+
+def known() -> set[str]:
+    return {*members()["security"], *FUNDS}
 
 
 def members_on(day: date) -> pd.DataFrame:
@@ -34,3 +49,39 @@ def security_on(ticker: str, day: date) -> str:
     if found.empty:
         raise LookupError(f"no member of the index had the ticker {ticker} on {day}")
     return found.item()
+
+
+class Period(NamedTuple):
+    """Days for which a company is asked for by one ticker. It had that ticker for sure from since until as_of."""
+
+    ticker: str
+    first: date
+    last: date
+    since: date
+    as_of: date
+
+
+def periods(security: str, first: date, last: date, old_tickers: bool = True) -> list[Period]:
+    """All days from first to last on which the company traded, in the index or not.
+
+    Only the index gives its tickers, so the days before belong to the next one, and the days after to the last one.
+    Days on which another company had the ticker are left out, because Alpaca can join the two.
+    """
+    first, last = pd.Timestamp(first), pd.Timestamp(last)
+    if security in FUNDS:
+        return [Period(security, first.date(), last.date(), first.date(), last.date())]
+    table, traded = members(), listed().loc[security]
+    mine = table[table["security"] == security].sort_values("first_day")
+    starts = [min(traded["first_trade"], mine["first_day"].iloc[0]), *(mine["last_day"].iloc[:-1] + DAY)]
+    ends = [*mine["last_day"].iloc[:-1], max(traded["last_trade"], mine["last_day"].iloc[-1])]
+    if not old_tickers:
+        start, end = max(starts[0], first).date(), min(ends[-1], last).date()
+        return [Period(traded["ticker_today"], start, end, end, end)] if start <= end else []
+    found = []
+    for row, start, end in zip(mine.itertuples(), starts, ends, strict=True):
+        others = table[(table["ticker"] == row.ticker) & (table["security"] != security)]
+        start = max([start, first, *(others["last_day"][others["last_day"] < row.first_day] + DAY)])
+        end = min([end, last, *(others["first_day"][others["first_day"] > row.last_day] - DAY)])
+        if start <= end:
+            found.append(Period(row.ticker, start.date(), end.date(), row.first_day.date(), row.last_day.date()))
+    return found

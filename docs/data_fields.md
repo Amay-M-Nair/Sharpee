@@ -1,7 +1,7 @@
 # Data fields
 
 How prices, corporate actions and companies are stored, whatever source they come from. The code is in
-[`tables.py`](../src/sharpee/ingestion/tables.py) and [`securities.py`](../src/sharpee/ingestion/securities.py).
+[`src/sharpee/ingestion/`](../src/sharpee/ingestion/).
 
 **Everything is as traded:** the dollars and shares that people saw on that day. Prices and corporate actions are separate
 tables, so that nobody has to guess what a price already contains. Step 2.4 builds returns from both.
@@ -63,7 +63,22 @@ notices. The 9 changes before 2016 could not be checked with prices.
 
 **Why the sources can't do this for us.** Alpaca does not know 10 of these changes. And where a ticker was taken over, it joins
 two companies into one series. Under `FOXA`, the old Fox closed at $51 on 18 March 2019, and the new Fox 21% lower a day later.
-Nobody lost that money, but a backtest would believe it.
+Nobody lost that money, but a backtest would believe it. So each ticker is asked for on its own, and never on days when another
+company in the index had it.
+
+## Downloads
+
+`sharpee download alpaca META TWTR-2022` asks a source for companies by their ID, on all days on which they traded, and saves what
+it has. A download is never changed. Its own ID is the source and the time in UTC, such as `alpaca-20261229-115933`.
+
+| In `data/` | Contents |
+|---|---|
+| `raw/<source>/<ID>/` | Prices and corporate actions with the source's own values. Yahoo's are still [adjusted for later splits](#yahoos-prices-back-to-what-they-were). `tickers` says what each company was asked for by, and on which days |
+| `manifests/<ID>.json` | What the download holds, and a checksum per file. The only part in the repository, because it has no prices |
+| `quarantine/<ID>/` | Companies whose data breaks the form, with the reasons in `report.txt`. They are left out of the download |
+
+`open_snapshot` compares every file with its checksum first, and refuses one that has changed. Another download does not give the
+same file, because Yahoo's `adj_close` differs in the seventh digit each time.
 
 ## Yahoo's prices, back to what they were
 

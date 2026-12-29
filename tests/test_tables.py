@@ -9,7 +9,7 @@ import pytest
 from sharpee.ingestion import Download
 from sharpee.ingestion.provider import PRICES as COLUMNS
 from sharpee.ingestion.provider import problems as broken_agreement
-from sharpee.ingestion.tables import KINDS, as_traded, is_split, later_splits, problems, stored
+from sharpee.ingestion.tables import KINDS, as_traded, is_split, later_splits, problems, rows, stored
 from sharpee.validation.calendar import sessions
 
 DAYS = sessions(date(2025, 11, 3), date(2025, 12, 31))
@@ -98,6 +98,12 @@ def test_both_sources_end_up_in_the_same_form():
     assert np.allclose(prices["close"], other_prices["close"], atol=1e-4)
 
 
+def test_the_values_of_the_source_can_be_kept_as_well():
+    prices, actions = rows("META", "yfinance", adjusted(4.0))
+    assert problems(prices, actions) == [] and prices["close"].tolist() == adjusted(4.0).prices["close"].tolist()
+    assert list(actions["kind"]) == ["dividend", "split", "dividend", "split", "dividend"]
+
+
 def test_a_company_without_corporate_actions():
     quiet = Download(traded().prices, traded().actions.iloc[:0])
     prices, actions = stored("META", "alpaca", quiet)
@@ -119,7 +125,7 @@ FAULTS = {
     "a closed day": (lambda p, a: (later_days(p), a), "prices have days after 2025-12-31"),
     "no day": (lambda p, a: (p, a.assign(date=a["date"].mask(a.index == 0))), "actions have a row without a day"),
     "a day twice": (lambda p, a: (twice(p), a), "two prices from one source on one day"),
-    "an action twice": (lambda p, a: (p, twice(a)), "a corporate action appears twice"),
+    "an action twice": (lambda p, a: (p, twice(a)), "a corporate action appears twice, a dividend on 2025-11-10"),
     "an unknown action": (lambda p, a: (p, a.assign(kind=a["kind"].str.upper())), "unknown kind of action: DIVIDEND"),
     "a dividend of zero": (lambda p, a: (p, a.assign(value=0.0)), "an action has no positive value"),
 }

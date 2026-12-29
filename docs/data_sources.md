@@ -43,7 +43,7 @@ prices, and gives the years before 2016.
 | Use | Main prices from 2016 on, for every company |
 | Access | A free account for paper trading, which anyone can open with an email address |
 | Limits | Prices from all exchanges since January 2016. 200 requests a minute |
-| Adjustment | As traded. `adj_close` is adjusted for splits and dividends, but not always for spin-offs |
+| Adjustment | As traded. `adj_close` is adjusted for splits and dividends, but not always for spin-offs, and it goes by ticker, see below |
 | Storing | Personal and non-commercial use only. Copies for publication or distribution are forbidden. A private copy is not mentioned |
 | Training models | Not mentioned |
 | Minute prices | Also free, since 2016. The busiest minute around an auction gives the official price, so they can tell who is right when two sources disagree |
@@ -61,7 +61,13 @@ prices, and gives the years before 2016.
   earlier day, Alpaca still has them.
 - **Spin-offs:** of seven that we looked at, `adj_close` ignores two (Pfizer in 2020, IBM in 2021) and is 5.6 points off in a third
   (3M in 2024). Yahoo was at most 1.1 points off in the five that we could work out.
+- **Adjusted prices go by ticker,** not by company, so `adj_close` jumps on the day of a ticker change. On 1 April 2020, Howmet's fell
+  by 80%, and the price itself by 18%. FB's is also adjusted for the dividends of the fund that has the ticker now.
 - **Dividends:** two of SPY's are missing, those of March 2016 and June 2018. One that is paid after 2025 is not listed yet.
+- **Dividends listed twice,** because the shares got a new number or the payment day was corrected. Among the 100 development stocks
+  and GE, there are three: GE's of 25 June 2021, Linde's of 13 March 2023 and Xcel's of 14 June 2024. Freeport's are 50% too high
+  on five days since October 2023, because a part is listed on top of the total. But two equal ones can be real: Ford's of
+  18 February 2025 were a regular and a special one of 15 cents. Yahoo has all of these right.
 - **Older spin-offs** are listed as splits with odd ratios, such as 1.319 for Danaher in 2016.
 - **Takeovers and failures** are only listed since about 2020. Celgene (2019) and Time Warner (2018) have none. SVB's end is listed
   under its later ticker, `SIVBQ`.
