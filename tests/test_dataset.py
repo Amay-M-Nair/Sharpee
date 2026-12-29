@@ -1,5 +1,3 @@
-"""Building the data again gives exactly the same files, and nothing unfit gets in. All prices are invented."""
-
 import shutil
 from dataclasses import replace
 from datetime import date
@@ -7,13 +5,14 @@ from datetime import date
 import numpy as np
 import pandas as pd
 import pytest
+from conftest import contents
 from invented import DAYS, SPLIT, adjusted, answer, listed, snapshots
 
 from sharpee import cli
-from sharpee.config import load_settings
+from sharpee.config import DATA, load_settings
 from sharpee.ingestion import Download
 from sharpee.ingestion.provider import AUCTIONS
-from sharpee.ingestion.snapshots import SnapshotError, save
+from sharpee.ingestion.snapshots import SnapshotError, read_manifest, save
 from sharpee.preprocessing import dataset
 from sharpee.preprocessing.dataset import build, open_dataset
 from sharpee.validation.calendar import sessions
@@ -28,7 +27,6 @@ def committed(monkeypatch):
 
 @pytest.fixture
 def pair(tmp_path):
-    """The IDs of two downloads. Yahoo lacks TWTR-2022."""
     wrong = Download(answer().prices.assign(auction_close=lambda p: p["auction_close"].mask(p.index == DAYS[20], 90.0)),
                      answer().actions)
     found = snapshots(tmp_path, alpaca={"AAPL": answer(), "META": wrong, "TWTR-2022": answer()},
@@ -36,8 +34,6 @@ def pair(tmp_path):
     return [snapshot.manifest["id"] for snapshot in found]
 
 
-def contents(folder) -> dict:
-    return {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
 
 
 def test_a_rebuild_gives_exactly_the_same_files(pair, tmp_path):
@@ -66,7 +62,7 @@ def test_the_data_after_the_rules(pair, tmp_path):
 def test_yahoo_gives_the_years_before_alpaca(tmp_path):
     early = sessions(date(2015, 11, 2), date(2016, 2, 29))
     good, since, spin_off = answer(early), early >= "2016-01-01", early[60]
-    close = good.prices["close"].where(early < spin_off, good.prices["close"] / 1.054).round(2)           # as traded
+    close = good.prices["close"].where(early < spin_off, good.prices["close"] / 1.054).round(2)
     daily = {"open": close, "high": close * 1.02, "low": close * 0.98, "close": close}
     whole = close.where(early >= spin_off, close / 1.054) * np.where(early < early[5], 1 - 0.4 / close.iloc[4], 1)
     prices = good.prices.assign(**daily, auction_open=close, auction_close=close, adj_close=whole)
@@ -147,8 +143,6 @@ def test_the_command(pair, tmp_path, monkeypatch, capsys):
 
 
 def test_every_public_manifest_is_intact():
-    from sharpee.config import DATA
-    from sharpee.ingestion.snapshots import read_manifest
     for path in (DATA / "manifests").glob("*.json"):
         assert read_manifest(path.stem, DATA)["id"] == path.stem
         assert not {"tickers", "reasons", "values"} & set(pd.read_json(path, typ="series").index)

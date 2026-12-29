@@ -1,5 +1,3 @@
-"""Software decides a gate from a logged run, and an answer in docs/gates.md is exactly what it gave."""
-
 import re
 from copy import deepcopy
 from datetime import date
@@ -9,7 +7,8 @@ import pytest
 from sharpee import cli, gates
 from sharpee.config import ROOT, load_settings
 from sharpee.gates import GateError, answer, write
-from sharpee.registry import Places, Record, all_runs
+from sharpee.ingestion.securities import members_on
+from sharpee.registry import Record, all_runs
 
 MARKS = load_settings().gates
 YEARS = [str(year) for year in MARKS.coverage.years]
@@ -24,7 +23,7 @@ GOOD = {
 def run(found: dict = GOOD, number: int = 7, model: str = "coverage", universe: str = "index_members",
         status: str = "finished") -> Record:
     return Record(number, {"model": model, "universe": universe},
-                  {"status": status, "metrics": found, "finished": "2026-12-29T21:30:00+00:00"}, Places())
+                  {"status": status, "metrics": found, "finished": "2026-12-29T21:30:00+00:00"})
 
 
 def changed(*path, to) -> dict:
@@ -58,9 +57,9 @@ def test_exactly_at_the_pass_mark_is_enough():
 
 
 @pytest.mark.parametrize("found", [
-    changed("fallen", to={"SIVB-2023": -0.6, "TWTR-2022": -0.5}),            # one that the settings do not name
-    changed("failed", to={"SIVB-2023": {"yfinance": 0, "alpaca": 0}}),       # the run did not look at all of them
-])
+    changed("fallen", to={"SIVB-2023": -0.6, "TWTR-2022": -0.5}),
+    changed("failed", to={"SIVB-2023": {"yfinance": 0, "alpaca": 0}}),
+], ids=["one that the settings do not name", "one that the run did not look at"])
 def test_a_failed_company_cannot_be_forgotten(found):
     with pytest.raises(GateError, match="different companies that failed"):
         answer(1, [run(found)], MARKS)
@@ -117,7 +116,6 @@ def test_the_answers_in_the_documents_are_what_software_gave():
 
 
 def test_the_companies_that_failed_stopped_trading_while_in_the_index():
-    from sharpee.ingestion.securities import members_on
     for security, last in MARKS.coverage.failed.items():
         assert security in set(members_on(last)["security"]) and last.year == int(security[-4:])
         assert security not in set(members_on(date(2025, 12, 31))["security"])

@@ -7,7 +7,6 @@ Free sources only (D7). Everything here was checked between 27 and 29 December 2
 |---|---|---|
 | [Alpaca](#alpaca) | Main prices from 2016 on | Free |
 | [yfinance](#yfinance) | Prices before 2016, and a check on every price since | None |
-| [FNSPID](#fnspid) | Reserve | None |
 | [Sharadar's list of securities](#sharadars-list-of-securities) | Company IDs, ticker changes, last trading days | None |
 | [fja05680/sp500](#fja05680sp500) | Index membership | None |
 
@@ -36,8 +35,8 @@ prices, and gives the years before 2016.
 - **Opening prices** are the day's first trade on any exchange, like Alpaca's daily ones, and [not the official open](data_checks.md).
 - **Dividends** from before a spin-off are sometimes adjusted for it like the prices, and sometimes not, as for AT&T in 2022. 28 on index
   days since 2016 are missing, such as three of Everest's, and two of Broadcom's in 2018 are doubled.
-- **Spin-offs:** one in the index since 2016 is in the prices but not in the list, Howmet's of April 2020. [Others](data_checks.md#our-own-table)
-  are in neither, or have a wrong value.
+- **Spin-offs:** [one](data_fields.md#yahoos-prices-back-to-what-they-were) is in the prices but not in the list.
+  [Others](data_checks.md#our-own-table) are in neither, or have a wrong value.
 - **Volume:** a missing one is reported as 0.
 
 ## Alpaca
@@ -63,6 +62,7 @@ prices, and gives the years before 2016.
 - **Days without trading** are sometimes filled with the last price and a volume of 0.
 - **Lost years:** when a company's shares get a new number, as in a reverse split, its earlier prices are missing. Asked as of an
   earlier day, Alpaca still has them.
+- **Volume:** up to about 10% more than Yahoo's before 2023, and the same since.
 - **Spin-offs:** of seven that we looked at, `adj_close` ignores two (Pfizer in 2020, IBM in 2021) and is 5.6 points off in a third
   (3M in 2024). Yahoo was at most 1.1 points off in the five that we could work out.
 - **Adjusted prices go by ticker,** not by company, so `adj_close` jumps on the day of a ticker change. On 1 April 2020, Howmet's fell
@@ -95,17 +95,6 @@ What is wrong here is repaired by the [rules](data_checks.md#rules) and by [our 
    [`.env.example`](../.env.example) first. Git ignores `.env`, so it stays on your computer.
 5. Run `sharpee sources`. It should say that both sources work.
 
-## FNSPID
-
-| | |
-|---|---|
-| Use | Reserve, if Alpaca lacks companies that left. Also the only source of their prices from before 2016 |
-| Access | A public archive on [Hugging Face](https://huggingface.co/datasets/Zihan1004/FNSPID), without an account |
-| Limits | Ends on 28 December 2023. For many companies that have left since, it already stops on 2 July 2020. Of the days when companies that later left were in the index, it holds between 44% and 74% a year from 2016 to 2023 |
-| Adjustment | Like Yahoo's, for splits and spin-offs up to December 2023. Checked on Apple, NVIDIA and General Electric |
-| Storing | Allowed for non-commercial use, with credit to the authors (CC BY-NC 4.0) |
-| Training models | Allowed under the same licence |
-| Known problems | Seems to be a copy of Yahoo's prices. SVB, Celgene and Time Warner are missing |
 
 ## Sharadar's list of securities
 
@@ -129,12 +118,13 @@ What is wrong here is repaired by the [rules](data_checks.md#rules) and by [our 
 | Adjustment | None, because there are no prices in it |
 | Storing | Allowed (MIT licence) |
 | Training models | Allowed (MIT licence) |
-| Known problems | Kept by one person, and lists tickers instead of company IDs. Its history was rebuilt in December 2026. Four ticker changes were a day off, and seven tickers passed to another company without a note. Our corrected copy is [`index_members.csv`](../configs/index_members.csv) |
+| Known problems | Kept by one person, and lists tickers instead of company IDs. Its history was rebuilt in December 2026: up to 45 members a year differ from before for 2008–2017, and none from 2020 on. [Two kinds of mistakes](data_fields.md#companies) are corrected in our copy |
 
 ## Looked at and not used
 
 | Source | Why not |
 |---|---|
+| [FNSPID](https://huggingface.co/datasets/Zihan1004/FNSPID), a public archive | Seems to be a copy of Yahoo's prices. Ends in December 2023, for many companies already in July 2020, and lacks SVB, Celgene and Time Warner. Our use would be allowed (CC BY-NC 4.0) |
 | Tiingo, free plan | Has almost every company that left, but its terms forbid saving any data and training models on it |
 | OHLC.io, free plan | Has no company that was delisted before September 2026. Its documentation names Twitter and SVB as examples |
 | Alpha Vantage, free plan | Only the last 100 days of prices |

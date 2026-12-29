@@ -1,8 +1,4 @@
-"""Which company had a ticker on a given day, and which tickers a company had.
-
-Every company has a permanent ID. META also covers its years as FB, and TWTR-2022 left the index in 2022. The table in
-configs/index_members.csv is built by scripts/index_members.py.
-"""
+"""Which company had a ticker on a given day, and which tickers a company had (docs/data_fields.md, Companies)."""
 
 import csv
 from datetime import date
@@ -15,22 +11,20 @@ from ..config import CONFIGS, DATA, ROOT, ConfigError, load_settings
 
 TABLE = CONFIGS / "index_members.csv"
 PRIVATE = DATA / "reference" / "securities.csv"      # from Sharadar's list, which must not be published
-FUNDS = ("SPY",)                     # their ticker is their ID
+FUNDS = ("SPY",)
 DAY = pd.Timedelta(days=1)
-# The ticker of a company until shortly before it joined the index, and its last day. Alpaca does not join them
+# Tickers from shortly before the company joined the index, and their last day
 EARLIER = {"EVHC-2018": ("AMSG", pd.Timestamp(2016, 12, 1)), "EVRG": ("WR", pd.Timestamp(2018, 6, 4)),
            "INFO-2022": ("MRKT", pd.Timestamp(2016, 7, 12)), "IR": ("GDI", pd.Timestamp(2020, 3, 1))}
 
 
 @cache
 def members() -> pd.DataFrame:
-    """One row per ticker and period in the S&P 500 since October 2013. Both days are included."""
     return pd.read_csv(TABLE, parse_dates=["first_day", "last_day"], keep_default_na=False, encoding="utf-8")
 
 
 @cache
 def listed() -> pd.DataFrame:
-    """Today's ticker, and the first and last trading day of each company."""
     if not PRIVATE.exists():
         raise ConfigError(f"{PRIVATE.name} is missing. Get it with: python scripts/index_members.py --write")
     return pd.read_csv(PRIVATE, parse_dates=["first_trade", "last_trade"], keep_default_na=False).set_index("security")
@@ -41,7 +35,6 @@ def known() -> set[str]:
 
 
 def development() -> list[str]:
-    """The IDs of the 100 development stocks. Their list has the tickers of the last open day."""
     rules = load_settings().data
     with open(ROOT / rules.development_universe, encoding="utf-8", newline="") as file:
         return [security_on(row["ticker"], rules.last_date) for row in csv.DictReader(file)]
@@ -72,7 +65,7 @@ def traded(security: str, first: date, last: date) -> tuple[pd.Timestamp, pd.Tim
 
 
 class Period(NamedTuple):
-    """Days for which a company is asked for by one ticker. It had that ticker for sure from since until as_of."""
+    """The company had the ticker for sure from since until as_of."""
 
     ticker: str
     first: date
@@ -82,10 +75,9 @@ class Period(NamedTuple):
 
 
 def periods(security: str, first: date, last: date, old_tickers: bool = True) -> list[Period]:
-    """All days from first to last on which the company traded, in the index or not.
-
-    Only the index gives its tickers, so the days before belong to the next one, and the days after to the last one.
-    Days on which another company had the ticker are left out, because Alpaca can join the two.
+    """All days on which the company traded, in the index or not. Its tickers are known only for its time in the index,
+    so the days before belong to the next one, and the days after to the last one. Days on which another company had the
+    ticker are left out, because Alpaca can join the two.
     """
     first, last = pd.Timestamp(first), pd.Timestamp(last)
     if security in FUNDS:

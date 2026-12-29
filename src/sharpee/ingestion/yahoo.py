@@ -1,7 +1,6 @@
-"""Yahoo Finance, through yfinance. docs/data_sources.md lists its known errors.
+"""Yahoo Finance. docs/data_sources.md lists its known errors.
 
-By default, yfinance hides failed requests, gives up on lost ones, asks for today's price, and poses as a browser. All
-of that is changed here. Yahoo's answers still contain today's price, but it is never read.
+By default, yfinance hides failed requests, gives up on lost ones, asks for today's price, and poses as a browser.
 """
 
 import logging
@@ -16,10 +15,10 @@ from yfinance.exceptions import YFPricesMissingError, YFRateLimitError
 from .provider import CLIENT, DAILY, PRICES, Download, NoData, Provider, ProviderError, by_day, list_actions
 
 yf.config.debug.hide_exceptions = False
-yf.config.network.retries = 3        # after a lost connection
+yf.config.network.retries = 3
 logging.getLogger("yfinance").setLevel(logging.ERROR)
-NOTHING = ("No data found", "Data doesn't exist")          # how Yahoo says that it has nothing
-WAITS = (30, 60, 120)                                      # seconds, after too many requests
+NOTHING = ("No data found", "Data doesn't exist")
+WAITS = (30, 60, 120)
 
 
 class Yahoo(Provider):

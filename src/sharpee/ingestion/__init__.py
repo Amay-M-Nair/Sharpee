@@ -1,8 +1,6 @@
-"""Prices and corporate actions from each source."""
+from .provider import Download, NoData, Provider, ProviderError
 
-from .provider import Download, MissingKey, NoData, Provider, ProviderError
-
-__all__ = ["SOURCES", "Download", "MissingKey", "NoData", "Provider", "ProviderError", "open_provider"]
+__all__ = ["SOURCES", "Download", "NoData", "Provider", "ProviderError", "open_provider"]
 
 SOURCES = ("yfinance", "alpaca")
 

@@ -1,5 +1,3 @@
-"""An invented company, as each source would describe it."""
-
 from datetime import date
 
 import numpy as np
@@ -37,7 +35,7 @@ def answer(days=DAYS) -> Download:
 
 
 def adjusted(later: float = 1.0) -> Download:
-    """The same company from Yahoo, which divides the past by later splits."""
+    """The same company from Yahoo."""
     good, factor = answer(), np.where(DAYS < SPLIT, 2, 1) * later
     prices = good.prices.assign(**{column: good.prices[column] / factor for column in ("open", "high", "low", "close")},
                                 volume=good.prices["volume"] * factor)
@@ -46,7 +44,6 @@ def adjusted(later: float = 1.0) -> Download:
 
 
 def snapshots(folder, **answers) -> tuple:
-    """Two saved downloads, from the answers of each source by company. None means that it has nothing."""
     found = []
     days = pd.DatetimeIndex(sorted({day for companies in answers.values() for download in companies.values() if download
                                     for day in download.prices.index}))

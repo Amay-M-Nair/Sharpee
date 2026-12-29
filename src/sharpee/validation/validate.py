@@ -1,5 +1,3 @@
-"""The rules and checks on two whole downloads."""
-
 import pandas as pd
 
 from ..config import CONFIGS, Validation
@@ -17,10 +15,6 @@ EXPLAINED = CONFIGS / "explained_doubts.csv"
 
 
 def validate(alpaca: Snapshot, yahoo: Snapshot, limits: Validation) -> tuple[dict[str, Download], pd.DataFrame]:
-    """Every company after the rules, and what the checks still doubt.
-
-    Companies in Alpaca's quarantine are left out, or only their years from Yahoo would remain.
-    """
     require_pair(alpaca.manifest, yahoo.manifest)
     mine, others, good, found = alpaca.companies(), yahoo.companies(), {}, []
     asked = pd.concat([alpaca.tickers, yahoo.tickers]).drop_duplicates("security").set_index("security")
@@ -28,6 +22,7 @@ def validate(alpaca: Snapshot, yahoo: Snapshot, limits: Validation) -> tuple[dic
     begin, end = (pd.Timestamp(alpaca.manifest[day]) for day in ("first", "last"))
     table = looked_up()
     table = table[(table.index >= begin) & (table.index <= end)]
+    # Without those in Alpaca's quarantine, or only their years from Yahoo would remain
     for security in sorted({*mine, *others} - {*alpaca.manifest["quarantined"]}):
         own = table[table["security"] == security]
         data, other = clean(mine.get(security), others.get(security), own, limits.min_auction)
@@ -48,13 +43,11 @@ def validate(alpaca: Snapshot, yahoo: Snapshot, limits: Validation) -> tuple[dic
 
 
 def _held_until(security: str) -> pd.Timestamp:
-    """The last day on which someone could still hold it."""
     days = members().loc[members()["security"] == security, "last_day"]
     return days.max() + HELD if len(days) else pd.Timestamp.min
 
 
 def require_pair(alpaca: dict, yahoo: dict):
-    """Refuse two downloads that do not belong together."""
     for manifest, source in ((alpaca, "alpaca"), (yahoo, "yfinance")):
         if manifest["source"] != source:
             raise SnapshotError(f"{manifest['id']} is not from {source}")
@@ -75,7 +68,7 @@ def used(table: pd.DataFrame) -> pd.Series:
 
 
 def explain(doubts: pd.DataFrame) -> pd.Series:
-    """The explanation of each doubt that somebody has written, or an empty text. A * stands for every company."""
+    """The written explanation of each doubt, or an empty text. A * stands for every company."""
     table = pd.read_csv(EXPLAINED, encoding="utf-8").astype({"date": DAY}).set_index(["date", "check", "security"])
     found = [doubts[["date", "check"]].assign(security=who) for who in (doubts["security"], "*")]
     own, everyone = (pd.Series(table["explanation"].reindex(pd.MultiIndex.from_frame(keys)).to_numpy(), doubts.index)

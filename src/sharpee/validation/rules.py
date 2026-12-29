@@ -1,4 +1,4 @@
-"""What is done about the known faults of both sources. A price that cannot be trusted is left out, never guessed."""
+"""What is done about the known faults of both sources (docs/data_checks.md)."""
 
 from functools import cache
 
@@ -17,17 +17,12 @@ WEEK = pd.Timedelta(days=7)
 
 @cache
 def looked_up() -> pd.DataFrame:
-    """What no source has right: corporate actions, what the shares of companies that left brought, and wrong closes."""
     return pd.read_csv(TABLE, encoding="utf-8").astype({"date": DAY}).set_index("date")
 
 
 def clean(alpaca: Download | None, yahoo: Download | None, own: pd.DataFrame,
           min_auction: float) -> tuple[Download, Download | None]:
-    """One company's prices and corporate actions after the rules, and Yahoo's answer as traded, to compare.
-
-    Before Alpaca's first day, everything comes from Yahoo. Those years have no official opening price.
-    own: the company's rows of our table, which overrule both sources.
-    """
+    """The company after the rules, and Yahoo's answer as traded, to compare. own: its rows of our table."""
     other = comparable(yahoo, alpaca) if yahoo else None
     parts = [alpaca] if alpaca else []
     if other and meet(other, alpaca):
@@ -57,22 +52,17 @@ def meet(yahoo: Download, alpaca: Download | None) -> bool:
 
 
 def trading_days(prices: pd.DataFrame) -> pd.DataFrame:
-    """Sources fill some days without trading with the last price. Those are no prices."""
+    """Sources fill some days without trading with the last price."""
     return prices[prices["volume"] > 0]
 
 
 def official(prices: pd.DataFrame, min_auction: float) -> pd.DataFrame:
-    """The prices of the opening and the closing auction, instead of the day's first and last trade.
-
-    The first trade is often a small one on another exchange. Without a real opening auction there is no opening price.
-    The last trade is close to the closing auction, so it stands in where that one is not listed.
-    """
+    """The auctions, not the first and last trade. Only the last one is good enough to stand in for its auction."""
     real = prices["auction_open"] * prices["auction_open_size"] >= min_auction
     return prices.assign(open=prices["auction_open"].where(real), close=prices["auction_close"].fillna(prices["close"]))
 
 
 def settle(listed: pd.DataFrame, other: Download | None, own: pd.DataFrame, close: pd.Series) -> pd.DataFrame:
-    """One list of corporate actions. A row of our own table replaces what the sources say about that day."""
     theirs = other.actions if other else listed.iloc[:0]
     found = pd.concat([paid(listed, theirs), divided(listed, theirs, close)])
     found = found[(found.index >= close.index[0]) & (found.index <= close.index[-1])]
@@ -85,10 +75,8 @@ def settle(listed: pd.DataFrame, other: Download | None, own: pd.DataFrame, clos
 
 
 def paid(listed: pd.DataFrame, theirs: pd.DataFrame) -> pd.DataFrame:
-    """One dividend per day. Alpaca lists some twice, and only Yahoo can tell them from two real ones.
-
-    Where it cannot help, equal amounts count once, and different ones are added. Its own amount counts where Alpaca
-    has only what is left after tax, or nothing at all.
+    """One dividend per day. Alpaca lists some twice, and only Yahoo can tell them from two real ones. Without Yahoo,
+    equal amounts count once, and different ones are added.
     """
     dividends, known = (table[table["kind"] == "dividend"]["value"].groupby(level=0) for table in (listed, theirs))
     known, right = known.sum(), {}
@@ -106,10 +94,8 @@ def paid(listed: pd.DataFrame, theirs: pd.DataFrame) -> pd.DataFrame:
 
 
 def divided(listed: pd.DataFrame, theirs: pd.DataFrame, close: pd.Series) -> pd.DataFrame:
-    """Splits in shares, and spin-offs in dollars. Yahoo's list is better, so Alpaca's only fills its gaps.
-
-    Both list spin-offs as splits with odd ratios, the price with the new company divided by the price without it.
-    Alpaca also lists some by the number of new shares alone. Their value stays unknown.
+    """Splits in shares, and spin-offs in dollars. Sources list these as splits too, by the price with the new company
+    divided by the price without it. Alpaca lists some by the number of new shares alone, and their value is unknown.
     """
     mine, theirs = (table[table["kind"] == "split"]["value"].groupby(level=0).prod() for table in (listed, theirs))
     found = []
@@ -129,7 +115,6 @@ def _table(rows) -> pd.DataFrame:
 
 
 def assume_loss(data: Download, loss: float) -> Download:
-    """For a company that left the market, when nobody has looked up what its shares brought."""
     close = data.prices["close"].dropna()
     day = sessions(close.index[-1], close.index[-1] + 2 * WEEK)[1]
     final = _table([(day, "final", close.iloc[-1] * (1 + loss), "assumed")])

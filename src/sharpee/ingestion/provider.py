@@ -1,7 +1,4 @@
-"""What every data source has to do, so that one can replace another.
-
-NoData means that the source has nothing, ProviderError that the request failed. They must never be mixed up.
-"""
+"""What every data source has to do, so that one can replace another. docs/data_fields.md describes the form."""
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -12,12 +9,12 @@ import pandas as pd
 from ..config import require_open
 
 DAILY = ["open", "high", "low", "close", "volume", "adj_close"]
-AUCTIONS = ["auction_open", "auction_open_size", "auction_close", "auction_close_size"]      # only Alpaca has them
+AUCTIONS = ["auction_open", "auction_open_size", "auction_close", "auction_close_size"]
 PRICES = [*DAILY, *AUCTIONS]
 ACTIONS = ["kind", "value"]
 KINDS = {"dividend", "split", "spin_off"}
-DAY = "datetime64[us]"               # the same for every source
-CLIENT = "research-client/1.0"      # we say that we are a program
+DAY = "datetime64[us]"
+CLIENT = "research-client/1.0"
 
 
 class NoData(LookupError):
@@ -28,17 +25,8 @@ class ProviderError(RuntimeError):
     """The request failed, or the answer cannot be used."""
 
 
-class MissingKey(ProviderError):
-    """The source needs a key that is not in .env yet."""
-
-
 @dataclass(frozen=True)
 class Download:
-    """prices: one row per day. A missing price is NaN, and a missing day has no row.
-    actions: on the first day without the right to them. A dividend is in dollars, a split in new shares per old share,
-    and a spin-off in shares of the new company per share.
-    """
-
     prices: pd.DataFrame
     actions: pd.DataFrame
 
@@ -53,9 +41,9 @@ class BrokenAnswer(ProviderError):
 
 class Provider(ABC):
     name: str
-    adjustment: str           # what the source has done to its prices
+    adjustment: str
     old_tickers: bool         # does it know the tickers of the time, or only today's?
-    first_day: date           # of its prices
+    first_day: date
     at_once: int              # requests
 
     def fetch(self, symbol: str, first: date, last: date, as_of: date | None = None) -> Download:
@@ -74,7 +62,7 @@ class Provider(ABC):
 
 
 def problems(download: Download, first: date, last: date) -> list[str]:
-    """Where an answer breaks this form. Whether its prices make sense is another question."""
+    """Where an answer breaks the form. Whether its prices make sense is another question."""
     prices, actions, found = download.prices, download.actions, []
     for name, table, columns in (("prices", prices, PRICES), ("actions", actions, ACTIONS)):
         days = table.index

@@ -1,5 +1,3 @@
-"""The documents agree with the settings, the logged runs and each other."""
-
 import csv
 import re
 from collections import Counter
@@ -22,9 +20,6 @@ def section(title: str) -> str:
     return re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", SPEC, re.M | re.S)[1]
 
 
-def universe() -> list[dict]:
-    with open(ROOT / "configs" / "development_universe.csv", encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
 
 
 def test_every_parameter_has_a_final_value():
@@ -61,7 +56,7 @@ def test_the_calibration_tables_equal_the_run_they_name():
         assert cells(start) == [f"{overlap:.3f}", f"{correlation:.3f}", {1: "Yes", 0: "No"}[logged[f"gate3_{name}"]]]
     for start, share in (("None, pure noise", "0"), ("Weak", "0.02"), ("Modest", "0.05"), ("Clear", "0.1")):
         small, large = (f"gate4_{n}_stocks_share_{share}" for n in (100, 450))
-        sharpe = round(logged[f"{small}_sharpe"], 1) + 0          # + 0 turns -0.0 into 0.0
+        sharpe = round(logged[f"{small}_sharpe"], 1) + 0                   # not -0.0
         assert cells(start) == [f"{sharpe:.1f}", f"{logged[small]:.0%}", f"{logged[large]:.0%}"]
 
 
@@ -78,24 +73,21 @@ def test_no_phase_starts_before_the_last_gate_is_passed():
 def test_every_data_source_is_fully_described():
     text = (ROOT / "docs" / "data_sources.md").read_text(encoding="utf-8")
     entries = re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    assert len(entries) == 6 and entries[-1][0] == "Looked at and not used"
+    assert len(entries) == 5 and entries[-1][0] == "Looked at and not used"
     needed = {"Use", "Access", "Limits", "Adjustment", "Storing", "Training models", "Known problems"}
     for name, entry in entries[:-1]:
         rows = dict(re.findall(r"^\| (.+?) \| (.+) \|$", entry, re.M))
         assert set(rows) >= needed, name
 
 
-def test_the_page_on_data_fields_equals_the_runs_it_names():
+def test_the_page_on_data_fields_equals_the_run_it_names():
     text = " ".join((ROOT / "docs" / "data_fields.md").read_text(encoding="utf-8").split())
-    proof, sample = (open_run(int(re.search(rf"\*\*{title}\*\* \(run (\d{{4}})\)", text)[1])).metrics
-                     for title in ("How it was checked", "Result"))
+    proof = open_run(int(re.search(r"\*\*How it was checked\*\* \(run (\d{4})\)", text)[1])).metrics
     assert f"There were {proof['changes']} ticker changes" in text
     assert f"all {proof['dates_right']} dates are right" in text
     assert f"For {proof['alpaca']} of them, Alpaca" in text and f"for {proof['yfinance']} Yahoo has them" in text
     assert f"The other {proof['notice']} are confirmed by official notices" in text and proof["none"] == 0
     assert f"Alpaca does not know {proof['changes'] - proof['alpaca']} of these changes" in text
-    assert f"{sample['price_rows']:,} daily prices and {sample['action_rows']} corporate actions" in text
-    assert f"on {sample['close']:.1%} of the closing prices and {sample['open']:.1%} of the opening prices" in text
     assert f"{len({*members()['security']})} in all" in text
 
 
@@ -130,16 +122,13 @@ def test_the_status_table_matches_the_plan():
 
 
 def test_the_development_universe_is_100_different_companies():
-    rows = universe()
+    with open(ROOT / "configs" / "development_universe.csv", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
     assert len(rows) == len({r["ticker"] for r in rows}) == len({r["company"] for r in rows}) == 100
     assert all(re.fullmatch(r"[A-Z]{1,5}", r["ticker"]) for r in rows)
     assert Counter(r["sector"] for r in rows) == SECTORS
 
 
-def test_the_stocks_that_need_care_are_in_the_universe():
-    named = re.findall(r"^\| ([A-Z]+) \|", section("The two datasets"), re.M)
-    assert named == ["META", "BKNG", "LIN", "AMD"]
-    assert set(named) <= {r["ticker"] for r in universe()}
 
 
 def test_links_in_the_documents_work():

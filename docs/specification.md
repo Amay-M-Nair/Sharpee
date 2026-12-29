@@ -77,9 +77,8 @@ They are stored, run and reported separately.
 - **The experiment log enforces this.** Every run on market data names its universe, and a tuning run or a result on anything
   but the point-in-time universe is refused.
 
-**Prices come from free sources only.** Alpaca is the main source from 2016 on, for every company (D9). So those that left the
-market are treated like those that are still listed. yfinance gives the years before 2016, and checks Alpaca's prices.
-[Data sources](data_sources.md) says what each one offers and allows.
+**Prices come from free sources only:** Alpaca from 2016 on, for every company (D9), and yfinance before
+([data sources](data_sources.md)). So companies that left the market are treated like those that are still listed.
 
 | Share of index member-days with prices | 2016 | 2018 | 2020 | 2022 | 2024 | 2025 |
 |---|---|---|---|---|---|---|
@@ -91,8 +90,8 @@ Counted for the [coverage report](../reports/coverage.md) (run 0008).
 - **Why it matters.** Without the stocks that fell and never came back, prices can look more mean-reverting than they were.
   Gate 1 therefore asks for the same coverage in the training years as in the test years, and every PCA, OU and training result
   shows its coverage for each year it uses.
-- **What stays weak.** Alpaca starts in January 2016, and yfinance lacks 107 of the 504 members of that time. Those without
-  older prices from elsewhere cannot be chosen before about April 2017, because PCA and OU need 312 days first.
+- **What stays weak.** Alpaca starts in January 2016, and yfinance lacks 107 of the 504 members of that time. Without older prices,
+  they cannot be chosen before about April 2017, because PCA and OU need 312 days first.
 
 **Choosing the point-in-time set.** On the last trading day of each month, using only what was known then, a stock qualifies if it
 
@@ -105,21 +104,8 @@ that stops trading during the month is closed at its final price.
 
 The development set follows rules 2 and 3 as well.
 
-**Stocks that need care.** Membership records checked on 26 December 2026:
-
-| Ticker | Issue |
-|---|---|
-| META | Traded as FB until June 2022. Version 1 missed this, and had no Facebook signals from January 2020 to June 2022 |
-| BKNG | Traded as PCLN until February 2018 |
-| LIN | Entered the index in November 2018. Praxair (PX), its predecessor, left on 31 October 2018 |
-| AMD | Not an index member in January 2016. It is in the development set because we know how it did later |
-
-They must be followed by company, not by ticker (1.3). [Data fields](data_fields.md#companies) says how.
-
-**The membership source is pinned to one exact version.** The `fja05680/sp500` project renamed its file on 21 December
-2026 and rebuilt its history in the same week. Up to 45 members per year differ between the two versions for 2008–2017,
-and none from 2020 on. The project uses its own copy, with permanent company IDs and corrected dates:
-[`index_members.csv`](../configs/index_members.csv).
+**Stocks are followed by company, not by ticker.** Who was in the index on which day comes from
+[`index_members.csv`](../configs/index_members.csv), which gives every company a [permanent ID](data_fields.md#companies).
 
 ## Timing
 
@@ -200,7 +186,9 @@ and First Republic Bank (28 April 2023).
 - The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
   least 100 of them.
 
-**Why these numbers.** [`calibrate_gates.py`](../scripts/calibrate_gates.py) tests both gates on simulated data (run 0002):
+**Why these numbers.** Both gates were
+[tested](https://github.com/Amay-M-Nair/Sharpee/blob/8be7c4c8762b268ca912f2c522c3d9180540848a/scripts/calibrate_gates.py)
+on simulated data (run 0002):
 
 | Gate 3, simulated market | Average overlap | Correlation with the market | Passes |
 |---|---|---|---|
@@ -264,11 +252,6 @@ most likely verdict, even for a strategy that works. Each result is reported wha
   if it fails. Only committed code can be run for the log.
 - A missing price stays missing. It is never filled with the previous close.
 
-## Decided later
-
-| What | Where |
-|---|---|
-| Which strategy counts as the main result, the main comparison, and the smallest difference it can detect | 7.0, before any test year is opened |
 
 ## Change log
 
@@ -284,10 +267,11 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 27 December 2026 | Free data sources only | The author's decision: this is a personal project |
 | 27 December 2026 | Gate 1 asks for 95% coverage from 2016 on, not only from 2022 | PCA, OU and the networks learn from 2016–2021, so missing companies matter there too. Coverage had been measured by then, but no result |
 | 27 December 2026 | Each strategy gets one verdict, which combines 2022–2025 with 2026 | Two points were unclear at Gate 0. A strategy could fail on 2022–2025 and still be called confirmed because of 2026, and nothing said whose result counts |
-| 28 December 2026 | Sound parts of version 1's code may be reused, once they pass this project's checks. Before, everything was to be written from the start | The author's decision. Much of that code still works, and about half of the open steps can start from it |
-| 28 December 2026 | OpenBB V5 is no longer part of the framework. Data sources are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use |
+| 28 December 2026 | Sound parts of version 1's code may be reused, once they pass this project's checks. Before, everything was to be written from the start | The author's [decision D1](overhaul_plan.md#decisions) |
+| 28 December 2026 | OpenBB V5 is no longer part of the framework. Data sources are called directly | The author's [decision D8](overhaul_plan.md#decisions) |
 | 29 December 2026 | The list of index members is a corrected copy in `configs/`, with a permanent ID for each company | Four ticker changes in the source were a day off, and seven tickers passed to another company without a note |
 | 29 December 2026 | Gate 1 names the three companies that failed while in the index, and says when a member-day has a price | Software needs both to answer the gate. The pass marks are the same |
-| 29 December 2026 | Alpaca is the main source from 2016 on, instead of yfinance | The author's decision. It has every company of the index, while Yahoo lacks 128 of 706 and drops more as they leave the market |
+| 29 December 2026 | Alpaca is the main source from 2016 on, instead of yfinance | The author's [decision D9](overhaul_plan.md#decisions) |
 | 29 December 2026 | Spin-offs count at the new company's first opening price, and a company that leaves the market brings what its holders got | "Final return" was not defined, and spin-offs were not mentioned |
 | 29 December 2026 | The open and the close are defined as the official auctions | On 13% of the days, the daily open is another exchange's first trade and more than 0.1% off. An order for the open is filled in the auction |
+| 30 December 2026 | Texts removed that other documents have, such as four stocks that once had another ticker. No rule, period or pass mark changed | Each fact is in one document |

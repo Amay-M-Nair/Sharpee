@@ -1,8 +1,6 @@
 """Can the dataset be trusted and rebuilt? (Gate 2)
 
     python scripts/dataset.py ID [--log]          # about two minutes
-
-Builds it again from its two downloads, and counts what the checks doubt and what nobody has explained.
 """
 
 import sys

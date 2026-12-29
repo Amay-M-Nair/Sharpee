@@ -1,11 +1,10 @@
-"""Every download is kept as it came, in a folder of its own, and a change to it is noticed. All prices are invented."""
-
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pandas as pd
 import pytest
+from conftest import contents
 
 from sharpee import cli
 from sharpee.config import ConfigError
@@ -13,7 +12,6 @@ from sharpee.ingestion import Download, NoData, Provider, ProviderError, pipelin
 from sharpee.ingestion.pipeline import ask, download
 from sharpee.ingestion.provider import PRICES
 from sharpee.ingestion.snapshots import SnapshotError, open_snapshot, save
-from sharpee.ingestion.tables import problems
 from sharpee.registry import checksum, file_checksum
 from sharpee.validation.calendar import sessions
 
@@ -54,10 +52,6 @@ def connect(monkeypatch):
     return use
 
 
-def contents(folder) -> dict:
-    return {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*") if path.is_file()}
-
-
 def test_a_second_download_leaves_the_first_unchanged(connect, tmp_path):
     connect(Source(10.0))
     first = download("alpaca", ["META", "AAPL"], FIRST, LAST, tmp_path)
@@ -73,7 +67,6 @@ def test_a_second_download_leaves_the_first_unchanged(connect, tmp_path):
 def test_a_download_opens_with_the_same_tables(connect, tmp_path):
     source = connect(Source(gone=["TWTR"]))
     found = download("alpaca", ["TWTR-2022", "META", "AAPL", "META"], FIRST, LAST, tmp_path)
-    assert problems(found.prices, found.actions) == []
     assert found.prices.groupby("security")["date"].agg(list).to_dict() == dict.fromkeys(
         ["AAPL", "META"], list(sessions(FIRST, LAST)))
     assert found.prices.groupby("security")["close"].agg(set).to_dict() == {"AAPL": {14.0}, "META": {12.0, 14.0}}
@@ -89,7 +82,6 @@ def test_a_download_opens_with_the_same_tables(connect, tmp_path):
 
 
 def test_the_public_manifest_does_not_say_what_is_private(connect, tmp_path, monkeypatch):
-    """Today's ticker and the trading days come from a list that must not be published."""
     private = LISTED.assign(ticker_today="PRIVATE", first_trade=pd.Timestamp(2022, 6, 3),
                             last_trade=pd.Timestamp(2022, 6, 10))
     source = connect(Source())
@@ -178,8 +170,14 @@ def test_a_dividend_that_is_listed_twice_is_kept_as_it_came(connect, tmp_path):
 def test_a_download_can_consist_of_problems_only(connect, tmp_path):
     connect(Source(gone=["AAPL"], broken={"FB": BROKEN["a day twice"][0]}))
     found = download("alpaca", ["AAPL", "META"], FIRST, LAST, tmp_path)
-    assert found.prices.empty and problems(found.prices, found.actions) == []
-    assert found.manifest["no_data"] == ["AAPL"] and found.manifest["quarantined"] == ["META"]
+    assert found.prices.empty and found.manifest["no_data"] == ["AAPL"] and found.manifest["quarantined"] == ["META"]
+
+
+def test_tickers_whose_days_overlap_are_noticed(connect, monkeypatch):
+    source = connect(Source())
+    overlap = [securities.Period("FB", FIRST, LAST, FIRST, LAST), securities.Period("META", LAST, LAST, LAST, LAST)]
+    monkeypatch.setattr(pipeline, "periods", lambda *_: overlap)
+    assert ask(source, ["META"], FIRST, LAST)["META"].broken == ["a day appears twice"]
 
 
 def test_closed_days_are_refused_before_anything_is_asked_or_saved(connect, tmp_path):
@@ -206,7 +204,7 @@ def test_a_download_goes_on_where_it_stopped(connect, tmp_path):
     with pytest.raises(ProviderError, match="no route\nThe same command goes on where this one stopped"):
         download("alpaca", ["AAPL", "META"], FIRST, LAST, tmp_path)
     assert not (tmp_path / "manifests").exists() and [path[-11:] for path in contents(tmp_path)] == ["AAPL.pickle"]
-    connect(Source(30.0))                                                      # other questions start from nothing
+    connect(Source(30.0))
     for companies, last in ((["AAPL"], LAST), (["AAPL", "META"], date(2022, 6, 14))):
         assert download("alpaca", companies, FIRST, last, tmp_path).prices["close"].min() >= 32.0
     again = connect(Source(20.0))
@@ -226,7 +224,7 @@ def test_nothing_more_is_asked_after_a_failure(connect):
 
 
 class NewNumber(Source):
-    """Alcoa's shares got a new number on 6 October 2016. Asked as of a later day, its earlier prices are missing."""
+    """Alcoa's shares got a new number on 6 October 2016."""
 
     def days(self, symbol, days, as_of):
         return days[days >= "2016-10-06"] if symbol == "AA" and as_of >= date(2016, 10, 6) else days

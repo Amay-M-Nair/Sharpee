@@ -1,8 +1,4 @@
-"""What can still be wrong with a company's prices after the rules. Each check returns the days it doubts, and why.
-
-Of the proposal's nine problems, only duplicates are missing here. The form of a download refuses them, and rules.paid
-handles dividends that are listed twice.
-"""
+"""What can still be wrong after the rules (docs/data_checks.md). Each check returns the days it doubts, and why."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -13,23 +9,18 @@ import pandas as pd
 
 from ..config import Validation
 from ..ingestion.provider import DAY, Download
-from ..preprocessing.returns import given
+from ..preprocessing.returns import given, moves
 from .calendar import sessions
 
 
 @dataclass(frozen=True)
 class Company:
-    """What the rules made of it, with the first day of each ticker, and the first and last trading day.
-
-    other: the second source, as traded, if it has the company. settled: the days in our own table.
-    """
-
     data: Download
-    tickers: list[pd.Timestamp]
+    tickers: list[pd.Timestamp]                   # first days
     first: pd.Timestamp
     last: pd.Timestamp
-    other: Download | None = None
-    settled: tuple[pd.Timestamp, ...] = ()
+    other: Download | None = None                 # the second source, as traded
+    settled: tuple[pd.Timestamp, ...] = ()        # days in our own table
 
     @property
     def prices(self) -> pd.DataFrame:
@@ -45,15 +36,13 @@ class Company:
         return close.reindex(self.prices.index)
 
     def moves(self, prices: pd.Series) -> pd.Series:
-        """Total returns from one close to the next."""
-        return (prices * self.given["split"] + self.given["cash"]) / prices.shift() - 1
+        return moves(prices, self.given)
 
 
 Doubts = Iterator[tuple[pd.Timestamp, str]]
 
 
 def missing_days(c: Company, limits: Validation) -> Doubts:
-    """Trading days without a price, up to the last one."""
     days = sessions(c.first, c.prices.index[-1])
     gone = days[~days.isin(c.prices.index)]
     position = days.get_indexer(gone) - np.arange(len(gone))                 # the same for days in a row
@@ -90,7 +79,6 @@ def odd_volume(c: Company, limits: Validation) -> Doubts:
 
 
 def jumps(c: Company, limits: Validation) -> Doubts:
-    """Large moves that the second source does not have."""
     move = c.moves(c.prices["close"])
     same = (move - c.moves(c.other_close)).abs() < 0.01
     for day, value in move[(move.abs() > limits.max_move) & ~same].items():
@@ -98,7 +86,6 @@ def jumps(c: Company, limits: Validation) -> Doubts:
 
 
 def reversals(c: Company, limits: Validation) -> Doubts:
-    """Prices that jump and come back, which look like mean reversion."""
     p, split, cash = c.prices, c.given["split"], c.given["cash"]
     before = (p["close"].shift() - cash) / split
     close, start = (p[column].shift(-1) * split.shift(-1) + cash.shift(-1) for column in ("close", "open"))
@@ -113,7 +100,6 @@ def reversals(c: Company, limits: Validation) -> Doubts:
 
 
 def wrong_splits(c: Company, limits: Validation) -> Doubts:
-    """A split or spin-off has to explain the day's move."""
     move, actions = c.moves(c.prices["close"]), c.data.actions
     for day, kind, value in actions[actions["kind"].isin(["split", "spin_off"])][["kind", "value"]].itertuples():
         name = "a split of " if kind == "split" else "a spin-off worth $"
@@ -124,10 +110,6 @@ def wrong_splits(c: Company, limits: Validation) -> Doubts:
 
 
 def returns(c: Company, limits: Validation) -> Doubts:
-    """Total returns against those of the second source's adjusted close, where the prices agree.
-
-    Days in our own table are left out. There, the second source is known to be wrong.
-    """
     close, theirs = c.prices["close"], c.other_close
     adjusted = (c.other.prices["adj_close"] if c.other else theirs).reindex(close.index)
     mine = close * c.given["split"] / (close.shift() - c.given["cash"]) - 1          # it reinvests all payments
@@ -138,7 +120,6 @@ def returns(c: Company, limits: Validation) -> Doubts:
 
 
 def ticker_changes(c: Company, limits: Validation) -> Doubts:
-    """The new ticker has to go on where the old one ended."""
     move = c.moves(c.prices["close"])
     for day in c.tickers[1:]:
         later = move[move.index >= day]
@@ -147,10 +128,9 @@ def ticker_changes(c: Company, limits: Validation) -> Doubts:
 
 
 def delistings(c: Company, limits: Validation) -> Doubts:
-    """The prices end when the company left the market. The known date can be a day off."""
     last = c.prices.index[-1]
     early, late = (len(sessions(*days)) - 1 for days in ((last, c.last), (c.last, last)))
-    if early > 1:
+    if early > 1:                     # the known date can be a day off
         yield last, f"the prices end {early} trading days before the company left the market"
     if late > 1:
         yield last, f"the prices go on for {late} trading days after the company left the market"
@@ -159,7 +139,6 @@ def delistings(c: Company, limits: Validation) -> Doubts:
 
 
 def differences(c: Company, limits: Validation) -> Doubts:
-    """Closing prices that differ from the second source, one line per stretch of days."""
     ratio = (c.prices["close"] / c.other_close).dropna()
     apart = (ratio - 1).abs() > limits.max_difference
     for _, run in ratio[apart].groupby((~apart).cumsum()[apart]):

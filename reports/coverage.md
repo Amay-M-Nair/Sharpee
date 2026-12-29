@@ -72,6 +72,6 @@ Alpaca also has prices minute by minute. The busiest minute around the opening a
 | Closing prices | 180 | 40 | 100% | 0% | 0.00% |
 | Opening prices | 911 | 39 | 46% | 54% | 0.01% |
 
-Repeat it with `python scripts/coverage.py`.
+Its script has done its job and is no longer in the branch: `git show 0d5844a:scripts/coverage.py`.
 
 *Run 0008, 2026-12-28.*

@@ -1,4 +1,4 @@
-"""Trading days from the holidays of the New York Stock Exchange, independent of any price source."""
+"""Trading days of the New York Stock Exchange, independent of any price source."""
 
 from datetime import date
 from functools import cache
@@ -19,8 +19,6 @@ from pandas.tseries.holiday import (
 
 
 class Holidays(AbstractHolidayCalendar):
-    """Since 2013. Days on which the exchange closes early are trading days."""
-
     rules = [
         Holiday("New Year's Day", month=1, day=1, observance=sunday_to_monday),       # not moved from a Saturday
         USMartinLutherKingJr,
@@ -44,6 +42,5 @@ def _all_sessions() -> pd.DatetimeIndex:
 
 
 def sessions(first: date, last: date) -> pd.DatetimeIndex:
-    """Every trading day from first to last, both included."""
     days = _all_sessions()
     return days[(days >= pd.Timestamp(first)) & (days <= pd.Timestamp(last))]

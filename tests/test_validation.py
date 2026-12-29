@@ -1,5 +1,3 @@
-"""Every rule repairs its fault, and every check finds an error planted on purpose. All prices are invented."""
-
 import re
 from dataclasses import replace
 from datetime import date
@@ -21,7 +19,7 @@ from sharpee.validation.rules import assume_loss, clean, comparable, divided, of
 
 LIMITS = load_settings().validation
 SATURDAY = pd.Timestamp(2021, 4, 10)
-NOTHING = listed()                   # no rows
+NOTHING = listed()
 
 
 def company(prices=lambda p: p, actions=lambda a: a, other=answer, last=DAYS[-1]) -> Company:
@@ -32,7 +30,6 @@ def company(prices=lambda p: p, actions=lambda a: a, other=answer, last=DAYS[-1]
 
 
 def put(day, column, change):
-    """A change to one price, or to all from a day on."""
     def planted(prices):
         prices = prices.copy()
         prices.loc[day, column] = change(prices.loc[day, column])
@@ -146,13 +143,13 @@ def test_one_day_of_difference_in_the_last_trading_day_is_normal():
 
 def test_open_and_close_are_the_auctions_and_never_a_guess():
     prices = answer().prices
-    prices.loc[DAYS[3], ["auction_open", "auction_open_size"]] = np.nan                 # no auction
-    prices.loc[DAYS[4], "auction_open_size"] = 100                                      # one on a side exchange
+    prices.loc[DAYS[3], ["auction_open", "auction_open_size"]] = np.nan
+    prices.loc[DAYS[4], "auction_open_size"] = 100
     prices.loc[DAYS[5], ["auction_close", "auction_close_size"]] = np.nan
     found = official(prices, LIMITS.min_auction)
     assert found.index[found["open"].isna()].tolist() == [DAYS[3], DAYS[4]]
     assert (found["open"].drop(DAYS[3:5]) == prices["auction_open"].drop(DAYS[3:5])).all()
-    assert found["close"].equals(prices["close"])                                       # the last trade stands in
+    assert found["close"].equals(prices["close"])
 
 
 def test_a_day_without_volume_is_no_trading_day():
@@ -190,7 +187,6 @@ def test_a_dividend_that_only_yahoo_lists_counts_unless_alpaca_has_it_days_apart
     assert found["source"].to_dict() == {DAYS[2]: "alpaca", DAYS[25]: "yfinance", DAYS[50]: "alpaca"}
 
 
-# what Alpaca and Yahoo list, and the kind and value that count. The price before is $80
 RATIOS = {
     "a real split": ([("split", 4)], [4], ("split", 4)),
     "one that only Yahoo lists": ([], [4], ("split", 4)),
@@ -223,7 +219,6 @@ def test_our_own_table_overrules_both_sources():
 
 
 def test_our_own_table_can_correct_a_closing_price():
-    """On 13 March 2020, Royal Caribbean was halted, and one small trade after the end is Alpaca's close."""
     own = listed((DAYS[20], "close", 12.34), (DAYS[20], "dividend", 0.5))
     found = clean(answer(), None, own, LIMITS.min_auction)[0]
     assert found.prices["close"][DAYS[20]] == 12.34 and found.actions["value"].tolist() == [0.3, 0.5, 2]
@@ -253,7 +248,7 @@ def test_the_years_before_alpaca_come_from_yahoo_without_an_opening_price():
 
 
 def test_the_years_of_another_company_are_left_out():
-    """Until 2016, Yahoo's Johnson Controls is Tyco. The two become one company later, so the last days agree."""
+    """Like Tyco, which Yahoo has as Johnson Controls until the two became one."""
     early = sessions(date(2015, 12, 1), date(2016, 5, 31))
     prices, merger = answer(early).prices, early[80]
     drift = np.where(early < merger, np.linspace(0.8, 1.2, len(early)), 1)
@@ -265,7 +260,6 @@ def test_the_years_of_another_company_are_left_out():
 
 @pytest.fixture
 def two(tmp_path):
-    """AAPL has a wrong price at Alpaca, META a double dividend, and SNDK was not in the index then."""
     good = answer()
     bad = Download(put(DAYS[20], "auction_close", lambda c: c * 1.02)(good.prices), good.actions)
     double = Download(good.prices, pd.concat([good.actions, good.actions.iloc[[0]]]))
@@ -320,11 +314,11 @@ def test_a_company_that_left_for_an_unknown_price_ends_with_a_loss(tmp_path):
     assert final.name == DAYS[-5] and final["kind"] == "final" and final["source"] == "assumed"
     assert final["value"] == pytest.approx(0.7 * good.prices["close"][last])
     assert found[["security", "date", "check"]].to_numpy().tolist() == [["TWTR-2022", last, "delisting"]]
-    assert "final" not in set(companies["CHK-2018"].actions["kind"])            # out of the index, so nobody held it
+    assert "final" not in set(companies["CHK-2018"].actions["kind"])
 
 
 def test_our_own_table_ends_a_halted_company_and_a_spin_off_without_a_value_is_left_out(tmp_path, monkeypatch):
-    good, last = answer(), DAYS[-6]                                             # but it left the market on the last day
+    good, last = answer(), DAYS[-6]
     halted = Download(good.prices.loc[:last], good.actions)
     parent = Download(good.prices, pd.concat([good.actions, listed((DAYS[20], "spin_off", 0.5))]))
     pair = snapshots(tmp_path, alpaca={"AAPL": parent, "TWTR-2022": halted, "SPY": good},

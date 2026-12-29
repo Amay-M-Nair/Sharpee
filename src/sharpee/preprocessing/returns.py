@@ -1,5 +1,3 @@
-"""Total returns: what the holder of a share earned, with everything that was given to them."""
-
 import pandas as pd
 
 
@@ -16,8 +14,11 @@ def given(actions: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DataFrame:
     return table
 
 
+def moves(prices: pd.Series, got: pd.DataFrame) -> pd.Series:
+    return (prices * got["split"] + got["cash"]) / prices.shift() - 1
+
+
 def total_returns(prices: pd.Series, actions: pd.DataFrame) -> pd.Series:
     """One company's returns from each price to the next, and at the end to what its shares brought when it left."""
-    prices = prices.dropna()
-    got, final = given(actions, prices.index), actions[actions["kind"] == "final"]["value"]
-    return pd.concat([(prices * got["split"] + got["cash"]) / prices.shift() - 1, final / prices.iloc[-1] - 1])
+    prices, final = prices.dropna(), actions[actions["kind"] == "final"]["value"]
+    return pd.concat([moves(prices, given(actions, prices.index)), final / prices.iloc[-1] - 1])

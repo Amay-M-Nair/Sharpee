@@ -23,8 +23,6 @@ One row per company, day and source.
 | `auction_open_size`, `auction_close_size` | Shares traded in them | Telling a real auction from one on a side exchange |
 | `source` | `yfinance` or `alpaca` | Comparing the two |
 
-A missing price stays missing. It is never filled with the previous close.
-
 ## Corporate actions
 
 One row per event and source, on the first day without the right to it.
@@ -61,7 +59,10 @@ mistakes in the list of members are corrected:
 
 **How it was checked** (run 0007). There were 51 ticker changes since 2016, and all 51 dates are right. For 41 of them, Alpaca has
 the same prices from before the change under both tickers, and for 6 Yahoo has them. The other 4 are confirmed by official
-notices. The 9 changes before 2016 could not be checked with prices.
+notices: [Arconic](https://www.sec.gov/Archives/edgar/data/0000004281/000119312516755445/d273759dex991.htm),
+[both classes of the old Fox](https://www.nasdaqtrader.com/TraderNews.aspx?id=ECA2019-26) and
+[Warner Bros. Discovery](https://www.sec.gov/Archives/edgar/data/1437107/000119312522103051/d328161dex991.htm). The 9 changes before
+2016 could not be checked with prices.
 
 **Why the sources can't do this for us.** Alpaca does not know 10 of these changes. And where a ticker was taken over, it joins
 two companies into one series. Under `FOXA`, the old Fox closed at $51 on 18 March 2019, and the new Fox 21% lower a day later.
@@ -82,16 +83,15 @@ never changed. Its own ID is the source and the time in UTC, such as `alpaca-202
 Until then, the answers wait in a folder `.unfinished-…`.
 
 It keeps the source's own values. So Yahoo's prices are still [adjusted for later splits](#yahoos-prices-back-to-what-they-were), and
-a dividend can appear twice. Another download from Yahoo never gives the same file, because its `adj_close` differs in the seventh
-digit each time.
+a dividend can appear twice. Another download from Yahoo never gives the same file, as its `adj_close` differs in the seventh digit.
 
 ## Processed data
 
 `sharpee build ALPACA_ID YFINANCE_ID` turns two downloads into the data that every later step uses. It applies the
 [rules](data_checks.md#rules): everything is as traded, the open and the close are the official auctions, and Yahoo gives the years
 before 2016. The corporate actions are one list, in which `source` says where each one comes from: `alpaca`, `yfinance`, or
-`own` for [our own table](data_checks.md#our-own-table). `adj_close` and the auction columns are gone, because they have done their
-job. What the checks still doubt is saved beside the prices.
+`own` for [our own table](data_checks.md#our-own-table). `adj_close` and the auction columns are gone. What the checks still doubt is
+saved beside the prices.
 
 **The same downloads always give the same files.** The ID, such as `clean-d1919beb`, comes from their checksums, so equal data has
 an equal name. After a rebuild, the command says whether it is the same as before. Only committed code can build, and the manifest
@@ -109,8 +109,7 @@ for each day and company whether it belongs to the universe. The choice follows 
 [specification](specification.md#the-two-datasets), on the last trading day of the month before. Changing every later price in the
 real data, at six different days, changed no choice made until then.
 
-**The data names its own universe in the log.** Nobody can type `point_in_time` or `development` by hand any more, so a run cannot
-be logged under the wrong one.
+**The data names its own universe in the log,** so a run cannot be logged under the wrong one.
 
 ## Where everything is
 
@@ -134,7 +133,3 @@ Yahoo divides every price by the splits and spin-offs that came later, and multi
   are exactly this factor apart. It was found for 4 of the 100 development stocks, and the other 96 have none.
 - **One spin-off is missing.** Howmet's of April 2020 is in Yahoo's prices, as a factor of 1.304, but not in its list. In the
   whole index since 2016, it is the only one (run 0008).
-
-**Result** (run 0006). The stocks of the [feasibility test](../reports/feasibility.md) are stored in this form: 11 companies and
-SPY, with 46,103 daily prices and 585 corporate actions. As traded, the two sources agree within 0.1% on 99.8% of the closing
-prices and 99.0% of the opening prices. Their volumes are the same since 2023. Before that, Alpaca counts up to about 10% more.

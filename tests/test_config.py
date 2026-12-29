@@ -1,5 +1,3 @@
-"""Wrong settings stop the program with a clear message, and the settings say what the specification says."""
-
 import re
 import shutil
 from datetime import date
@@ -26,7 +24,6 @@ def change(folder, name, old, new):
     path.write_text(text.replace(old, new), encoding="utf-8")
 
 
-# file, the correct text, the mistake, and what the message must say
 MISTAKES = [
     ("pca.yaml", "window: 252", "windw: 252", "unknown setting 'windw', did you mean 'window'?"),
     ("pca.yaml", "factors: 5", "", "'factors' is missing"),

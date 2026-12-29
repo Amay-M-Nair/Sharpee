@@ -1,5 +1,3 @@
-"""The versions are pinned, and git ignores prices, runs and keys."""
-
 import re
 import subprocess
 import tomllib

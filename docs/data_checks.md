@@ -10,7 +10,6 @@ are in [`validation.yaml`](../configs/validation.yaml). All numbers were measure
 
 **Both are the official auctions on the stock's main exchange.** That is the price an order for the open or the close gets. Alpaca
 lists the auctions for every company, also for those that have left the market. So the prices of all companies are repaired alike.
-Yahoo could only repair those that still exist, and that difference alone could fake a result.
 
 The daily prices of both sources are something else: the first and the last trade on any exchange. The first one is often a small
 trade before the real opening. On 7 October 2025, 100 shares of Abbott made an "open" of $134.09 in both sources. The auction followed
@@ -63,8 +62,8 @@ other that gave something to all holders of an index member. For the 52 that Yah
 company's first opening price. The median error is 0.2% of the share price. The 12 that were more than 0.5% off are in the table,
 such as Raytheon's in 2020 (4.4%).
 
-**Dividends** (83 entries). Where a ticker passed to another company, Yahoo can mix the two. Twelve were CoreSite's, which had `COR`
-before Cencora, and four the old Ingersoll Rand's. Others were never paid, or one source has only a part.
+**Dividends** (83 entries). Some belong to [another company](data_sources.md#yfinance) that had the ticker before, some were never paid,
+and of others one source has only a part.
 
 **A closing price** (1 entry). On 13 March 2020, trading in Royal Caribbean was halted at 14:57, at $32.33. Alpaca's close is $28.94, from
 one trade of 100 shares after the end.

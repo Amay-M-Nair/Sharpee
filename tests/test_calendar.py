@@ -1,5 +1,3 @@
-"""The trading calendar follows the exchange's holidays."""
-
 from datetime import date
 
 import pytest

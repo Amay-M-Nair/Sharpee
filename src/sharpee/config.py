@@ -25,7 +25,7 @@ class ConfigError(ValueError):
 
 
 def limits(low=None, high=None, above=None, choices=None):
-    """Allowed values: low <= value <= high, value > above, or one of choices."""
+    """above does not allow the value itself, low and high do."""
     return field(metadata={"low": low, "high": high, "above": above, "choices": choices})
 
 
@@ -184,8 +184,6 @@ class Gates:
 
 @dataclass(frozen=True)
 class Settings:
-    """One attribute per file in configs/."""
-
     data: Data
     validation: Validation
     pca: Pca
@@ -215,7 +213,6 @@ NAMES = {int: "a whole number", float: "a number", bool: "true or false", str: "
 
 
 def _convert(kind, value, where: str, problems: list[str]):
-    """value as `kind`, or None after adding to problems."""
     if is_dataclass(kind):
         return _build(kind, value, where, problems)
     if get_origin(kind) is dict:
@@ -282,7 +279,6 @@ def _read(folder: Path, name: str, problems: list[str]):
 
 
 def _fill_scenarios(raw):
-    """A scenario names only what it changes. The rest comes from base."""
     if isinstance(raw, dict) and isinstance(raw.get("base"), dict) and isinstance(raw.get("scenarios"), dict):
         filled = {k: {**raw["base"], **v} if isinstance(v, dict) else v for k, v in raw["scenarios"].items()}
         return {**raw, "scenarios": filled}
@@ -348,7 +344,6 @@ def closed_reason() -> str:
 
 
 def require_open(day: date) -> date:
-    """Refuse the days of the final test. Every download and every loader calls this."""
     if day > LAST_OPEN_DATE:
         raise ConfigError(f"{day} is closed. {closed_reason()}")
     return day

@@ -1,5 +1,3 @@
-"""From a source to the disk, company by company, whatever their tickers were."""
-
 import pickle
 import shutil
 from collections.abc import Iterable
@@ -15,16 +13,16 @@ from ..registry import checksum, file_checksum
 from ..validation.calendar import sessions
 from . import open_provider
 from .provider import DAY as DAYS
-from .provider import PRICES, BrokenAnswer, Download, NoData, Provider, ProviderError
+from .provider import PRICES, BrokenAnswer, Download, NoData, Provider, ProviderError, problems
 from .securities import DAY, TABLE, Period, periods, traded
 from .snapshots import Snapshot, save
-from .tables import ACTIONS, problems, rows
+from .tables import ACTIONS, rows
 from .tables import PRICES as STORED
 
 
 @dataclass(frozen=True)
 class Answer:
-    """What a source has about one company. download: None if it has nothing. broken: where it breaks the agreement."""
+    """download: None if the source has nothing. broken: where the answer breaks the form."""
 
     asked: list[Period]
     download: Download | None = None
@@ -69,7 +67,8 @@ def _ask_company(provider: Provider, security: str, first: date, last: date) -> 
             broken.append(str(error))
     if not parts:
         return Answer(asked)
-    return Answer(asked, Download(pd.concat([p.prices for p in parts]), pd.concat([p.actions for p in parts])), broken)
+    found = Download(pd.concat([p.prices for p in parts]), pd.concat([p.actions for p in parts]))
+    return Answer(asked, found, broken or problems(found, first, last))
 
 
 def _ask_period(provider: Provider, period: Period) -> Download:
@@ -98,10 +97,7 @@ def _ask_period(provider: Provider, period: Period) -> Download:
 
 
 def download(source: str, securities: Iterable[str], first: date, last: date, folder: Path = DATA) -> Snapshot:
-    """Ask for these companies and save what the source has. Those that break the form are kept out, and put aside.
-
-    If it stops, for example without a connection, the same question goes on where it stopped.
-    """
+    """If it stops, for example without a connection, the same question goes on where it stopped."""
     require_open(last)
     provider, good, broken = open_provider(source), {}, {}
     question = {"companies": sorted(set(securities)), "days": [first.isoformat(), last.isoformat()],
@@ -115,8 +111,8 @@ def download(source: str, securities: Iterable[str], first: date, last: date, fo
     for security, answer in answers.items():
         if not answer.download:
             continue
-        if wrong := answer.broken or problems(*rows(security, source, answer.download)):
-            broken[security] = answer.download, wrong
+        if answer.broken:
+            broken[security] = answer.download, answer.broken
         else:
             good[security] = rows(security, source, answer.download)
     prices, actions = (

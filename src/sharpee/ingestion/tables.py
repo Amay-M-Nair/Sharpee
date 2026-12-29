@@ -1,14 +1,10 @@
-"""The form in which prices and corporate actions are stored, whatever the source: as traded, in two tables."""
-
 from fractions import Fraction
 
 import numpy as np
 import pandas as pd
 
-from ..config import LAST_OPEN_DATE
-from .provider import DAY, KINDS, Download
+from .provider import DAY, Download
 from .provider import PRICES as COLUMNS
-from .securities import known
 
 PRICES = {"security": "str", "date": DAY, **dict.fromkeys(COLUMNS, "float64"), "source": "str"}
 ACTIONS = {"security": "str", "date": DAY, "kind": "str", "value": "float64", "source": "str"}
@@ -25,10 +21,7 @@ def is_split(ratio: float) -> bool:
 
 
 def as_traded(download: Download, later: float = 1.0) -> Download:
-    """Undo every split and spin-off that came after each day, for sources that have adjusted their prices.
-
-    They have divided prices and dividends by the ratio, and multiplied the volume. later: what came after the last day.
-    """
+    """Undo what a source like Yahoo did for each split and spin-off after a day. later: those after the last day."""
     prices, actions = download.prices.copy(), download.actions.copy()
 
     def factor(days: pd.DatetimeIndex) -> np.ndarray:
@@ -46,48 +39,21 @@ def as_traded(download: Download, later: float = 1.0) -> Download:
 
 
 def later_splits(adjusted: Download, traded: Download) -> float:
-    """The factor for splits and spin-offs after the last open day, which we must not ask for.
-
-    On the last open days, the two sources are exactly this factor apart. adjusted has to be as_traded already.
+    """The factor for splits and spin-offs after the last open day. We must not ask for them, but on the last open days
+    the two sources are exactly this factor apart. adjusted has to be as_traded already.
     """
     ratio = (traded.prices["close"] / adjusted.prices["close"]).dropna().tail(20)
     if ratio.empty:
         raise ValueError("the two sources have no day in common")
     factor = float(ratio.median())
-    if ((ratio / factor - 1).abs() > 0.002).sum() > 2:                        # single wrong prices do happen
+    if ((ratio / factor - 1).abs() > 0.002).sum() > 2:
         raise ValueError(f"the two sources do not move together on the last {len(ratio)} days")
     exact = nearest_split(factor)
     return exact if abs(exact / factor - 1) < 0.002 else round(factor, 3)     # Yahoo's factors have three decimals
 
 
 def rows(security: str, source: str, download: Download) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """One company's rows of both tables, with the values that the source gave."""
     prices, actions = (
         table.rename_axis("date").reset_index().assign(security=security, source=source)[list(form)].astype(form)
         for table, form in ((download.prices, PRICES), (download.actions, ACTIONS)))
     return prices, actions
-
-
-def problems(prices: pd.DataFrame, actions: pd.DataFrame) -> list[str]:
-    """Where the two tables break this form."""
-    found = []
-    for name, table, form in (("prices", prices, PRICES), ("actions", actions, ACTIONS)):
-        have = {column: str(kind) for column, kind in table.dtypes.items()}
-        if have != form:
-            found.append(f"the {name} have the columns {have}")
-    if found:
-        return found
-    for name, table in (("prices", prices), ("actions", actions)):
-        if unknown := set(table["security"]) - known():
-            found.append(f"the {name} have companies without an ID: {', '.join(sorted(unknown))}")
-        if (table["date"] > pd.Timestamp(LAST_OPEN_DATE)).any():
-            found.append(f"the {name} have days after {LAST_OPEN_DATE}")
-        if table["date"].isna().any():
-            found.append(f"the {name} have a row without a day")
-    if prices.duplicated(["security", "date", "source"]).any():
-        found.append("a company has two prices from one source on one day")
-    if unknown := set(actions["kind"]) - KINDS:
-        found.append(f"unknown kind of action: {', '.join(sorted(unknown))}")
-    if not (actions["value"] > 0).all():
-        found.append("an action has no positive value")
-    return found

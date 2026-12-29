@@ -1,5 +1,3 @@
-"""The `sharpee` command."""
-
 import argparse
 import sys
 from dataclasses import fields, is_dataclass
@@ -12,6 +10,7 @@ from .ingestion.securities import known
 from .ingestion.snapshots import SnapshotError, open_snapshot
 from .preprocessing import dataset
 from .registry import RegistryError, all_runs, attempts, problems
+from .validation.calendar import sessions
 from .validation.validate import explain, validate
 
 
@@ -43,15 +42,15 @@ def runs(_):
         shown = [f"{k} {v:.4g}" if isinstance(v, float) else f"{k} {v}" for k, v in r.metrics.items()
                  if not isinstance(v, dict | list)][:4]
         what = ", ".join(shown) or (r.result or {}).get("error") or ""
-        stocks = r.start.get("universe") or r.start["dataset"]           # run 0001 is older than the universe field
+        stocks = r.start.get("universe") or r.start["dataset"]
         print(f"{r.number:04d}  {r.start['started'][:10]}  {r.start['purpose']:6}  {r.start['model']:16}  {stocks:13}  "
               f"{r.status:10}  {what}")
     print(f"{len(logged)} runs, {attempts()} settings tried while tuning. No record was changed or removed.")
 
 
 def sources(_):
-    first, last, expected = date(2025, 12, 22), date(2025, 12, 31), 7          # without Christmas Day
-    broken = []
+    first, last, broken = date(2025, 12, 22), date(2025, 12, 31), []
+    expected = len(sessions(first, last))
     for name in SOURCES:
         try:
             days = len(open_provider(name).fetch("AAPL", first, last).prices)

@@ -1,5 +1,3 @@
-"""Total returns match a calculation by hand, with published prices, and our table of corporate actions is sound."""
-
 import pandas as pd
 import pytest
 from invented import listed
@@ -16,7 +14,6 @@ def own(security: str) -> pd.DataFrame:
     return table[table["security"] == security]
 
 
-# the prices on both days, the corporate actions between them, and the calculation
 BY_HAND = {
     "NVIDIA, 4 for 1 in 2021": (751.19, 186.12, listed(("2021-07-20", "split", 4)), 4 * 186.12 / 751.19 - 1),
     "NVIDIA, 10 for 1 in 2024": (1208.88, 121.79, listed(("2024-06-10", "split", 10)), 10 * 121.79 / 1208.88 - 1),

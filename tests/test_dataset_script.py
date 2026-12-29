@@ -1,5 +1,3 @@
-"""The numbers for Gate 2 are counted right, and the report shows what is wrong. All data is invented."""
-
 from types import SimpleNamespace
 
 import pandas as pd
@@ -30,7 +28,7 @@ def found(monkeypatch):
 
 def test_the_numbers_for_the_gate(found):
     result = found("clean-1")
-    assert result["rebuilt"] and not found("clean-2")["rebuilt"]                # another name means other checksums
+    assert result["rebuilt"] and not found("clean-2")["rebuilt"]
     assert result["doubts"] == {"jump": 2, "reversal": 1} and result["other_doubts"] == 1
     assert result["unexplained"] == ["AAPL 2014-01-03 jump"]
     assert result["chosen"] == {"per_month": [2], "months": 3, "companies": 2, "left_since": 1, "new": 0.0}

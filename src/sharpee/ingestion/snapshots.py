@@ -1,9 +1,4 @@
-"""Downloads on disk. Each one has a folder of its own that is never changed, and is checked whenever it is opened.
-
-    data/raw/<source>/<ID>/      the tables, with the values that the source gave
-    data/quarantine/<ID>/        companies whose data breaks the form, with the reasons in report.txt
-    data/manifests/<ID>.json     what the download holds, and a checksum per file. Written last
-"""
+"""Downloads on disk, which are never changed (docs/data_fields.md, Where everything is)."""
 
 import json
 from dataclasses import dataclass
@@ -23,15 +18,12 @@ class SnapshotError(RuntimeError):
 
 @dataclass(frozen=True)
 class Snapshot:
-    """A download as it was saved. tickers: what each company was asked for by, and on which days."""
-
     manifest: dict
     prices: pd.DataFrame
     actions: pd.DataFrame
     tickers: pd.DataFrame
 
     def companies(self) -> dict[str, Download]:
-        """What the source answered for each company."""
         prices, actions = (dict(list(table.drop(columns="source").set_index("date").groupby("security")))
                            for table in (self.prices, self.actions))
         none = self.actions.iloc[:0].set_index("date")
@@ -54,7 +46,7 @@ def save(source: str, tables: dict[str, pd.DataFrame], broken: dict[str, tuple[D
     if broken:
         aside = folder / "quarantine" / name
         aside.mkdir(parents=True)
-        for security, (download, _) in broken.items():          # as text, because broken data fits no other form
+        for security, (download, _) in broken.items():
             download.prices.to_csv(aside / f"{security}-prices.csv")
             download.actions.to_csv(aside / f"{security}-actions.csv")
         report = [f"{security}: {problem}\n" for security, (_, wrong) in broken.items() for problem in wrong]
@@ -70,14 +62,12 @@ def open_snapshot(name: str, folder: Path = DATA) -> Snapshot:
 
 
 def write(tables: dict[str, pd.DataFrame], place: Path) -> dict[str, str]:
-    """One file per table. Returns their checksums."""
     for title, table in tables.items():
         table.to_parquet(place / f"{title}.parquet", index=False)
     return {f"{title}.parquet": file_checksum(place / f"{title}.parquet") for title in sorted(tables)}
 
 
 def read(manifest: dict, place: Path) -> dict[str, pd.DataFrame]:
-    """The tables that the manifest names, if none of them has changed."""
     tables = {}
     for file, right in manifest["files"].items():
         if not (place / file).exists():

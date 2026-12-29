@@ -1,19 +1,16 @@
-"""Alpaca's free market data, from January 2016 on. docs/data_sources.md lists its known errors.
+"""Alpaca's free market data. docs/data_sources.md lists its known errors."""
 
-A ticker means the company that had it on the day as_of. Alpaca does not know every ticker change, so each ticker in
-configs/index_members.csv has to be asked for on its own.
-"""
-
+import os
 import time
 from collections.abc import Iterator
 from datetime import date, timedelta
+from pathlib import Path
 from threading import Lock
 
 import pandas as pd
 import requests
 
-from ..config import LAST_OPEN_DATE, require_open
-from .keys import read_key
+from ..config import LAST_OPEN_DATE, ROOT, require_open
 from .provider import (
     AUCTIONS,
     CLIENT,
@@ -29,10 +26,21 @@ from .provider import (
 
 URL = "https://data.alpaca.markets"
 PAUSE = 0.32                             # seconds between requests. The free plan allows 200 a minute
-WAITS = (5, 20, 60, 120, 300)            # seconds before each new try
+WAITS = (5, 20, 60, 120, 300)
 TRY_AGAIN = {429, 500, 502, 503, 504}
 COLUMNS = {"o": "open", "h": "high", "l": "low", "c": "close", "v": "volume"}
 GROUPS = {"cash_dividends", "stock_dividends", "forward_splits", "reverse_splits", "spin_offs"}
+
+
+def read_key(name: str, folder: Path = ROOT) -> str:
+    if value := os.environ.get(name, "").strip():
+        return value
+    file = folder / ".env"
+    for line in file.read_text(encoding="utf-8-sig").splitlines() if file.exists() else []:
+        left, _, right = line.partition("=")
+        if left.strip() == name and (value := right.strip().strip("\"'")):
+            return value
+    raise ProviderError(f"no key yet: fill in {name} in the file .env (docs/data_sources.md)")
 
 
 class Alpaca(Provider):

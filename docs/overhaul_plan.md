@@ -51,8 +51,7 @@ every stock. In a simulated 100-stock market, version 1 holds about 97 of them:
 Hedging again works, but the new weights only partly follow the original signal (correlation 0.55). So the small book
 needs its own step (5.1), and the full book stays as a reference.
 
-**4. The years 2020–2025 are no longer unseen, but 2026 is.** Version 1 was tested on 2020–2025. It had also registered a
-test on 2026, but work on it stopped on 26 December 2026, before that test could run. So 2026 can be our own final test, as long
+**4. The years 2020–2025 are no longer unseen, but 2026 is.** So it can be our own [final test](specification.md#periods), as long
 as nobody looks at it early.
 
 **What to reuse from version 1 (D1).** A sound part is copied over with its tests, corrected where version 1 was wrong, and has to
@@ -60,7 +59,6 @@ pass the checks of this plan like new code. Old results and tuned settings are n
 
 | Phase | What version 1 had | What the new build must do better | Code to reuse |
 |---|---|---|---|
-| 2 | Yahoo prices in dated snapshots | Raw prices, corporate actions, checksums, a second source, delisted companies | Only the monthly choice of stocks |
 | 3 | Correlation PCA, 252 days, 5 factors | Compare settings and measure stability | Rolling PCA and residuals |
 | 4 | OU rule | Prove mean reversion against noise | OU fit, s-score, trading rule, simulated markets |
 | 5 | Trades at the signal's own close, about 97 stocks held | Fill at the next open, a 15-stock book, every cost separate | Full book, parts of the engine and its tests |
@@ -79,9 +77,9 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 | D2 | What does "2016 onward" mean? | First trading decision in January 2016. Prices from October 2013 are used only as warm-up | Starting prices in 2016 loses the first 15 months to warm-up, or 27 months with a 504-day window |
 | D3 | What is the unseen test? | 2026, opened once when everything is frozen (7.5). Then paper trading. The walk-forward on 2022–2025 is reported as reused years | See finding 4 |
 | D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
-| D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen. It is added to the repository in 0.2 |
+| D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen |
 | D6 | Which stocks does each stage use? | The 100 development stocks only to build and debug. PCA, OU, both networks and the evaluation use the point-in-time universe | The author's decision. A model trained on survivors learns from companies that were known to do well |
-| D7 | Which data sources? | Free ones only. Nothing in this plan needs a purchase | The author's decision: this is a personal project. Before D9, yfinance was to be the main source |
+| D7 | Which data sources? | Free ones only. Nothing in this plan needs a purchase | The author's decision: this is a personal project |
 | D8 | Is OpenBB V5 used? | No. yfinance and Alpaca are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use. It would also bring 117 packages instead of 22 |
 | D9 | Which source is the main one? | Alpaca from 2016 on, for every company. yfinance gives the years before, and checks Alpaca's prices | The author's decision. Alpaca has all 706 companies of the index since 2016, and Yahoo lacks 128. If survivors came from one source and the others from another, their prices would differ in quality, and that alone could fake a result |
 
@@ -105,7 +103,7 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 - [x] **0.1 Clean start (new):** version 1 removed from this branch, versions pinned, and tests on GitHub at every push.
 - [x] **0.2 Research specification:** [the question, the rules, the two datasets and every parameter](specification.md).
-- [x] **0.3 Gate thresholds (new):** a pass mark for each gate, tried out on [simulated data](../scripts/calibrate_gates.py).
+- [x] **0.3 Gate thresholds (new):** a pass mark for each gate, tried out on [simulated data](specification.md#gates).
 - [x] **0.4 Settings:** every number is in `configs/` and checked when it is loaded. The code refuses any day after 2025.
 - [x] **0.5 Experiment log (new):** every run gets a record that can't be changed or removed unnoticed.
 
@@ -128,19 +126,14 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 *Done. The [dataset](../reports/dataset.md) can be rebuilt exactly, and it catches its own errors.*
 
-- [x] **2.1 Ingestion pipeline:** [every download](data_fields.md#downloads) has its own folder and is never changed. One altered byte
-  is caught, no source can be asked for 2026, and data that breaks the form goes to quarantine.
-- [x] **2.2 Validation:** [rules and checks](data_checks.md) for all nine problems of the proposal, each tested with a planted error.
-  The open and the close are now the official auction prices, which Alpaca has for every company.
-- [x] **2.3 Storage:** [`sharpee build`](data_fields.md#processed-data) makes the data for the later steps from two downloads. Built
-  again, it has the same checksums. The [layout](data_fields.md#where-everything-is) is the proposal's, and only manifests are public.
-- [x] **2.4 Corporate actions and delistings (new):** [total returns](data_checks.md#returns) match Yahoo's adjusted close on all but
-  111 of 1.37 million days, and nearly all of those are Yahoo's errors. What neither source has right is in
-  [our own table](data_checks.md#our-own-table), with the final value of all 96 companies that left the market.
-- [x] **2.5 Full download (new):** the [whole index](../reports/dataset.md) is on disk, 728 companies since October 2013, and a download
-  that stops goes on where it was. Every doubt that matters has a [written explanation](data_checks.md#checks). The
-  [stocks of each month](data_fields.md#the-stocks-of-each-month) are chosen from nothing that came later, at the price as traded, and
-  the data names its own universe in the log.
+- [x] **2.1 Ingestion pipeline:** [every download](data_fields.md#downloads) is kept unchanged, and one altered byte is caught.
+- [x] **2.2 Validation:** [rules and checks](data_checks.md) for all nine problems of the proposal. The open and the close are the
+  official auctions.
+- [x] **2.3 Storage:** [one command](data_fields.md#processed-data) builds the dataset, and builds it again with the same checksums.
+- [x] **2.4 Corporate actions and delistings (new):** [total returns](data_checks.md#returns) that match Yahoo's adjusted close, and what
+  the shares of every company that left [brought](data_checks.md#our-own-table).
+- [x] **2.5 Full download (new):** the whole index, the [stocks of each month](data_fields.md#the-stocks-of-each-month), and a
+  [written explanation](data_checks.md#checks) for every doubt that matters.
 
 **Gate 2** passed on 29 December 2026 ([answer](gates.md)).
 
@@ -345,15 +338,12 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 |---|---|
 | There is no mean reversion beyond noise | Gate 4 finds out before any network is built. A clear "no" is a valid result |
 | Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
-| Yahoo drops more companies over time | Alpaca keeps them, and 2.1 stores every download for good |
-| Wrong prices look like mean reversion | Two sources, compared day by day in 2.2 |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
 | The overhaul fails | Work goes back to `main`, which is unchanged. Version 1's data download needs one repair first: its index membership file was renamed on 21 December 2026 |
 | 2026 is seen too early | The code refuses later dates until 7.5, and a test guards it |
 
-## Gaps in the proposal
+## Gap in the proposal
 
-- The PDF goes from section 3 to section 6, so sections 4 and 5 are missing. If they contain requirements, they still
-  have to be added.
-- The top of the storage diagram in 2.3 is cut off. The visible part is used here.
+The PDF goes from section 3 to section 6, so sections 4 and 5 are missing. If they contain requirements, they still have to be
+added.

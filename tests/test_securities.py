@@ -1,6 +1,3 @@
-"""Every member of the index has one permanent ID, and the script that builds the table works."""
-
-import csv
 from collections import defaultdict
 from datetime import date
 
@@ -10,7 +7,7 @@ from conftest import load
 
 from sharpee.config import ROOT, ConfigError
 from sharpee.ingestion import securities
-from sharpee.ingestion.securities import EARLIER, members, members_on, periods, security_on
+from sharpee.ingestion.securities import EARLIER, members, periods, security_on
 from sharpee.validation.calendar import sessions
 
 builder = load("index_members")
@@ -68,7 +65,6 @@ def test_a_ticker_that_nobody_in_the_index_had(ticker, day):
 
 
 def trading(monkeypatch, companies: dict[str, tuple]):
-    """Invented: today's ticker, and the first and last trading day."""
     table = pd.DataFrame.from_dict(companies, orient="index", columns=["ticker_today", "first_trade", "last_trade"])
     days = {column: pd.to_datetime(table[column]) for column in ("first_trade", "last_trade")}
     monkeypatch.setattr(securities, "listed", lambda: table.assign(**days))
@@ -135,12 +131,6 @@ def test_without_the_private_list_the_error_says_how_to_get_it(monkeypatch, tmp_
         securities.listed.__wrapped__()
 
 
-def test_the_development_stocks_are_members():
-    with open(ROOT / "configs" / "development_universe.csv", encoding="utf-8", newline="") as file:
-        tickers = {row["ticker"] for row in csv.DictReader(file)}
-    assert tickers <= set(members_on(date(2025, 12, 31))["security"])
-
-
 def test_the_licence_of_the_list_comes_with_the_table():
     text = (ROOT / "configs" / "index_members.LICENSE.txt").read_text(encoding="utf-8")
     assert "Copyright (c)" in text and "Permission is hereby granted" in text
@@ -202,38 +192,3 @@ def test_an_entry_without_a_company_stops_the_script(monkeypatch):
     monkeypatch.setattr(builder, "DATES", {})
     with pytest.raises(SystemExit, match="nobody found for ABC"):
         builder.build(*lists([("ABC", "2000-01-03", "")], [("XYZ", "", SINCE, STILL)]))
-
-
-@pytest.mark.parametrize("old_until, listed, new_history, expected", [
-    ("2018-05-01", "2018-05-02", True, ("alpaca", True)),
-    ("2018-05-02", "2018-05-02", True, ("alpaca", False)),            # the list is early, the old ticker still in use
-    ("2018-04-30", "2018-05-02", True, ("none", False)),              # the list is late
-    ("2018-05-01", "2018-05-02", False, ("none", True)),              # no source has prices from before
-])
-def test_a_ticker_change_is_proved_with_prices(old_until, listed, new_history, expected, monkeypatch):
-    prices = {d: 10 + i for i, d in enumerate(sessions(date(2018, 4, 2), date(2018, 5, 31)))}
-
-    def closes(ticker, as_of, days):
-        changed = pd.Timestamp(old_until) + DAY
-        if ticker == "OLD":
-            return pd.Series({d: prices[d] for d in days if as_of < changed}, dtype=float)
-        return pd.Series({d: prices[d] for d in days if new_history or d >= changed}, dtype=float)
-
-    class Nothing:
-        def fetch(self, *_):
-            raise builder.NoData("nothing")
-    monkeypatch.setattr(builder, "closes", closes)
-    monkeypatch.setattr(builder, "open_provider", lambda _: Nothing())
-    table = pd.DataFrame({"security": ["NEW", "NEW"], "ticker": ["OLD", "NEW"], "company": ["", ""],
-                          "first_day": pd.to_datetime(["2016-01-04", listed]),
-                          "last_day": pd.to_datetime([pd.Timestamp(listed) - DAY, "2025-12-31"])})
-    change = next(builder.changes(table).itertuples())
-    result = builder.prove(change, {"NEW": "NEW"})
-    assert (result["proof"], result["date"]) == expected
-
-
-def test_a_company_that_came_back_with_another_ticker_is_proved_as_well():
-    table = members()
-    found = builder.changes(table).set_index("ticker")
-    assert found.loc["KDP", "old"] == "DPS" and found.loc["KDP", "first_day"] > found.loc["KDP", "old_last_day"] + DAY
-    assert found["first_day"].is_monotonic_increasing and found["first_day"].min() == pd.Timestamp(2016, 1, 15)

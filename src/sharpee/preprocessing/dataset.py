@@ -1,10 +1,4 @@
-"""The data that every later step uses. The same downloads always give the same files.
-
-    data/processed/<ID>/         prices, corporate actions, and what the checks still doubt
-    data/manifests/<ID>.json     what it was built from, and a checksum per file
-
-The ID comes from the checksums. So equal data has an equal name, and a rebuild proves itself.
-"""
+"""The data that every later step uses. Its name comes from its checksums, so a rebuild proves itself."""
 
 import shutil
 import uuid
@@ -36,7 +30,7 @@ class Dataset:
 
 
 def build(alpaca: str, yfinance: str, folder: Path = DATA) -> tuple[Dataset, bool]:
-    """Apply the rules to two downloads and save the result. Says also whether it had been built before."""
+    """The dataset, and whether it had been built before."""
     if changes := uncommitted():
         raise SnapshotError(f"commit the code first, or this data could never be built again:\n{changes}")
     one, other = open_snapshot(alpaca, folder), open_snapshot(yfinance, folder)

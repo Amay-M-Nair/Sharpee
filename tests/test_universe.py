@@ -1,5 +1,3 @@
-"""Each month's stocks follow the rules, and nothing that comes later can change them. All prices are invented."""
-
 from dataclasses import replace
 from datetime import date
 from types import SimpleNamespace
@@ -34,7 +32,6 @@ def market(change=lambda close, volume: None, companies=("AAPL", "MSFT", "KO", "
 
 
 def chosen(change=lambda close, volume: None, month=APRIL, name=POINT_IN_TIME, settings=SETTINGS, **more) -> list[str]:
-    """The stocks of a month. They must be the same on each of its days."""
     table = choose(market(change, **more), name, settings).loc[month]
     assert (table == table.iloc[0]).all(axis=None)
     return sorted(table.columns[table.iloc[0]])
@@ -51,15 +48,13 @@ def test_the_most_traded_members_are_chosen_by_the_median():
 
 
 def test_a_company_is_chosen_only_while_it_is_in_the_index():
-    """Moderna joined on 21 July 2021, so August is its first month."""
-    companies = ("MRNA", "AAPL", "MSFT")
+    companies = ("MRNA", "AAPL", "MSFT")                            # Moderna joined on 21 July 2021
     assert chosen(month="2021-07", companies=companies) == ["AAPL", "MSFT"]
     assert chosen(month="2021-08", companies=companies) == ["AAPL", "MRNA"]
 
 
 @pytest.mark.parametrize("missing, right", [(1, ["AAPL", "MSFT"]), (2, ["KO", "MSFT"])])
 def test_the_history_has_to_be_nearly_complete(missing, right):
-    """98% of 50 days are 49."""
     def gaps(close, volume):
         close.loc[DAYS[(DAYS < MARCH)][-missing:], "AAPL"] = np.nan
     assert chosen(gaps) == right
@@ -69,7 +64,7 @@ def test_the_price_as_traded_has_to_be_above_the_minimum_on_the_day_of_the_choic
     def cheap(close, volume):
         close.loc[MARCH, "AAPL"] = 5.0
 
-    def cheap_later(close, volume):                 # a split on the next day, which adjusted prices would show earlier
+    def cheap_later(close, volume):                 # a split, which adjusted prices would show earlier
         close.loc[DAYS[DAYS > MARCH], "AAPL"] = 0.5
 
     def not_traded(close, volume):
@@ -93,7 +88,7 @@ def test_changing_every_price_after_a_day_changes_no_earlier_choice(name, cut):
         return day if name == INDEX_MEMBERS else DAYS[DAYS.to_period("M") < day.to_period("M")][-1]
     past = before.index[[decided_on(day) <= pd.Timestamp(cut) for day in before.index]]
     assert len(past) > 5 and before.loc[past].equals(scrambled.loc[past])
-    assert before.equals(scrambled) == (len(past) == len(before))               # and the change does reach the future
+    assert before.equals(scrambled) == (len(past) == len(before))
 
 
 def test_the_development_stocks_are_always_the_same_if_they_have_prices():

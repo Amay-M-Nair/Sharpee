@@ -1,4 +1,4 @@
-"""Which stocks may be traded in a month. Decided on the last trading day before it, from nothing that came later."""
+"""Which stocks may be traded in a month, decided from nothing that came later."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,11 +14,9 @@ from .dataset import Dataset, open_dataset
 
 @dataclass(frozen=True)
 class Market:
-    """What every later step works on. A run is logged with its data, so it cannot name another universe."""
-
     data: Dataset
     universe: str
-    chosen: pd.DataFrame          # by day and company: does it belong to the universe on that day?
+    chosen: pd.DataFrame
 
     @property
     def dataset(self) -> str:
@@ -31,7 +29,7 @@ def load(name: str, universe: str, folder: Path = DATA, settings: Settings | Non
 
 
 def choose(prices: pd.DataFrame, universe: str, settings: Settings) -> pd.DataFrame:
-    """By day and company, from the first decision on: does it belong to the universe?"""
+    """By day and company: does it belong to the universe?"""
     rules = settings.data
     days = sessions(rules.first_price_date, prices["date"].max())
     close, volume = (prices.pivot(index="date", columns="security", values=column).reindex(days)
@@ -55,7 +53,6 @@ def choose(prices: pd.DataFrame, universe: str, settings: Settings) -> pd.DataFr
 
 
 def in_index(days: pd.DatetimeIndex, companies: pd.Index) -> pd.DataFrame:
-    """By day and company: was it in the S&P 500?"""
     inside = pd.DataFrame(False, days, companies)
     for row in members().itertuples():
         if row.security in companies:
@@ -64,7 +61,7 @@ def in_index(days: pd.DatetimeIndex, companies: pd.Index) -> pd.DataFrame:
 
 
 def coverage(prices: pd.DataFrame, settings: Settings) -> pd.Series:
-    """By year, the share of days in the index on which a member has a price."""
+    """By year, the share of member-days with a price."""
     days = sessions(settings.data.first_decision_date, prices["date"].max())
     inside = in_index(days, pd.Index(members()["security"].unique()))
     close = prices.pivot(index="date", columns="security", values="close").reindex(index=days, columns=inside.columns)

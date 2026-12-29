@@ -24,7 +24,6 @@ class Check:
 
 
 def coverage(found: dict, marks: Gates) -> list[Check]:
-    """Gate 1, from scripts/coverage.py. A day counts if at least one source has it."""
     gate, names = marks.coverage, members().groupby("security")["company"].last()
     have, wanted = found["covered"]["either"], found["member_days"]
     share = {year: have.get(str(year), 0) / wanted[str(year)] for year in gate.years}
@@ -42,7 +41,6 @@ def coverage(found: dict, marks: Gates) -> list[Check]:
 
 
 def dataset(found: dict, marks: Gates) -> list[Check]:
-    """Gate 2, from scripts/dataset.py."""
     doubts, open_ones = sum(found["doubts"].values()), found["unexplained"]
     return [
         Check("Every validation check passes or has a written explanation",
