@@ -16,6 +16,9 @@ TABLE = CONFIGS / "index_members.csv"
 PRIVATE = DATA / "reference" / "securities.csv"      # from Sharadar's list, which must not be published
 FUNDS = ("SPY",)                     # their ticker is their ID
 DAY = pd.Timedelta(days=1)
+# The ticker of a company until shortly before it joined the index, and its last day. Alpaca does not join them
+EARLIER = {"EVHC-2018": ("AMSG", pd.Timestamp(2016, 12, 1)), "EVRG": ("WR", pd.Timestamp(2018, 6, 4)),
+           "INFO-2022": ("MRKT", pd.Timestamp(2016, 7, 12)), "IR": ("GDI", pd.Timestamp(2020, 3, 1))}
 
 
 @cache
@@ -87,6 +90,12 @@ def periods(security: str, first: date, last: date, old_tickers: bool = True) ->
         start, end = max(starts[0], first).date(), min(ends[-1], last).date()
         return [Period(traded["ticker_today"], start, end, end, end)] if start <= end else []
     found = []
+    if security in EARLIER:
+        ticker, until = EARLIER[security]
+        starts[0] = until + DAY
+        if first <= until:
+            end = min(until, last).date()
+            found.append(Period(ticker, first.date(), end, end, end))
     for row, start, end in zip(mine.itertuples(), starts, ends, strict=True):
         others = table[(table["ticker"] == row.ticker) & (table["security"] != security)]
         start = max([start, first, *(others["last_day"][others["last_day"] < row.first_day] + DAY)])

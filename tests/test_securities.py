@@ -10,7 +10,7 @@ from conftest import load
 
 from sharpee.config import ROOT, ConfigError
 from sharpee.ingestion import securities
-from sharpee.ingestion.securities import members, members_on, periods, security_on
+from sharpee.ingestion.securities import EARLIER, members, members_on, periods, security_on
 from sharpee.validation.calendar import sessions
 
 builder = load("index_members")
@@ -85,12 +85,22 @@ START, END = date(2016, 1, 1), date(2025, 12, 31)
     ("AAL-2024", "2013-12-02", "2025-12-31", ["AAL 2016-01-01 2025-12-31"]),
     ("TWTR-2022", "2013-11-01", "2022-10-27", ["TWTR 2016-01-01 2022-10-31"]),
     ("AGN-2015", "2000-01-03", "2015-03-16", []),
+    ("IR", "2017-05-12", "2025-12-31", ["GDI 2016-01-01 2020-03-01", "IR 2020-03-02 2025-12-31"]),   # IR was TT then
 ])
 def test_a_company_is_asked_for_by_the_tickers_it_had(security, first_trade, last_trade, expected, monkeypatch):
     trading(monkeypatch, {security: ("TODAY", first_trade, last_trade)})
     found = periods(security, START, END)
     assert [f"{p.ticker} {p.first} {p.last}" for p in found] == expected
-    assert all(security_on(p.ticker, p.since) == security_on(p.ticker, p.as_of) == security for p in found)
+    assert all(security_on(p.ticker, p.since) == security_on(p.ticker, p.as_of) == security for p in found
+               if p.ticker != "GDI")
+
+
+def test_earlier_tickers_end_just_before_the_company_joined():
+    table = members()
+    for security, (ticker, until) in EARLIER.items():
+        joined = table[table["security"] == security]["first_day"].min()
+        assert until < joined and (security == "INFO-2022" or (joined - until).days <= 2)
+        assert ticker not in set(table["ticker"])
 
 
 def test_a_source_that_knows_only_todays_tickers_is_asked_once(monkeypatch):

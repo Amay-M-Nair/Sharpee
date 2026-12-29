@@ -311,7 +311,7 @@ def test_alpaca_failures(monkeypatch):
     assert fetch.asked == 1 and "PART" not in str(raised.value)
     with pytest.raises(ProviderError, match="HTTP 429"):
         fetch(lambda *_: (429, "slow down"))
-    assert fetch.asked == 4
+    assert fetch.asked == len(alpaca.WAITS) + 1
     for content in ("<html>", requests.ConnectionError("no route")):
         with pytest.raises(ProviderError, match="no usable answer"):
             fetch(lambda *_, content=content: (200, content))

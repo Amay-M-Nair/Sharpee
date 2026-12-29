@@ -199,13 +199,29 @@ def test_a_download_with_closed_days_cannot_be_opened(saved, tmp_path):
         open_snapshot(saved, tmp_path)
 
 
-def test_a_failed_request_leaves_nothing_behind(connect, tmp_path):
+def test_a_download_goes_on_where_it_stopped(connect, tmp_path):
     def fail(prices, actions):
         raise ProviderError("no route")
-    connect(Source(broken={"META": fail}))
-    with pytest.raises(ProviderError, match="no route"):
+    connect(Source(10.0, broken={"META": fail}))
+    with pytest.raises(ProviderError, match="no route\nThe same command goes on where this one stopped"):
         download("alpaca", ["AAPL", "META"], FIRST, LAST, tmp_path)
-    assert contents(tmp_path) == {}
+    assert not (tmp_path / "manifests").exists() and [path[-11:] for path in contents(tmp_path)] == ["AAPL.pickle"]
+    other = connect(Source(30.0))
+    assert download("alpaca", ["AAPL"], FIRST, LAST, tmp_path).prices["close"].max() == 34.0 and other.asked
+    again = connect(Source(20.0))
+    found = download("alpaca", ["META", "AAPL"], FIRST, LAST, tmp_path)
+    assert [ticker for ticker, *_ in again.asked] == ["FB", "META"]
+    assert found.prices.groupby("security")["close"].max().to_dict() == {"AAPL": 14.0, "META": 24.0}
+    assert not list((tmp_path / "raw" / "alpaca").glob(".unfinished-*"))
+
+
+def test_nothing_more_is_asked_after_a_failure(connect):
+    def fail(prices, actions):
+        raise ProviderError("no route")
+    source = connect(Source(broken=dict.fromkeys(["AAPL", "GE"], fail)))
+    with pytest.raises(ProviderError, match="no route"):
+        ask(source, ["AAPL", "GE", "HWM", "META", "TWTR-2022"], FIRST, LAST)
+    assert "TWTR" not in {ticker for ticker, *_ in source.asked}
 
 
 class NewNumber(Source):
@@ -265,3 +281,11 @@ def test_the_command(connect, monkeypatch, capsys, tmp_path):
     with pytest.raises(SystemExit):
         cli.main(["download", "alpaca", "FB"])
     assert "no company has the ID FB" in capsys.readouterr().err
+
+
+def test_without_a_name_the_command_takes_every_company(monkeypatch):
+    asked = []
+    monkeypatch.setattr(pipeline, "download", lambda source, companies, *days: asked.extend(companies) or 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        cli.main(["download", "alpaca"])
+    assert set(asked) == securities.known() and len(asked) == 753

@@ -29,7 +29,7 @@ from .provider import (
 
 URL = "https://data.alpaca.markets"
 PAUSE = 0.32                             # seconds between requests. The free plan allows 200 a minute
-WAITS = (5, 20, 60)                      # seconds before each new try
+WAITS = (5, 20, 60, 120, 300)            # seconds before each new try
 TRY_AGAIN = {429, 500, 502, 503, 504}
 COLUMNS = {"o": "open", "h": "high", "l": "low", "c": "close", "v": "volume"}
 GROUPS = {"cash_dividends", "stock_dividends", "forward_splits", "reverse_splits", "spin_offs"}

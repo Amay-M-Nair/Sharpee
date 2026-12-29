@@ -73,7 +73,7 @@ def company(text: str) -> str:
 
 def download(args):
     days = load_settings().data
-    saved = pipeline.download(args.source, args.companies, days.first_price_date, days.last_date)
+    saved = pipeline.download(args.source, args.companies or known(), days.first_price_date, days.last_date)
     found = saved.manifest
     print(f"saved as {found['id']}: {len(found['companies'])} companies, {len(saved.prices):,} daily prices, "
           f"{len(saved.actions):,} corporate actions")
@@ -119,7 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("sources", help="test the connection to every data source").set_defaults(run=sources)
     command = commands.add_parser("download", help="save the prices and corporate actions of some companies")
     command.add_argument("source", choices=SOURCES)
-    command.add_argument("companies", nargs="+", type=company, metavar="ID", help="for example META or TWTR-2022")
+    command.add_argument("companies", nargs="*", type=company, metavar="ID",
+                         help="for example META or TWTR-2022, or none for every company of the index and SPY")
     command.set_defaults(run=download)
     for name, run, text in (("check", check, "look for wrong data in two downloads of the same companies"),
                             ("build", build, "make the data for the later steps from two downloads")):
