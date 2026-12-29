@@ -85,7 +85,7 @@ before 2016. The corporate actions are one list, in which `source` says where ea
 `own` for [our own table](data_checks.md#our-own-table). `adj_close` and the auction columns are gone, because they have done their
 job. What the checks still doubt is saved beside the prices.
 
-**The same downloads always give the same files.** The ID, such as `clean-e18d1036`, comes from their checksums, so equal data has
+**The same downloads always give the same files.** The ID, such as `clean-bcd09939`, comes from their checksums, so equal data has
 an equal name. After a rebuild, the command says whether it is the same as before. Only committed code can build, and the manifest
 names the commit.
 

@@ -46,9 +46,11 @@ A total return is `(price × new shares + cash) / price before − 1`, for each 
 spin-off: the new company's shares at their first official opening price, as if they were sold at once. The code is in
 [`returns.py`](../src/sharpee/preprocessing/returns.py).
 
-**They match Yahoo's adjusted close.** Of 1.37 million daily returns in the index since October 2013, 112 differ by more than 0.1%.
-On 51 of those days, our own table knows that Yahoo is wrong. The other 61 differences are below 0.7%, and all but one come from
-Yahoo's dividends. Most are AT&T's and International Paper's, which are not adjusted for a later spin-off.
+**They match Yahoo's adjusted close.** Yahoo has 1.37 million of the daily returns in the index since October 2013, and 112 of them
+differ by more than 0.1%. On 51 of those days, our own table knows that Yahoo is wrong. The other 61 differences are below 0.7%, and
+all but one come from Yahoo's dividends. Most are AT&T's and International Paper's, which are not adjusted for a later spin-off.
+The companies that Yahoo lacks can't be compared like this. For them, every large fall at the open and every gap between dividends was
+looked through instead.
 
 ### Our own table
 
@@ -67,9 +69,9 @@ has only a part.
 **What the shares of companies that left brought** (96 entries). These are all that stopped trading in the index or up to 60 days
 after it, since 2016.
 
-- **93 takeovers:** the cash, and the buyer's shares at their next opening price. Alpaca lists the terms since 2020. The older ones
-  are from general knowledge, and each was tested against the last price. All are within 3%, and a wrong one stood out at once.
-  The last price alone would not do. Index funds sell in the last auction, so it was 2% too low for Chubb and the old DuPont.
+- **93 takeovers and mergers:** the cash, and the buyer's shares at their next opening price. Alpaca lists the terms since 2020. The
+  older ones are from general knowledge, and each was tested against the last price. All are within 3%, and a wrong one stood out
+  at once. The last price alone would not do. Index funds sell in the last auction, so it was 2% too low for Chubb and the old DuPont.
 - **3 failed banks:** their first prices over the counter, from the press and Yahoo. SVB's shares fell from $106.04 to $0.40,
   Signature's from $70 to $0.20, and First Republic's from $3.51 to $0.33.
 - **If a company is not in the table,** a last return of −30% is assumed, and the delisting check names it. Today that is no company.
