@@ -106,7 +106,7 @@ Days that appear twice are refused with the [download](data_fields.md#downloads)
 
 | Doubts | Explanation |
 |---|---|
-| 50 jumps | Real, of companies that Yahoo no longer has: takeovers, results, and the crash of March 2020 |
+| 50 jumps | Real, of companies that Yahoo no longer has: takeovers, results, and the crash of March 2020. The reasons are from general knowledge, and five were looked up |
 | 33 different closes | Yahoo is wrong in 17. It often repeats the day before when a ticker is new, and the minutes before the end confirm our official auction. 16 are from 12 August 2019, when no closing auctions are listed and the last trade stands in |
 | 22 extreme openings | Real: large auctions, often after a halt, and trades at the same price in the next minute. 13 are from March 2020 and March 2023 |
 | 12 missing days | Mostly days before the official start of a spin-off, and two halts of Biogen |
