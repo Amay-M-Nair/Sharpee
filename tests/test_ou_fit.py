@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from sharpee.config import load_settings
-from sharpee.features.ou_fit import corrected, half_life, plain_fit
+from sharpee.features.ou_fit import corrected, half_life, plain_fit, s_score
 
 REAL = load_settings()
 
@@ -43,9 +43,19 @@ def test_it_stays_close_with_wild_noise_and_other_windows(truth, window, wild):
     assert median(corrected(plain, of(window))) == pytest.approx(truth, rel=0.1)
 
 
-def test_half_of_all_random_walks_have_no_half_life():
-    found = half_life(corrected(plain_fit(simulated(np.inf), REAL), REAL)).iloc[59:]
+def test_half_of_all_random_walks_have_no_half_life_but_78_percent_pass_the_speed_filter():
+    left = simulated(np.inf)
+    found, scores = half_life(corrected(plain_fit(left, REAL), REAL)).iloc[59:], s_score(left, REAL).iloc[59:]
     assert np.isinf(found).mean(axis=None) == pytest.approx(0.5, abs=0.01)
+    assert scores.notna().mean(axis=None) == pytest.approx(0.78, abs=0.01)
+
+
+def test_the_s_score_of_a_price_that_returns_has_the_right_size():
+    left = simulated(10)
+    found, truth = s_score(left, REAL), left.cumsum() * np.sqrt(1 - 0.5**(2 / 10))     # the mean is 0, the noise 1
+    truth = truth.where(found.notna())
+    assert np.nanstd(found) == pytest.approx(np.nanstd(truth), rel=0.03)
+    assert found.corrwith(truth).mean() > 0.6
 
 
 def test_a_fit_worked_out_by_hand():
@@ -57,12 +67,21 @@ def test_a_fit_worked_out_by_hand():
     assert half_life(plain).iloc[4].tolist() == pytest.approx([1, 0, np.inf])
 
 
-def test_a_fit_needs_the_last_60_residuals_and_sees_no_others():
+def test_an_s_score_worked_out_by_hand():
+    # A's price is 7, 3, 7, 11, 11. Counted from 7, it goes from 0, -4, 0, 4 to -4, 0, 4, 4, so b is 16 / 32 and a is 1.
+    # The mean is 1 / (1 - 1/2) = 2, and the noise -5, 1, 3, 1. Its variance is 36 / 3, so the usual distance from the
+    # mean is √(12 / (1 - 1/4)) = 4. Today's 4 is half of that above the mean. B is A upside down, and C never returns
+    left = pd.DataFrame({"A": [7, -4, 4, 4, 0], "B": [7, 4, -4, -4, 0], "C": [11, 1, 2, 4, 8]})
+    assert s_score(left, of(5)).iloc[4].tolist() == pytest.approx([0.5, -0.5, np.nan], nan_ok=True)
+
+
+@pytest.mark.parametrize("function", [plain_fit, s_score])
+def test_the_last_60_residuals_count_and_no_others(function):
     left = simulated(10, days=200, stocks=3)
-    whole, gap, other = plain_fit(left, REAL), left.copy(), left.copy()
+    whole, gap, other = function(left, REAL), left.copy(), left.copy()
     gap.iloc[100, 0], other.iloc[100, 0] = np.nan, 5
-    missing = plain_fit(gap, REAL).isna()
-    assert missing[0].to_numpy().nonzero()[0].tolist() == [*range(59), *range(100, 160)]
-    assert np.allclose(plain_fit(gap, REAL)[~missing], whole[~missing], equal_nan=True)
-    changed = ~np.isclose(plain_fit(other, REAL), whole, equal_nan=True)
-    assert np.argwhere(changed).tolist() == [[day, 0] for day in range(100, 159)]      # only a start on day 159
+    expected = whole.copy()
+    expected.iloc[100:160, 0] = np.nan
+    assert np.allclose(function(gap, REAL), expected, equal_nan=True)
+    days, stocks = np.nonzero(~np.isclose(function(other, REAL), whole, equal_nan=True))
+    assert {*days} == {*range(100, 159)} and {*stocks} == {0}          # on day 159, it is only where the window starts

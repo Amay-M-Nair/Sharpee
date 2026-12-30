@@ -1,4 +1,4 @@
-"""How fast the residual price of a stock returns to its mean (specification, The OU fit)."""
+"""How fast the residual price of a stock returns to its mean, and how far away it is (specification, The OU fit)."""
 
 from functools import cache
 
@@ -15,6 +15,16 @@ def plain_fit(left: pd.DataFrame, settings: Settings) -> pd.DataFrame:
     price, steps = left.cumsum(), settings.strategies.ou.window - 1
     before = price.shift()
     return price.rolling(steps).cov(before) / before.rolling(steps).var()
+
+
+def s_score(left: pd.DataFrame, settings: Settings) -> pd.DataFrame:
+    """How far the price is above its mean, in its usual distances. Empty if the fit does not pass the speed filter."""
+    price, b = left.cumsum(), plain_fit(left, settings)
+    b = b.where(b < np.exp(-settings.strategies.ou.min_speed / 252))
+    after, before = (table.rolling(settings.strategies.ou.window - 1) for table in (price, price.shift()))
+    mean = (after.mean() - b * before.mean()) / (1 - b)
+    usual = np.sqrt((after.var() - b**2 * before.var()) / (1 - b**2))
+    return (price - mean) / usual
 
 
 def corrected(plain: pd.DataFrame, settings: Settings) -> pd.DataFrame:
