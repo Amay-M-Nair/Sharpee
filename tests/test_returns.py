@@ -1,10 +1,12 @@
+import numpy as np
 import pandas as pd
 import pytest
-from invented import listed
+from invented import DAYS, listed
 
 from sharpee.config import LAST_OPEN_DATE
+from sharpee.ingestion.provider import DAY
 from sharpee.ingestion.securities import known, members
-from sharpee.preprocessing.returns import total_returns
+from sharpee.preprocessing.returns import signal_returns, total_returns, trade_returns
 from sharpee.validation.calendar import sessions
 from sharpee.validation.rules import looked_up
 
@@ -44,7 +46,58 @@ def test_a_day_without_a_price_passes_its_payment_on():
     prices = pd.Series([100.0, None, 52.0, 51.0], days)
     found = total_returns(prices, listed((days[1], "split", 2), (days[1], "dividend", 1), (days[2], "dividend", 0.5)))
     assert found.index.tolist() == [days[0], days[2], days[3]]
-    assert found.tolist()[1:] == pytest.approx([(2 * 52 + 1.5) / 100 - 1, 51 / 52 - 1])
+    assert found.tolist()[1:] == pytest.approx([(2 * (52 + 0.5) + 1) / 100 - 1, 51 / 52 - 1])
+
+
+# signal: the return up to that close. trade: what a trade decided after that close earns
+WORKED_OUT = pd.DataFrame([
+    # 2 for 1 on 6 July, and $1 on 7 July. 5 July is a holiday
+    ("PAYS", "2021-07-01", 90.00, 100.0, None, 0.05),        # filled at 100, sold for 2 x 52.50
+    ("PAYS", "2021-07-02", 100.0, 110.0, 0.10, -0.10),       # filled at 52.50, sold for 46.25 + 1
+    ("PAYS", "2021-07-06", 52.50, 44.00, -0.20, 0.20),       # signal: 2 x 44 after 110
+    ("PAYS", "2021-07-07", 46.25, 54.00, 0.25, -0.40),       # signal: 54 + 1 after 44
+    ("PAYS", "2021-07-08", 55.50, 48.60, -0.10, None),       # filled at 33.30, but nobody knows the next open
+    ("PAYS", "2021-07-09", 33.30, 51.03, 0.05, None),
+    # $1 on 6 July. On 8 July, $5.50 and half a new share for each old one, and on 9 July $44 for each of those
+    ("LEAVES", "2021-07-01", 14.00, 14.00, None, 0.15),      # filled at 20, and not sold before 7 July, for 22 + 1
+    ("LEAVES", "2021-07-02", 20.00, 17.50, 0.25, None),      # cannot be filled
+    ("LEAVES", "2021-07-06", None, 20.00, 0.20, 0.25),       # filled at 22, and brought 44 / 2 + 5.50
+    ("LEAVES", "2021-07-07", 22.00, 25.00, 0.25, None),
+    ("LEAVES", "2021-07-08", None, 40.00, 0.02, None),
+    ("LEAVES", "2021-07-09", None, None, 0.10, None),
+    # Without any opening price, as before 2016
+    ("OLD", "2021-07-01", None, 10.00, None, None),
+    ("OLD", "2021-07-02", None, 11.00, 0.10, None),
+], columns=["security", "date", "open", "close", "signal", "trade"]).astype({"date": DAY})
+EVENTS = pd.DataFrame([
+    ("PAYS", "2021-07-06", "split", 2.0), ("PAYS", "2021-07-07", "dividend", 1.0),
+    ("LEAVES", "2021-07-06", "dividend", 1.0), ("LEAVES", "2021-07-08", "split", 0.5),
+    ("LEAVES", "2021-07-08", "spin_off", 5.5), ("LEAVES", "2021-07-09", "final", 44.0),
+], columns=["security", "date", "kind", "value"]).astype({"date": DAY})
+
+
+@pytest.mark.parametrize("returns, column", [(signal_returns, "signal"), (trade_returns, "trade")])
+def test_all_companies_by_day_worked_out_by_hand(returns, column):
+    right = WORKED_OUT.pivot(index="date", columns="security", values=column)
+    found = returns(WORKED_OUT.dropna(subset="close"), EVENTS)
+    pd.testing.assert_frame_equal(found, right, check_freq=False)
+
+
+def test_a_signal_and_its_trade_share_no_price():
+    random = np.random.default_rng(4)
+    names = pd.MultiIndex.from_product([["AAPL", "KO", "MSFT"], DAYS], names=["security", "date"])
+
+    def with_gaps() -> pd.DataFrame:
+        prices = pd.DataFrame(random.uniform(50, 60, (len(names), 2)), names, ["open", "close"]).reset_index()
+        prices["open"] = prices["open"].mask(random.random(len(prices)) < 0.2)
+        return prices[random.random(len(prices)) > 0.1]
+    past, future = with_gaps(), with_gaps()
+    actions = listed((DAYS[20], "dividend", 1), (DAYS[30], "split", 2)).assign(security="KO").reset_index()
+    signals, trades = signal_returns(past, actions), trade_returns(future, actions)
+    for day in DAYS[5:-5]:
+        both = pd.concat([past[past["date"] <= day], future[future["date"] > day]])
+        assert signal_returns(both, actions).loc[:day].equals(signals.loc[:day])
+        assert trade_returns(both, actions).loc[day:].equals(trades.loc[day:])
 
 
 def test_our_table_is_in_order():

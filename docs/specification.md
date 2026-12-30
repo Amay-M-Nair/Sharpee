@@ -115,9 +115,14 @@ The development set follows rules 2 and 3 as well.
 | Fill the trade | At the open of day `t+1` |
 | Earn the return | From the open of `t+1` to the open of `t+2`, dividends included |
 
-The open and the close are the official auctions on the stock's main exchange. A stock without an opening auction is not traded
-that day ([data checks](data_checks.md)). New shares from a spin-off count as sold at their first opening price. A company that leaves
-the market brings what its holders got, or −30% if nobody knows.
+The open and the close are the official auctions on the stock's main exchange. New shares from a spin-off count as sold at their first
+opening price.
+
+- **Without an opening auction** ([data checks](data_checks.md)), a stock is not traded that day, so the signal of the evening before
+  is not filled. An earlier trade goes on until the next opening auction, and its whole return belongs to its own signal.
+- **Without a closing price,** a day has no return for the signals. The next return covers both days.
+- **A company that leaves the market** brings what its holders got, or −30% if nobody knows, on the first day without trading. A
+  trade in it ends there.
 
 ## Costs
 
@@ -275,3 +280,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 29 December 2026 | Spin-offs count at the new company's first opening price, and a company that leaves the market brings what its holders got | "Final return" was not defined, and spin-offs were not mentioned |
 | 29 December 2026 | The open and the close are defined as the official auctions | On 13% of the days, the daily open is another exchange's first trade and more than 0.1% off. An order for the open is filled in the auction |
 | 30 December 2026 | Texts removed that other documents have, such as four stocks that once had another ticker. No rule, period or pass mark changed | Each fact is in one document |
+| 30 December 2026 | Rules for days without an opening or closing price. If the next opening auction is missing, a trade goes on, and its whole return belongs to its own signal | They were left open. Counted a day later, that return would meet a signal that already knows a part of it |

@@ -12,7 +12,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
-| [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 0 |
+| [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 1 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
@@ -141,10 +141,11 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 *Goal: remove what stocks have in common, and know how stable that removal is.*
 
-- [ ] **3.1 Returns** · `src/sharpee/features/returns.py`
-  - [ ] Signals: simple close-to-close total returns.
-  - [ ] Profit: from the open after the signal to the next open, dividends included.
+- [x] **3.1 Returns** · `src/sharpee/preprocessing/returns.py`
+  - [x] Signals: simple close-to-close total returns.
+  - [x] Profit: from the open after the signal to the next open, dividends included.
   - *Done when:* both match an example by hand that contains a split and a dividend.
+  - *Result:* [two tables](data_fields.md#the-returns-of-every-company) of all companies by day.
 - [ ] **3.2 Rolling PCA** · `src/sharpee/features/pca_residuals.py`
   - [ ] Each month: standardize inside the window, take the top factors, and compute `ε = (I − BQᵀ)R`.
   - [ ] Write the normalization of `Q` and `B` into the specification.

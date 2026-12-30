@@ -111,6 +111,21 @@ real data, at six different days, changed no choice made until then.
 
 **The data names its own universe in the log,** so a run cannot be logged under the wrong one.
 
+## The returns of every company
+
+```python
+signals = signal_returns(market.data.prices, market.data.actions)     # from sharpee.preprocessing.returns
+trades = trade_returns(market.data.prices, market.data.actions)
+```
+
+Both are tables of [total returns](data_checks.md#returns), with a row for each trading day and a column for each company and SPY,
+chosen or not. On the row of day `t`, `signals` has the return up to the close of `t`, and `trades` what a trade decided after that close
+earns, by the rules of the [specification](specification.md#timing). So the two never share a price.
+
+**An empty cell is not a return of 0.** In `trades`, it means that the trade cannot be filled, or that nobody knows yet how it ends, as on the
+last two days of the data. [An example by hand](../tests/test_returns.py) has a split, a dividend, a missing opening price and a company
+that leaves the market.
+
 ## Where everything is
 
 | In `data/` | Contents | Public? |
