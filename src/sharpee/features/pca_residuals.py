@@ -14,21 +14,22 @@ class Factors:
     weights: pd.DataFrame                  # Q
     loadings: pd.DataFrame                 # B, by company and factor
     shares: np.ndarray                     # of all eigenvalues in the variance, the largest first
+    risk: pd.Series                        # σ, by stock in the PCA
 
 
 def factor_model(window: pd.DataFrame, chosen: list[str], settings: Settings) -> Factors:
     """window: the returns to learn from, by day and company."""
     known = window.loc[:, window.notna().mean() >= settings.data.min_history].fillna(0)
     stocks = known.loc[:, known.columns.isin(chosen)]
-    spread = stocks.std() if settings.pca.matrix == "correlation" else 1.0
-    x = ((stocks - stocks.mean()) / spread).to_numpy()
+    risk = stocks.std() if settings.pca.matrix == "correlation" else pd.Series(1.0, stocks.columns)
+    x = ((stocks - stocks.mean()) / risk).to_numpy()
     values, vectors = np.linalg.eigh(shrunk(x) if settings.pca.shrinkage else x.T @ x)
     vectors = vectors[:, :-settings.pca.factors - 1:-1]                # the largest eigenvalues come last
     vectors = pd.DataFrame(vectors * np.where(vectors.sum(0) < 0, -1, 1), stocks.columns)
-    weights = vectors.div(spread, axis=0)
+    weights = vectors.div(risk, axis=0)
     design = np.column_stack([np.ones(len(known)), stocks @ weights])
     slopes = np.linalg.lstsq(design, known.to_numpy(), rcond=None)[0][1:]
-    return Factors(vectors, weights, pd.DataFrame(slopes.T, known.columns), values[::-1] / values.sum())
+    return Factors(vectors, weights, pd.DataFrame(slopes.T, known.columns), values[::-1] / values.sum(), risk)
 
 
 def shrunk(x: np.ndarray) -> np.ndarray:

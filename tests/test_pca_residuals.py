@@ -63,7 +63,7 @@ def test_weights_and_loadings_are_scaled_as_the_specification_says(matrix):
     fit = factor_model(window, STOCKS[:50], pca(matrix=matrix, factors=3))
     spread = window[STOCKS[:50]].std() if matrix == "correlation" else pd.Series(1.0, STOCKS[:50])
     vectors = fit.weights.mul(spread, axis=0)
-    assert np.allclose(vectors.T @ vectors, np.eye(3)) and (vectors.sum() > 0).all()
+    assert np.allclose(fit.risk, spread) and np.allclose(vectors.T @ vectors, np.eye(3)) and (vectors.sum() > 0).all()
     assert np.allclose(fit.loadings.loc[STOCKS[:50]], vectors.mul(spread, axis=0)) and len(fit.loadings) == 60
 
 
@@ -113,7 +113,7 @@ def test_gaps():
 
 def test_overlap_worked_out_by_hand():
     def fit(vectors, stocks="ABCD"):
-        return Factors(pd.DataFrame(vectors, list(stocks), dtype=float), None, None, None)
+        return Factors(pd.DataFrame(vectors, list(stocks), dtype=float), None, None, None, None)
     one = fit([[1, 0], [0, 1], [0, 0], [0, 0]])
     turned, half, nothing = ([[0.6, 0.8], [0.8, -0.6], [0, 0], [0, 0]], [[1, 0], [0, 0], [0, 1], [0, 0]],
                              [[0, 0], [0, 0], [1, 0], [0, 1]])

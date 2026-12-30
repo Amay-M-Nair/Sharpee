@@ -16,6 +16,9 @@ DAY = pd.Timedelta(days=1)
 # Tickers from shortly before the company joined the index, and their last day
 EARLIER = {"EVHC-2018": ("AMSG", pd.Timestamp(2016, 12, 1)), "EVRG": ("WR", pd.Timestamp(2018, 6, 4)),
            "INFO-2022": ("MRKT", pd.Timestamp(2016, 7, 12)), "IR": ("GDI", pd.Timestamp(2020, 3, 1))}
+# The second share class of a company, and its first one
+FIRST_CLASS = {"CMCSK-2015": "CMCSA", "DISCK-2022": "WBD", "FOX": "FOXA", "GOOG": "GOOGL", "NWS": "NWSA",
+               "TFCF-2019": "TFCFA-2019", "UA-2022": "UAA-2022"}
 
 
 @cache
@@ -30,8 +33,19 @@ def listed() -> pd.DataFrame:
     return pd.read_csv(PRIVATE, parse_dates=["first_trade", "last_trade"], keep_default_na=False).set_index("security")
 
 
+@cache
+def sectors() -> pd.Series:
+    """One label for each company and all years. From general knowledge, and only for watching."""
+    return pd.read_csv(CONFIGS / "sectors.csv", index_col="security", encoding="utf-8")["sector"]
+
+
 def known() -> set[str]:
     return {*members()["security"], *FUNDS}
+
+
+def company_of(securities: pd.Index) -> pd.Index:
+    """Two share classes are two securities, but one company."""
+    return securities.map(lambda security: FIRST_CLASS.get(security, security))
 
 
 def development() -> list[str]:

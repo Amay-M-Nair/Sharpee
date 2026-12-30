@@ -53,6 +53,12 @@ def choose(prices: pd.DataFrame, universe: str, settings: Settings, before: int 
     return monthly.loc[first:]
 
 
+def tradable(chosen: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:
+    """The chosen companies of each day, without those that have no closing price, as after they left the market."""
+    close = prices.pivot(index="date", columns="security", values="close")
+    return chosen & close.notna().reindex(index=chosen.index, columns=chosen.columns, fill_value=False)
+
+
 def in_index(days: pd.DatetimeIndex, companies: pd.Index) -> pd.DataFrame:
     inside = pd.DataFrame(False, days, companies)
     for row in members().itertuples():

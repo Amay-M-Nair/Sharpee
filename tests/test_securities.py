@@ -7,7 +7,16 @@ from conftest import load
 
 from sharpee.config import ROOT, ConfigError
 from sharpee.ingestion import securities
-from sharpee.ingestion.securities import EARLIER, members, periods, security_on
+from sharpee.ingestion.securities import (
+    EARLIER,
+    FIRST_CLASS,
+    company_of,
+    development,
+    members,
+    periods,
+    sectors,
+    security_on,
+)
 from sharpee.validation.calendar import sessions
 
 builder = load("index_members")
@@ -123,6 +132,23 @@ def test_every_day_in_the_index_is_asked_for_and_no_day_of_another_company(monke
         found = [(security, p) for security, p in asked[row.ticker] if p.first <= last and p.last >= first]
         assert [security for security, _ in found] == [row.security]
         assert found[0][1].first <= first and found[0][1].last >= last
+
+
+def test_two_share_classes_are_one_company():
+    table = members()
+    named = table[table["company"].str.contains("(Class", regex=False)]["security"]
+    assert {*named} <= {*FIRST_CLASS, *FIRST_CLASS.values()}
+    first_day, last_day = table.groupby("security")["first_day"].min(), table.groupby("security")["last_day"].max()
+    for second, first in FIRST_CLASS.items():                                   # and both in the index at the same time
+        assert first_day[first] <= first_day[second] <= last_day[first]
+    assert company_of(pd.Index(["GOOG", "GOOGL", "GE"])).tolist() == ["GOOGL", "GOOGL", "GE"]
+
+
+def test_every_member_since_2016_has_one_sector_and_the_development_stocks_keep_theirs():
+    table, label = members(), sectors()
+    own = pd.read_csv(ROOT / "configs" / "development_universe.csv", encoding="utf-8")["sector"]
+    assert label.index.is_unique and {*label.index} == {*table[table["last_day"] >= "2016-01-01"]["security"]}
+    assert label[development()].tolist() == own.tolist() and {*label} == {*own}
 
 
 def test_without_the_private_list_the_error_says_how_to_get_it(monkeypatch, tmp_path):

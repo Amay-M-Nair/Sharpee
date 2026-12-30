@@ -9,7 +9,7 @@ import pytest
 from sharpee.config import load_settings
 from sharpee.ingestion.securities import development
 from sharpee.preprocessing import universe
-from sharpee.preprocessing.universe import Market, choose, coverage
+from sharpee.preprocessing.universe import Market, choose, coverage, tradable
 from sharpee.registry import DEVELOPMENT, INDEX_MEMBERS, POINT_IN_TIME, RegistryError
 from sharpee.validation.calendar import sessions
 
@@ -89,6 +89,16 @@ def test_changing_every_price_after_a_day_changes_no_earlier_choice(name, cut):
     past = before.index[[decided_on(day) <= pd.Timestamp(cut) for day in before.index]]
     assert len(past) > 5 and before.loc[past].equals(scrambled.loc[past])
     assert before.equals(scrambled) == (len(past) == len(before))
+
+
+def test_a_company_that_left_the_market_is_still_chosen_but_cannot_be_held():
+    def leaves(close, volume):
+        close.loc[DAYS[DAYS > "2021-04-15"], "MSFT"] = np.nan
+    table = choose(market(leaves), POINT_IN_TIME, SETTINGS)
+    can = tradable(table, market(leaves))
+    april = table.loc[APRIL].index
+    assert table.loc[april, "MSFT"].all() and can.loc[april, "MSFT"].tolist() == (april <= "2021-04-15").tolist()
+    assert can.drop(columns="MSFT").equals(table.drop(columns="MSFT"))
 
 
 def test_the_development_stocks_are_always_the_same_if_they_have_prices():
