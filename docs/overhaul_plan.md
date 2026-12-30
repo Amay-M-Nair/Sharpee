@@ -13,7 +13,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 3 |
-| [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 2 |
+| [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 3 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
 | [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report, final test on 2026 | 6 | 0 |
@@ -165,11 +165,12 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
   - *Done when:* it matches an example by hand.
   - *Result:* the published formula, by this [definition](specification.md#the-s-score). The correction of 4.1 is only for the half-lives that we
     report, because it would make the score worse.
-- [ ] **4.3 Trading signals** · `src/sharpee/strategies/ou.py`
-  - [ ] Enter beyond ±1.25, leave on the way back to equilibrium (−0.50 for longs, +0.75 for shorts), and reject half-lives
+- [x] **4.3 Trading signals** · `src/sharpee/strategies/ou.py`
+  - [x] Enter beyond ±1.25, leave on the way back to equilibrium (−0.50 for longs, +0.75 for shorts), and reject half-lives
     over about 21 days.
-  - [ ] Use only estimates available on that date.
+  - [x] Use only estimates available on that date.
   - *Done when:* a path worked by hand gives the expected trades.
+  - *Result:* the [rule](specification.md#the-trading-rule), with [its path by hand](../tests/test_ou.py).
 - [ ] **4.4 Is it real?** · `reports/mean_reversion.md`
   - [ ] Measure on every S&P 500 member that has prices. The 100 alone are too few to show a modest effect.
   - [ ] Run the whole pipeline on at least 100 simulated markets whose residuals are pure noise, and put those numbers beside every

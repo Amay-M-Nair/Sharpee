@@ -142,14 +142,18 @@ the `weights` (`Q`) and the `loadings` (`B`) as the [specification](specificatio
 
 ```python
 score = s_score(left, settings)                          # from sharpee.features.ou_fit
+held = positions(score, chosen, settings)                # from sharpee.strategies.ou
 plain = plain_fit(left, settings)
 b = corrected(plain, settings)
 ```
 
-All three are tables like `left`. On the row of day `t` is what the 60 days that end with `t` say, as the
-[specification](specification.md#the-ou-fit) defines it. `score` is for the trading rule, and empty if the fit does not pass the speed filter. `b` is
-for reports, and `half_life(b)` turns it into days. It is empty only if one of the residuals is missing. A price that does not return to its
-mean has a `b` of 1 instead.
+All four are tables like `left`. On the row of day `t` is what the 60 days that end with `t` say, as the
+[specification](specification.md#the-ou-fit) defines it.
+
+- `score` is empty if the fit does not pass the speed filter.
+- `held` is 1 for long, −1 for short and 0 for none, as decided after the close of `t`. So it belongs to the same row of `trades`.
+- `b` is for reports, and `half_life(b)` turns it into days. It is empty only if one of the residuals is missing. A price that does not return
+  to its mean has a `b` of 1 instead.
 
 ## Where everything is
 

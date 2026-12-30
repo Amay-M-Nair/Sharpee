@@ -212,6 +212,25 @@ below zero it is cheap. The formula and the speed filter are those of Avellaneda
 - **Not centred.** The paper also subtracts the average of the means of all stocks. Here, a score says something about its own stock only,
   and the portfolio makes both sides equal (5.1).
 
+### The trading rule
+
+After each close, the new position of a stock follows from today's score and from the position it had. The levels are those of the paper,
+chosen there on the years 2000 to 2004, so they are not tuned on ours.
+
+| Today's score | New position |
+|---|---|
+| Below −1.25 | Long |
+| Above 1.25 | Short |
+| From −1.25 to −0.50 | Long, if it was long before |
+| From 0.75 to 1.25 | Short, if it was short before |
+| Anything else, or no score | None |
+
+- **Long** means that the residual is bought: the stock, hedged against the factors. All positions count the same until the portfolio gives them
+  a size (5.1).
+- **Without a score,** an open position is closed, as in the paper. The price has then usually run away, and there is no mean left to bet on.
+- **Outside the universe** of that day, a stock has no position. One that is no longer chosen is closed after the first close of the new
+  month.
+
 ## Costs
 
 These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
@@ -390,3 +409,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | 3 PCA factors instead of 5 | The rule of 3.3. The other two explain 1.8 points more, and would have needed 2 (run 0011) |
 | 30 December 2026 | The OU fit is defined: which 60 residuals, the correction for the short window, and fits without a half-life. Gate 4 counts plain fits. The pass marks are the same | They were left open, and nothing had been measured on real prices yet. On simulated markets, the corrected fit finds weak effects less often than the plain one, and depends more on the kind of noise |
 | 30 December 2026 | The s-score is defined. It uses the plain `b`, and so does the speed filter of the trading rule. Earlier that day, the filter was to use the corrected one, which is now only for the half-lives that we report | The s-score was left open. On simulated prices, the corrected `b` makes the signals worse (run 0013). Nothing had been measured on real prices yet |
+| 30 December 2026 | The trading rule is defined: the levels, a position whose stock loses its score or leaves the universe, and the step from one side to the other | They were left open, and nothing had been measured on real prices yet |

@@ -138,6 +138,9 @@ def test_parameters_match_the_specification():
     ou = s.strategies.ou
     assert f"the residuals of the last {ou.window} trading days" in SPEC
     assert f"above {ou.min_speed}, which is a half-life below about {252 * log(2) / ou.min_speed:.0f} days" in SPEC
+    assert f"| Below −{ou.entry} | Long |" in SPEC and f"| Above {ou.entry} | Short |" in SPEC
+    assert f"| From −{ou.entry} to −{-ou.exit_long:.2f} | Long, if it was long before |" in SPEC
+    assert f"| From {ou.exit_short} to {ou.entry} | Short, if it was short before |" in SPEC
 
 
 def test_pass_marks_match_the_specification():
