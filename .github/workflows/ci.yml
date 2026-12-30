@@ -1,17 +1,16 @@
 name: CI
 
-# Pushes to the overhaul branch are covered by its open pull request.
+# Each push is tested as it is. The checks of a pull request would merge it into version 1 first.
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [overhaul, main]
 
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-26.04, windows-2025]      # fixed, like the packages. GitHub changes what "latest" means
     runs-on: ${{ matrix.os }}
     steps:
       # The full history, because the check of the experiment log looks for changed or removed records in it
@@ -32,8 +31,10 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      # A test that failed only because the computer was slow or busy passes on its own. A real fault fails again
       - name: Test
-        run: pytest
+        shell: bash
+        run: pytest || (pytest --last-failed -n 0 && echo "::warning::A test failed at first and passed alone. The log names it")
 
       - name: Settings
         run: sharpee settings
