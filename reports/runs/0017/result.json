@@ -1,0 +1,163 @@
+{
+  "run": 17,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-30T23:28:54+00:00",
+  "metrics": {
+    "OU, ours, 5% reverts": {
+      "invested": 0.7086915209928901,
+      "traded": 0.3286363815401548,
+      "before": 0.15540028217244908,
+      "after": -0.7367187392276378,
+      "against_ours": 0.0,
+      "error": 0.0
+    },
+    "OU, the strongest anew each day, 5% reverts": {
+      "invested": 0.7177046573999742,
+      "traded": 0.6099899677644965,
+      "before": 0.19826843179188966,
+      "after": -1.4222047599163639,
+      "against_ours": -0.6854860206887262,
+      "error": 0.09053408396851806
+    },
+    "OU, sized by the signal, 5% reverts": {
+      "invested": 0.6820447803204722,
+      "traded": 0.37369868625561486,
+      "before": 0.13464529573843914,
+      "after": -0.8955796142470065,
+      "against_ours": -0.15886087501936913,
+      "error": 0.03365530533699921
+    },
+    "s-score of every stock, ours, 5% reverts": {
+      "invested": 0.7064647536528292,
+      "traded": 0.19200641164490667,
+      "before": -0.05175327992611618,
+      "after": -0.5833659177333923,
+      "against_ours": 0.0,
+      "error": 0.0
+    },
+    "s-score of every stock, the strongest anew each day, 5% reverts": {
+      "invested": 0.7366172508632973,
+      "traded": 0.6712339720862335,
+      "before": 0.2067848964432247,
+      "after": -1.550560572127841,
+      "against_ours": -0.967194654394449,
+      "error": 0.09599102114650226
+    },
+    "s-score of every stock, sized by the signal, 5% reverts": {
+      "invested": 0.6382496505484114,
+      "traded": 0.3094973160232225,
+      "before": -0.06159260577401138,
+      "after": -0.960524503702292,
+      "against_ours": -0.37715858596889945,
+      "error": 0.052633514784386305
+    },
+    "5-day reversal, ours, 5% reverts": {
+      "invested": 0.7455168966131932,
+      "traded": 0.3942701424565701,
+      "before": 0.13358102384274512,
+      "after": -0.8568295528733734,
+      "against_ours": 0.0,
+      "error": 0.0
+    },
+    "5-day reversal, the strongest anew each day, 5% reverts": {
+      "invested": 0.7614077220644413,
+      "traded": 0.8983145891732551,
+      "before": 0.307035232508392,
+      "after": -1.8475534398280895,
+      "against_ours": -0.9907238869547162,
+      "error": 0.09973979722388832
+    },
+    "5-day reversal, sized by the signal, 5% reverts": {
+      "invested": 0.6587963796197077,
+      "traded": 0.47638702189477417,
+      "before": 0.1638952515890591,
+      "after": -1.1278252083283826,
+      "against_ours": -0.2709956554550093,
+      "error": 0.04217624603561582
+    },
+    "OU, ours, 20% reverts": {
+      "invested": 0.7114425223495767,
+      "traded": 0.3280158554194862,
+      "before": 0.7526542862585963,
+      "after": -0.15322823673394498,
+      "against_ours": 0.0,
+      "error": 0.0
+    },
+    "OU, the strongest anew each day, 20% reverts": {
+      "invested": 0.7183004436563423,
+      "traded": 0.62300654269645,
+      "before": 0.9554755724576227,
+      "after": -0.7215742008578712,
+      "against_ours": -0.5683459641239261,
+      "error": 0.08758947522652351
+    },
+    "OU, sized by the signal, 20% reverts": {
+      "invested": 0.683695405615971,
+      "traded": 0.37448812202661064,
+      "before": 0.7847875406100525,
+      "after": -0.26794642585338135,
+      "against_ours": -0.11471818911943643,
+      "error": 0.02676723373408195
+    },
+    "OU, as full as possible, 20% reverts": {
+      "invested": 0.9190759660243994,
+      "traded": 0.418408280407763,
+      "before": 0.7388706924342296,
+      "after": -0.16084341588050918,
+      "against_ours": -0.007615179146564194,
+      "error": 0.014132863917801487
+    },
+    "s-score of every stock, ours, 20% reverts": {
+      "invested": 0.7102771453352992,
+      "traded": 0.19023924274563045,
+      "before": 0.5662448882987464,
+      "after": 0.03533718413007784,
+      "against_ours": 0.0,
+      "error": 0.0
+    },
+    "s-score of every stock, the strongest anew each day, 20% reverts": {
+      "invested": 0.7346498990080648,
+      "traded": 0.6805102957954475,
+      "before": 0.9735859132583782,
+      "after": -0.8280637492695921,
+      "against_ours": -0.8634009333996702,
+      "error": 0.14117994222539365
+    },
+    "s-score of every stock, sized by the signal, 20% reverts": {
+      "invested": 0.6406417746826986,
+      "traded": 0.30911583909362655,
+      "before": 0.6129832124664358,
+      "after": -0.30472102802908463,
+      "against_ours": -0.34005821215916243,
+      "error": 0.059705608250702924
+    },
+    "5-day reversal, ours, 20% reverts": {
+      "invested": 0.7454568027320005,
+      "traded": 0.4015571184718392,
+      "before": 0.9490736357667624,
+      "after": -0.06493854299581474,
+      "against_ours": 0.0,
+      "error": 0.0
+    },
+    "5-day reversal, the strongest anew each day, 20% reverts": {
+      "invested": 0.7591547604249261,
+      "traded": 0.9053311563485323,
+      "before": 0.7640496344088652,
+      "after": -1.4392145084321768,
+      "against_ours": -1.3742759654363617,
+      "error": 0.11643468652837274
+    },
+    "5-day reversal, sized by the signal, 20% reverts": {
+      "invested": 0.6601467933470619,
+      "traded": 0.4832390711697193,
+      "before": 0.8827195201779257,
+      "after": -0.42470779827233257,
+      "against_ours": -0.3597692552765177,
+      "error": 0.04786077786547343
+    }
+  },
+  "tables": {},
+  "start_checksum": "36439fe424d6d135a5b51f7874d454c34abdb1b3d33652085c437664a1ad0f38",
+  "checksum": "1b1114c11ef7addfa3be2d6ad234e969c1e41ca74c351d559730c48b3d64d3ef"
+}

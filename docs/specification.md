@@ -275,6 +275,54 @@ ranking of the first day from the next open. Everything else is reported only.
   signal is not part of it. If that price was a little off, it would seem to return, but nobody could have earned it.
 - **The interval** of a ranking comes from drawing blocks of 10 days, 2,000 times.
 
+## The portfolio
+
+After each close, what a strategy wants becomes the weights of two books, as shares of their money. The rules are the same for every strategy
+(Rule 3). Results are judged on the small book, and the full one is reported beside it (D4).
+
+| | Small book | Full book |
+|---|---|---|
+| Positions | At most 15 of those that the strategy wants | All that it wants |
+| Size before the hedge | 1/15 each, long or short. An empty place stays empty | In proportion to what the strategy wants, 1 in total |
+| Hedged with | Its own stocks | All of the 100 |
+
+- **What a strategy hands over:** for each stock, the position that it wants, above zero for long and below zero for short, and how strong its
+  signal is. For OU, that is 1 or −1 by the [trading rule](#the-trading-rule), and the size of the s-score. For a network, its score is both.
+  The portfolio does not centre signals. A strategy that needs this does it itself.
+- **Who gets a place:** a stock keeps its place until the strategy no longer wants it, or wants the other side. Free places go to the strongest
+  signals of the day.
+- **The hedge** gives the nearest weights `x` to the wanted ones `w` that have no factor exposure, `Bᵀx = 0`, and as much long as short,
+  `Σx = 0`. The nearest are those with the smallest `Σσ²(x − w)²`, so calm stocks take most of the hedge, because there it adds the least risk.
+  For the full book without equal sides, that is the PCA projection `x = w − Q(Bᵀw)`, which earns exactly the residual returns of `w`.
+- **The limits:** longs and shorts together are at most 1, and at most 10% are in one company. If more would be, the whole book gets smaller.
+  Cutting a single stock would break the hedge, as it once did in version 1.
+- **Two share classes** of a company, such as GOOG and GOOGL, count together for the 10%, and only one of them gets a place in the small book.
+- **The stocks and the hedge are those of the day's own month.** So the stocks of a new month come in with the signal of its first close, and are
+  traded at its second opening. A stock without a closing price on a day is in no book, for example after it left the market.
+- **Few positions** make the small book smaller. To balance 3 factors and both sides, the hedge takes 4 stocks, so with 4 or fewer nothing is
+  left.
+
+**Why these rules?** Others were tried on two kinds of simulated markets, in which 5% and 20% of the residual variance revert (run 0017,
+[program](https://github.com/Amay-M-Nair/Sharpee/blob/955c3b9a51919bc90a192826847ee2123224e74b/scripts/compare_books.py)). This is what
+they change in the yearly Sharpe ratio after 5 bps, for both kinds:
+
+| Small book | OU | s-score of every stock | 5-day reversal |
+|---|---|---|---|
+| The 15 strongest signals, chosen anew each day | −0.7 and −0.6 | −1.0 and −0.9 | −1.0 and −1.4 |
+| Sizes in proportion to the signals | −0.2 and −0.1 | −0.4 and −0.3 | −0.3 and −0.4 |
+| As full as the limits allow: 92% invested, not 71% | 0.0 | | |
+
+The first two trade more, and what they gain does not pay for it. The third one needs a search for the best weights instead of one step, and
+only makes everything larger, the gain and the risk.
+
+**What has no limit of its own**
+
+- *Turnover.* The rule for the places holds it down. A fixed limit would leave old positions in the book, and with them an old hedge.
+- *Liquidity.* The universe takes care of it, with the 100 most traded stocks. A limit is only needed if a trade could be more than 1% of a
+  stock's usual daily volume, the median of 20 days. The largest possible one, from 10% long to 10% short, is $200,000.
+- *Sectors* are only watched. Each company has one label for all years, from general knowledge, in the eight groups of the development set
+  ([`sectors.csv`](../configs/sectors.csv)).
+
 ## Costs
 
 These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
@@ -458,3 +506,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 31 December 2026 | Noise runs are defined: the real market with a coin tossed for each day. So are the signal, its ranking and the measures of 4.4. The pass marks are the same | They were left open. Written before any of it was measured on real prices, and tried on simulated markets only. To make those realistic, the tails, the volatility and the likeness of the real residuals were looked at, but no link between one day and another |
 | 31 December 2026 | The first return to 3.3: 56 settings, judged by the ranking of Gate 4, with intervals that hold for all of them at once. The pass marks are the same | The author's decision after Gate 4. Written before any of them was measured, except the old one, which Gate 4 had tested, and tried on markets of pure noise only |
 | 31 December 2026 | Phase 5 starts although Gate 4 is not passed. No rule, period or pass mark changed | The author's [decision D11](overhaul_plan.md#decisions) |
+| 31 December 2026 | The portfolio is defined: what a strategy hands over, who gets one of the 15 places, the hedge with equal sides, how the limits are kept, share classes, and why turnover, liquidity and sectors have no limit | D4 left it open. Written before a book was calculated on real prices, and tried on simulated markets only (run 0017) |

@@ -136,8 +136,9 @@ left = residuals(signals, factors)
 ```
 
 `before` adds the days behind the first decision to the [stocks of each month](#the-stocks-of-each-month). For each month, `factors` holds
-the `weights` (`Q`) and the `loadings` (`B`) as the [specification](specification.md#factors-and-residuals) defines them. `left` is a table like
-`signals`, from October 2015 on. `residuals` works on `trades` as well, and always takes the fit of the row's own month.
+the `weights` (`Q`), the `loadings` (`B`) and the `risk` (`σ`) as the [specification](specification.md#factors-and-residuals) defines them.
+`left` is a table like `signals`, from October 2015 on. `residuals` works on `trades` as well, and always takes the fit of the row's own
+month.
 
 ## The OU fit
 
@@ -155,6 +156,21 @@ All four are tables like `left`. On the row of day `t` is what the 60 days that 
 - `held` is 1 for long, −1 for short and 0 for none, as decided after the close of `t`. So it belongs to the same row of `trades`.
 - `b` is for reports, and `half_life(b)` turns it into days. It is empty only if one of the residuals is missing. A price that does not return
   to its mean has a `b` of 1 instead.
+
+## The two books
+
+```python
+stocks = tradable(chosen, market.data.prices)            # from sharpee.preprocessing.universe
+full, small = books(held, score.abs(), stocks, factors, settings)     # from sharpee.portfolio.construction
+watched = exposures(small, factors)
+```
+
+Both books are tables like `held`, with the weights that the [specification](specification.md#the-portfolio) defines, as shares of the book. The
+first two tables that `books` takes are what a strategy hands over. A row is decided after its day's close, so it belongs to the same row of
+`trades`.
+
+`watched` has a row for each day too: the `total` and `net` exposure, the largest one to a `company` and to a `factor`, the number of `stocks`, and
+the net exposure to each sector.
 
 ## Where everything is
 

@@ -62,6 +62,20 @@ def test_the_calibration_tables_equal_the_run_they_name():
         assert cells(start) == [f"{sharpe:.1f}", f"{fourth[small]:.0%}", f"{fourth[large]:.0%}"]
 
 
+def test_the_table_of_book_rules_equals_the_run_it_names():
+    text = section("The portfolio")
+    found = open_run(int(re.search(r"\(run (\d{4}),", text)[1])).metrics
+
+    def against_ours(signal: str, rule: str) -> str:
+        gaps = [found[f"{signal}, {rule}, {share} reverts"]["against_ours"] for share in ("5%", "20%")]
+        return " and ".join(f"−{-gap:.1f}" for gap in gaps)
+    for start, rule in (("The 15 strongest", "the strongest anew each day"), ("Sizes in", "sized by the signal")):
+        cells = [cell.strip() for cell in re.search(rf"^\| {start}.*$", text, re.M)[0].split("|")[2:-1]]
+        assert cells == [against_ours(name, rule) for name in ("OU", "s-score of every stock", "5-day reversal")]
+    full, ours = (found[f"OU, {rule}, 20% reverts"] for rule in ("as full as possible", "ours"))
+    assert f"{full['invested']:.0%} invested, not {ours['invested']:.0%} | {abs(full['against_ours']):.1f} |" in text
+
+
 def test_no_phase_starts_before_the_last_gate_is_passed_or_the_author_goes_on():
     plan, gates = ((ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("overhaul_plan.md", "gates.md"))
     answers, phases = (re.findall(rf"^## {what} (\d): (.*?)(?=^## |\Z)", page, re.M | re.S)

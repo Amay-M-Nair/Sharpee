@@ -58,7 +58,7 @@ one free key. `sharpee sources` tests the connections, `sharpee download` [saves
 | Folder | Contents |
 |---|---|
 | `src/sharpee/` | The code |
-| `configs/` | Settings, and what we looked up ourselves: tickers in the S&P 500, corrections, and explained doubts |
+| `configs/` | Settings, and what we looked up ourselves: tickers in the S&P 500, corrections, explained doubts, and sectors |
 | `tests/` | Tests, run on GitHub on Windows and Linux |
 | `reports/` | Results, with the experiment log in `reports/runs/` |
 | `scripts/` | Programs that are run by hand: they build the table of index members, check the dataset (Gate 2), compare the PCA settings (Gate 3) and look for mean reversion (Gate 4) |

@@ -135,6 +135,11 @@ def test_parameters_match_the_specification():
     assert f"The {s.data.universe_size} most traded S&P 500 members" in row("**Stocks**")
     assert f"at least {s.data.min_history:.0%} of the days" in SPEC and f"closed above ${s.data.min_price:.0f}" in SPEC
     assert f"over the last {s.data.dollar_volume_days} days" in SPEC
+    places, most = s.portfolio.stocks, s.portfolio.max_weight
+    assert f"At most {places} of those" in SPEC and f"1/{places} each" in SPEC
+    assert f"at most {most:.0%} are in one company" in SPEC
+    assert f"To balance {s.pca.factors} factors and both sides, the hedge takes {s.pca.factors + 1} stocks" in SPEC
+    assert f"from {most:.0%} long to {most:.0%} short, is ${2 * most * s.costs.book_size:,.0f}" in SPEC
     ou = s.strategies.ou
     assert f"the residuals of the last {ou.window} trading days" in SPEC
     assert f"above {ou.min_speed}, which is a half-life below about {252 * log(2) / ou.min_speed:.0f} days" in SPEC
