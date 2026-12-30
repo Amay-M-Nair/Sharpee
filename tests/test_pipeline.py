@@ -1,4 +1,5 @@
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
@@ -217,7 +218,12 @@ def test_a_download_goes_on_where_it_stopped(connect, tmp_path):
 def test_nothing_more_is_asked_after_a_failure(connect):
     def fail(prices, actions):
         raise ProviderError("no route")
-    source = connect(Source(broken=dict.fromkeys(["AAPL", "GE"], fail)))
+
+    def slow(prices, actions):
+        time.sleep(0.5)
+        return prices, actions
+
+    source = connect(Source(broken={"AAPL": fail, "GE": fail, "HWM": slow, "FB": slow}))
     with pytest.raises(ProviderError, match="no route"):
         ask(source, ["AAPL", "GE", "HWM", "META", "TWTR-2022"], FIRST, LAST)
     assert "TWTR" not in {ticker for ticker, *_ in source.asked}
