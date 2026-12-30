@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import numpy as np
 import pandas as pd
 
@@ -29,18 +31,28 @@ def total_returns(prices: pd.Series, actions: pd.DataFrame) -> pd.Series:
 
 def signal_returns(prices: pd.DataFrame, actions: pd.DataFrame) -> pd.DataFrame:
     """By day and company: the return up to that day's close."""
-    return _by_day(prices, actions, "close", 0)
+    return _by_day(prices, actions, lambda own, events: total_returns(own["close"], events))
 
 
 def trade_returns(prices: pd.DataFrame, actions: pd.DataFrame) -> pd.DataFrame:
     """By day and company: what a trade decided after that day's close earns (specification, Timing)."""
-    return _by_day(prices, actions, "open", -1).shift(-1)           # from the day of the fill to that of the signal
+    # The first shift is to the day of the fill, and the second one from there to the day of the signal
+    return _by_day(prices, actions, lambda own, events: total_returns(own["open"], events).shift(-1)).shift(-1)
 
 
-def _by_day(prices: pd.DataFrame, actions: pd.DataFrame, column: str, shift: int) -> pd.DataFrame:
-    """Each company's returns, on the day on which they end (shift 0) or begin (-1)."""
+def night_returns(prices: pd.DataFrame, actions: pd.DataFrame) -> pd.DataFrame:
+    """By day and company: the part of the return up to that day's close that is over at its open."""
+    def night(own: pd.DataFrame, events: pd.DataFrame) -> pd.Series:
+        close = own["close"].dropna()
+        got = given(events, close.index)
+        return (own["open"].reindex(close.index) * got["split"] + got["cash"]) / close.shift() - 1
+    return _by_day(prices, actions, night)
+
+
+def _by_day(prices: pd.DataFrame, actions: pd.DataFrame, returns: Callable) -> pd.DataFrame:
+    """returns: of one company, from its prices and its corporate actions."""
     days, actions = sessions(prices["date"].min(), prices["date"].max()), actions.set_index("date")
     listed = dict(iter(actions.groupby("security")))
-    found = {security: total_returns(own[column], listed.get(security, actions[:0])).shift(shift)
+    found = {security: returns(own, listed.get(security, actions[:0]))
              for security, own in prices.set_index("date").groupby("security")}
     return pd.concat(found, axis=1, sort=False, names=["security"]).reindex(days).copy()      # one block, much faster

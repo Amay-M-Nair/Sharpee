@@ -60,6 +60,16 @@ def factors(found: dict, marks: Gates) -> list[Check]:
               f"{setting['market']:.3f}", setting["market"] < gate.max_market_correlation)]
 
 
+def mean_reversion(found: dict, marks: Gates) -> list[Check]:
+    gate, runs, real = marks.mean_reversion, found["noise_runs"], found["real"]["index members"]["passing"]
+    below, (average, low, high) = sum(run < real for run in runs), found["ranking"]["index members"]["open 1"]
+    return [
+        Check(f"More fits pass the speed filter than in {gate.noise_quantile:.0%} of noise runs",
+              f"{real:.1%} pass, more than in {below} of {len(runs)}", below >= gate.noise_quantile * len(runs)),
+        Check("The signal's ranking of returns after the next open is positive, with its 95% interval above zero",
+              f"{average:+.4f}, with an interval from {low:+.4f} to {high:+.4f}", low > gate.min_signal)]
+
+
 @dataclass(frozen=True)
 class Gate:
     question: str
@@ -69,7 +79,8 @@ class Gate:
 
 GATES = {1: Gate("can free sources provide the required coverage?", "coverage", coverage),
          2: Gate("can the dataset be trusted and rebuilt?", "dataset", dataset),
-         3: Gate("are the factors stable?", "pca", factors)}
+         3: Gate("are the factors stable?", "pca", factors),
+         4: Gate("do residuals mean-revert?", "mean-reversion", mean_reversion)}
 
 
 def answer(number: int, runs: list[Record] | None = None, marks: Gates | None = None) -> tuple[bool, str]:

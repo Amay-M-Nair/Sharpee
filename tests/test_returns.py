@@ -6,7 +6,7 @@ from invented import DAYS, listed
 from sharpee.config import LAST_OPEN_DATE
 from sharpee.ingestion.provider import DAY
 from sharpee.ingestion.securities import known, members
-from sharpee.preprocessing.returns import signal_returns, total_returns, trade_returns
+from sharpee.preprocessing.returns import night_returns, signal_returns, total_returns, trade_returns
 from sharpee.validation.calendar import sessions
 from sharpee.validation.rules import looked_up
 
@@ -49,26 +49,26 @@ def test_a_day_without_a_price_passes_its_payment_on():
     assert found.tolist()[1:] == pytest.approx([(2 * (52 + 0.5) + 1) / 100 - 1, 51 / 52 - 1])
 
 
-# signal: the return up to that close. trade: what a trade decided after that close earns
+# signal: the return up to that close, and night: its part up to the open. trade: what a trade decided after it earns
 WORKED_OUT = pd.DataFrame([
     # 2 for 1 on 6 July, and $1 on 7 July. 5 July is a holiday
-    ("PAYS", "2021-07-01", 90.00, 100.0, None, 0.05),        # filled at 100, sold for 2 x 52.50
-    ("PAYS", "2021-07-02", 100.0, 110.0, 0.10, -0.10),       # filled at 52.50, sold for 46.25 + 1
-    ("PAYS", "2021-07-06", 52.50, 44.00, -0.20, 0.20),       # signal: 2 x 44 after 110
-    ("PAYS", "2021-07-07", 46.25, 54.00, 0.25, -0.40),       # signal: 54 + 1 after 44
-    ("PAYS", "2021-07-08", 55.50, 48.60, -0.10, None),       # filled at 33.30, but nobody knows the next open
-    ("PAYS", "2021-07-09", 33.30, 51.03, 0.05, None),
+    ("PAYS", "2021-07-01", 90.00, 100.0, None, None, 0.05),                 # filled at 100, sold for 2 x 52.50
+    ("PAYS", "2021-07-02", 100.0, 110.0, 0.10, 0.00, -0.10),                # filled at 52.50, sold for 46.25 + 1
+    ("PAYS", "2021-07-06", 52.50, 44.00, -0.20, 2 * 52.50 / 110 - 1, 0.20),                 # signal: 2 x 44 after 110
+    ("PAYS", "2021-07-07", 46.25, 54.00, 0.25, (46.25 + 1) / 44 - 1, -0.40),                # signal: 54 + 1 after 44
+    ("PAYS", "2021-07-08", 55.50, 48.60, -0.10, 55.50 / 54 - 1, None),      # filled at 33.30, the next open is unknown
+    ("PAYS", "2021-07-09", 33.30, 51.03, 0.05, 33.30 / 48.60 - 1, None),
     # $1 on 6 July. On 8 July, $5.50 and half a new share for each old one, and on 9 July $44 for each of those
-    ("LEAVES", "2021-07-01", 14.00, 14.00, None, 0.15),      # filled at 20, and not sold before 7 July, for 22 + 1
-    ("LEAVES", "2021-07-02", 20.00, 17.50, 0.25, None),      # cannot be filled
-    ("LEAVES", "2021-07-06", None, 20.00, 0.20, 0.25),       # filled at 22, and brought 44 / 2 + 5.50
-    ("LEAVES", "2021-07-07", 22.00, 25.00, 0.25, None),
-    ("LEAVES", "2021-07-08", None, 40.00, 0.02, None),
-    ("LEAVES", "2021-07-09", None, None, 0.10, None),
+    ("LEAVES", "2021-07-01", 14.00, 14.00, None, None, 0.15),               # filled at 20, sold on 7 July for 22 + 1
+    ("LEAVES", "2021-07-02", 20.00, 17.50, 0.25, 20 / 14 - 1, None),        # cannot be filled
+    ("LEAVES", "2021-07-06", None, 20.00, 0.20, None, 0.25),                # filled at 22, and brought 44 / 2 + 5.50
+    ("LEAVES", "2021-07-07", 22.00, 25.00, 0.25, 22 / 20 - 1, None),
+    ("LEAVES", "2021-07-08", None, 40.00, 0.02, None, None),
+    ("LEAVES", "2021-07-09", None, None, 0.10, None, None),
     # Without any opening price, as before 2016
-    ("OLD", "2021-07-01", None, 10.00, None, None),
-    ("OLD", "2021-07-02", None, 11.00, 0.10, None),
-], columns=["security", "date", "open", "close", "signal", "trade"]).astype({"date": DAY})
+    ("OLD", "2021-07-01", None, 10.00, None, None, None),
+    ("OLD", "2021-07-02", None, 11.00, 0.10, None, None),
+], columns=["security", "date", "open", "close", "signal", "night", "trade"]).astype({"date": DAY})
 EVENTS = pd.DataFrame([
     ("PAYS", "2021-07-06", "split", 2.0), ("PAYS", "2021-07-07", "dividend", 1.0),
     ("LEAVES", "2021-07-06", "dividend", 1.0), ("LEAVES", "2021-07-08", "split", 0.5),
@@ -76,7 +76,8 @@ EVENTS = pd.DataFrame([
 ], columns=["security", "date", "kind", "value"]).astype({"date": DAY})
 
 
-@pytest.mark.parametrize("returns, column", [(signal_returns, "signal"), (trade_returns, "trade")])
+@pytest.mark.parametrize("returns, column", [
+    (signal_returns, "signal"), (night_returns, "night"), (trade_returns, "trade")])
 def test_all_companies_by_day_worked_out_by_hand(returns, column):
     right = WORKED_OUT.pivot(index="date", columns="security", values=column)
     found = returns(WORKED_OUT.dropna(subset="close"), EVENTS)

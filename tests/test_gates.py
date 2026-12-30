@@ -91,6 +91,19 @@ def test_the_gate_of_the_factors(found, passed, result):
     assert found[0] == passed and result in found[1] and found[1].startswith("## Gate 3: are the factors stable?")
 
 
+@pytest.mark.parametrize("real, ranking, passed, result", [
+    (0.7945, [0.005, 0.0001, 0.01], True, "| 79.5% pass, more than in 95 of 100 | Yes |"),
+    (0.7935, [0.005, 0.0001, 0.01], False, "| 79.3% pass, more than in 94 of 100 | **No** |"),
+    (0.7945, [0.005, 0, 0.01], False, "| +0.0050, with an interval from +0.0000 to +0.0100 | **No** |"),
+])
+def test_the_gate_of_mean_reversion(real, ranking, passed, result):
+    found = {"real": {"index members": {"passing": real}}, "ranking": {"index members": {"open 1": ranking}},
+             "noise_runs": [0.7 + 0.001 * run for run in range(100)]}
+    answered = answer(4, [run(found, model="mean-reversion")], MARKS)
+    assert answered[0] == passed and result in answered[1]
+    assert answered[1].startswith("## Gate 4: do residuals mean-revert?")
+
+
 def test_the_newest_finished_run_counts():
     worse = changed("covered", "either", "2018", to=100)
     runs = [run(worse, 5), run(GOOD, 6), run(worse, 8, status="failed"), run(worse, 9, model="feasibility")]

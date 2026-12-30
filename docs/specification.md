@@ -231,6 +231,28 @@ chosen there on the years 2000 to 2004, so they are not tuned on ours.
 - **Outside the universe** of that day, a stock has no position. One that is no longer chosen is closed after the first close of the new
   month.
 
+### Measuring mean reversion
+
+4.4 measures the same things in the real market and in noise, for every index member and for the 100. Gate 4 decides by the first one and by the
+ranking of the first day from the next open. Everything else is reported only.
+
+| Measure | How it is measured |
+|---|---|
+| Fits that pass | The share of all fits that pass the speed filter |
+| Half-life | The middle of all corrected half-lives, and the share of fits without one |
+| From one day to the next | The correlation between a stock's residuals of neighbouring days. In the average, each stock counts by its number of days |
+| From one window to the next | The rank correlation between the plain `b` of the stocks and their `b` 60 trading days later, averaged over the days. The two windows share no day. It is above zero if some stocks are always faster than others |
+| Signals | The share of stock-days with a position, and the new positions of a stock in a year |
+| Ranking | The rank correlation between the signals of a day and the residual returns after it, averaged over the days. For the next 1, 2, 5 and 10 days, once from the close and once from the next open. The first day is also split into the night, which nobody can catch after the close, and the day after it |
+
+- **A noise run** is the real market with a coin tossed for each day. On tails, the returns of all stocks change their sign. Each day keeps its size,
+  its wild stocks and its common moves, but nothing links it to the next one, so nothing can revert. Invented returns would not do: with
+  other tails or volatility, noise passes the first mark in up to half of all cases (run 0013).
+- **The signal** is the s-score with the opposite sign, and 0 without a score.
+- **From the next open** means the return of the trade: from there to the open after it, or to a later one. So the closing price behind the
+  signal is not part of it. If that price was a little off, it would seem to return, but nobody could have earned it.
+- **The interval** of a ranking comes from drawing blocks of 10 days, 2,000 times.
+
 ## Costs
 
 These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
@@ -304,8 +326,8 @@ and First Republic Bank (28 April 2023).
   beside it.
 - *The speed filter* is that of the [s-score](#the-s-score), with the plain `b`. The noise runs have the same bias, so nothing needs
   correcting there.
-- The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
-  least 100 of them.
+- There are 100 [noise runs](#measuring-mean-reversion). Each goes through the whole pipeline, PCA included. *The ranking* is that of the first
+  day from the next open, with its interval.
 
 **Why these numbers.** The pass marks were set after a test on simulated data, with 5 factors, the same 100 stocks throughout, and
 the years 2016 to 2021 (run 0002). Both tests were repeated since.
@@ -410,3 +432,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | The OU fit is defined: which 60 residuals, the correction for the short window, and fits without a half-life. Gate 4 counts plain fits. The pass marks are the same | They were left open, and nothing had been measured on real prices yet. On simulated markets, the corrected fit finds weak effects less often than the plain one, and depends more on the kind of noise |
 | 30 December 2026 | The s-score is defined. It uses the plain `b`, and so does the speed filter of the trading rule. Earlier that day, the filter was to use the corrected one, which is now only for the half-lives that we report | The s-score was left open. On simulated prices, the corrected `b` makes the signals worse (run 0013). Nothing had been measured on real prices yet |
 | 30 December 2026 | The trading rule is defined: the levels, a position whose stock loses its score or leaves the universe, and the step from one side to the other | They were left open, and nothing had been measured on real prices yet |
+| 31 December 2026 | Noise runs are defined: the real market with a coin tossed for each day. So are the signal, its ranking and the measures of 4.4. The pass marks are the same | They were left open. Written before any of it was measured on real prices, and tried on simulated markets only. To make those realistic, the tails, the volatility and the likeness of the real residuals were looked at, but no link between one day and another |
