@@ -196,23 +196,23 @@ and First Republic Bank (28 April 2023).
   least 100 of them.
 
 **Why these numbers.** Both gates were
-[tested](https://github.com/Amay-M-Nair/Sharpee/blob/8be7c4c8762b268ca912f2c522c3d9180540848a/scripts/calibrate_gates.py)
-on simulated data (run 0002):
+[tested](https://github.com/Amay-M-Nair/Sharpee/blob/e7120bf8e66affef81355111fd89ef0228cebdd4/scripts/calibrate_gates.py)
+on simulated data (run 0010). The pass marks were set after the same test for 2016 to 2021 (run 0002):
 
 | Gate 3, simulated market | Average overlap | Correlation with the market | Passes |
 |---|---|---|---|
-| Factors never change | 0.991 | 0.012 | Yes |
-| Factors lose half their memory in 1 year | 0.981 | 0.029 | Yes |
-| Factors lose half their memory in 3 months | 0.934 | 0.027 | No |
+| Factors never change | 0.991 | 0.016 | Yes |
+| Factors lose half their memory in 1 year | 0.981 | 0.037 | Yes |
+| Factors lose half their memory in 3 months | 0.933 | 0.035 | No |
 
 The correlation barely reacts to unstable factors. It is kept because it shows a broken hedge.
 
 | Gate 4, simulated effect | Yearly Sharpe before costs, 100 stocks | Passes with 100 stocks | Passes with 450 stocks |
 |---|---|---|---|
-| None, pure noise | 0.0 | 1% | 0% |
-| Weak | 0.3 | 2% | 12% |
-| Modest | 0.6 | 22% | 75% |
-| Clear | 1.1 | 82% | 100% |
+| None, pure noise | 0.0 | 0% | 0% |
+| Weak | 0.2 | 2% | 14% |
+| Modest | 0.5 | 14% | 72% |
+| Clear | 1.0 | 65% | 100% |
 
 The simulated stocks are independent of each other, so the real gate will be somewhat weaker. A weak effect will probably
 be missed. That is acceptable, because it could not pay for its trading either: 5 bps cost version 1's OU rule about 0.8 of
