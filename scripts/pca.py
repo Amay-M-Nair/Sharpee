@@ -106,9 +106,10 @@ def report(name: str, found: dict) -> str:
     best, second = found["settings"][chosen], [other for other in order if other != chosen][0]
     prices = ", ".join(f"{share:.2%} in {year}" for year, share in found["coverage"].items())
     sizes = plot("Share of the variance of the 100 stocks, by factor (%)", "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]",
-                 f"bar [{', '.join(f'{100 * share:.1f}' for share in best['shares'])}]")
+                 "y-axis 0 --> 40", f"bar [{', '.join(f'{100 * share:.1f}' for share in best['shares'])}]")
     low, mark = np.floor(min(*best["overlaps"], GATE.min_overlap) * 20) / 20, [GATE.min_overlap] * len(best["overlaps"])
-    steady = plot("Factor overlap with the month before", f"{FIRST.year + 0.4} --> {LAST.year + 1}",
+    years = f"{FIRST.year + FIRST.month / 12:.2f} --> {LAST.year + (LAST.month - 1) / 12:.2f}"
+    steady = plot("Factor overlap with the month before", years,
                   f"y-axis {low:.2f} --> 1", f"line {best['overlaps']}", f"line {mark}")
     who = markdown_table(["Factor", "Share of the variance", "Stocks behind it", f"Largest weights in {LAST:%B %Y}"],
                          [[n + 1, f"{best['shares'][n]:.1%}", round(behind), best["largest"][n]]
