@@ -28,14 +28,15 @@ def load(name: str, universe: str, folder: Path = DATA, settings: Settings | Non
     return Market(data, universe, choose(data.prices, universe, settings or load_settings()))
 
 
-def choose(prices: pd.DataFrame, universe: str, settings: Settings) -> pd.DataFrame:
-    """By day and company: does it belong to the universe?"""
+def choose(prices: pd.DataFrame, universe: str, settings: Settings, before: int = 0) -> pd.DataFrame:
+    """By day and company: does it belong to the universe? before: trading days before the first decision to include."""
     rules = settings.data
     days = sessions(rules.first_price_date, prices["date"].max())
+    first = days[days.searchsorted(pd.Timestamp(rules.first_decision_date)) - before]
     close, volume = (prices.pivot(index="date", columns="security", values=column).reindex(days)
                      for column in ("close", "volume"))
     if universe == INDEX_MEMBERS:
-        return (in_index(days, close.columns) & close.notna()).loc[pd.Timestamp(rules.first_decision_date):]
+        return (in_index(days, close.columns) & close.notna()).loc[first:]
     window = settings.pca.window + settings.strategies.ou.window
     good = (close.notna().rolling(window).sum() >= rules.min_history * window) & (close > rules.min_price)
     if universe == POINT_IN_TIME:
@@ -49,7 +50,7 @@ def choose(prices: pd.DataFrame, universe: str, settings: Settings) -> pd.DataFr
     month = days.to_period("M")
     decided = good[~month.duplicated(keep="last")]                              # on the last trading day of each month
     monthly = decided.set_axis(decided.index.to_period("M") + 1).reindex(month, fill_value=False).set_axis(days)
-    return monthly.loc[pd.Timestamp(rules.first_decision_date):]
+    return monthly.loc[first:]
 
 
 def in_index(days: pd.DatetimeIndex, companies: pd.Index) -> pd.DataFrame:

@@ -35,7 +35,7 @@ Nothing here rests on results or tuned settings of [version 1](https://github.co
 | Parameter | Final value | Why |
 |---|---|---|
 | Market | US equities | |
-| Historical period | Trading decisions from January 2016. Prices from October 2013, as warm-up only (D2) | The first decision needs up to 564 earlier days: 504 for PCA and 60 for OU |
+| Historical period | Trading decisions from January 2016. Prices from October 2013, as warm-up only (D2) | The first decision needs 60 residuals, which go back to October 2015. The PCA of that month needs up to 504 days before it |
 | Initial development universe | The 100 companies in [`development_universe.csv`](../configs/development_universe.csv) (D5) | Chosen on 26 December 2026 |
 | Benchmark | SPY | Also defines the trading calendar |
 | Frequency | Daily | |
@@ -124,6 +124,32 @@ opening price.
 - **Without a closing price,** a day has no return for the signals. The next return covers both days.
 - **A company that leaves the market** brings what its holders got, or −30% if nobody knows, on the first day without trading. A
   trade in it ends there.
+
+## Factors and residuals
+
+Stocks move together, and a PCA finds the *factors* behind that. A residual is what is left of a stock's return without them:
+`ε = (I − BQᵀ)R`.
+
+| | What it is |
+|---|---|
+| `R` | The returns of the stocks on one day |
+| `V` | One eigenvector for each factor: those with the largest eigenvalues of the correlation matrix. Each has length 1 and a positive sum |
+| `Q = V / σ` | The weights of the factor portfolios, whose returns are `QᵀR`. `σ` is the standard deviation of each stock's daily returns |
+| `B` | The loadings: the slopes of a regression, with a constant, of each stock's returns on those of the factor portfolios. For the stocks in the PCA, that is `σV` |
+
+`V`, `σ` and `B` come from the same window. A factor could be scaled differently, but that would change no residual.
+
+- **One fit for each month,** on the 100 stocks chosen for it and the 252 trading days before it.
+- **A residual comes from the fit of its own month,** which has not seen that day. So the last 60 residuals of a stock come from three
+  or four fits. The first fit is that of October 2015.
+- **Stocks outside the 100** get loadings from the same regression. Gate 4 needs them for every index member, and a newly chosen stock
+  needs them for the weeks before.
+- **Gaps.** A stock takes part in a fit, and has residuals that month, if it has returns on 98% of the window. A missing return counts
+  as 0 in the window and in the returns of the factor portfolios. The stock itself has no residual that day.
+- **Variants for 3.3.** With the covariance matrix, the returns are not divided by `σ`, so `Q = V`, and `B = V` for the stocks in the PCA.
+  Shrinkage moves the matrix toward one in which all pairs of stocks have the same correlation, by the share that Ledoit and Wolf derive
+  from the data ("Honey, I Shrunk the Sample Covariance Matrix", 2004). `B` is then the regression alone. Their better-known target,
+  stocks without any correlation, would change no factor.
 
 ## Costs
 
@@ -286,3 +312,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | Texts removed that other documents have, such as four stocks that once had another ticker. No rule, period or pass mark changed | Each fact is in one document |
 | 30 December 2026 | January 2016 to March 2017 is for training only. Gates 3 and 4 and the choice of PCA settings judge on April 2017 to 2021, not on 2016 to 2021 | The author's [decision D10](overhaul_plan.md#decisions). No factors or residuals had been calculated yet |
 | 30 December 2026 | Rules for days without an opening or closing price. If the next opening auction is missing, a trade goes on, and its whole return belongs to its own signal | They were left open. Counted a day later, that return would meet a signal that already knows a part of it |
+| 30 December 2026 | Factors and residuals are defined: the scaling of `Q` and `B`, one fit a month, every residual from the fit of its own month, stocks outside the 100, gaps, and what shrinkage means | They were left open, and nothing had been measured yet. Version 1 took the last 60 residuals from the newest fit, which had already seen most of these days |

@@ -126,6 +126,18 @@ earns, by the rules of the [specification](specification.md#timing). So the two 
 last two days of the data. [An example by hand](../tests/test_returns.py) has a split, a dividend, a missing opening price and a company
 that leaves the market.
 
+## Factors and residuals
+
+```python
+chosen = choose(market.data.prices, "point_in_time", settings, before=settings.strategies.ou.window)
+factors = monthly_factors(signals, chosen, settings)     # from sharpee.features.pca_residuals
+left = residuals(signals, factors)
+```
+
+`before` adds the days behind the first decision to the [stocks of each month](#the-stocks-of-each-month). For each month, `factors` holds
+the `weights` (`Q`) and the `loadings` (`B`) as the [specification](specification.md#factors-and-residuals) defines them. `left` is a table like
+`signals`, from October 2015 on. `residuals` works on `trades` as well, and always takes the fit of the row's own month.
+
 ## Where everything is
 
 | In `data/` | Contents | Public? |

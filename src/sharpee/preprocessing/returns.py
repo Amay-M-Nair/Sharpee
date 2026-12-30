@@ -43,4 +43,4 @@ def _by_day(prices: pd.DataFrame, actions: pd.DataFrame, column: str, shift: int
     listed = dict(iter(actions.groupby("security")))
     found = {security: total_returns(own[column], listed.get(security, actions[:0])).shift(shift)
              for security, own in prices.set_index("date").groupby("security")}
-    return pd.concat(found, axis=1, sort=False, names=["security"]).reindex(days)
+    return pd.concat(found, axis=1, sort=False, names=["security"]).reindex(days).copy()      # one block, much faster

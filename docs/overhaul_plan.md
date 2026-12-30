@@ -12,7 +12,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
-| [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 1 |
+| [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 2 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
@@ -147,11 +147,12 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
   - [x] Profit: from the open after the signal to the next open, dividends included.
   - *Done when:* both match an example by hand that contains a split and a dividend.
   - *Result:* [two tables](data_fields.md#the-returns-of-every-company) of all companies by day.
-- [ ] **3.2 Rolling PCA** · `src/sharpee/features/pca_residuals.py`
-  - [ ] Each month: standardize inside the window, take the top factors, and compute `ε = (I − BQᵀ)R`.
-  - [ ] Write the normalization of `Q` and `B` into the specification.
-  - [ ] Support correlation PCA, covariance PCA and shrinkage.
+- [x] **3.2 Rolling PCA** · `src/sharpee/features/pca_residuals.py`
+  - [x] Each month: standardize inside the window, take the top factors, and compute `ε = (I − BQᵀ)R`.
+  - [x] Write the normalization of `Q` and `B` into the specification.
+  - [x] Support correlation PCA, covariance PCA and shrinkage.
   - *Done when:* it recovers planted factors in a simulated market, and changing future prices changes no past residual.
+  - *Result:* the [definitions](specification.md#factors-and-residuals), and [how to use it](data_fields.md#factors-and-residuals).
 - [ ] **3.3 Compare PCA settings** · `notebooks/`, `reports/pca.md`
   - [ ] Use the point-in-time universe. Start from 100 stocks, 252 days, 5 factors and correlation. Change **one thing at a time**: 3, 8 or 10 factors,
     60 stocks, 504 days, covariance, shrinkage. That is 7 variants instead of 64 combinations.

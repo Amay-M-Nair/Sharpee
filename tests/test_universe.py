@@ -104,6 +104,14 @@ def test_index_members_belong_day_by_day():
     assert table.index[table["MRNA"]][0] == pd.Timestamp(2021, 7, 21)
 
 
+@pytest.mark.parametrize("name", [POINT_IN_TIME, INDEX_MEMBERS])
+def test_the_choice_can_begin_before_the_first_decision(name):
+    july = replace(SETTINGS, data=replace(SETTINGS.data, first_decision_date=date(2021, 7, 1)))
+    found = choose(market(), name, july, before=30)
+    assert (DAYS[DAYS < "2021-07-01"] >= found.index[0]).sum() == 30
+    assert found.equals(choose(market(), name, SETTINGS).loc[found.index[0]:])
+
+
 def test_a_universe_that_nobody_defined_is_refused():
     with pytest.raises(RegistryError, match="'sample' cannot be loaded"):
         choose(market(), "sample", SETTINGS)
