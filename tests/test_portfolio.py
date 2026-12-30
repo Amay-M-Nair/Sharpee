@@ -1,5 +1,6 @@
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,19 @@ def market(random: np.random.Generator) -> tuple[pd.DataFrame, pd.DataFrame]:
     inside = {month: random.permutation(60) < 40 for month in months.unique()}
     chosen = pd.DataFrame([inside[month] for month in months], DAYS, STOCKS).loc["2021-02":]
     return pd.DataFrame(returns, DAYS, STOCKS), chosen
+
+
+def check(full: pd.DataFrame, small: pd.DataFrame, wanted: pd.DataFrame, can: pd.DataFrame, fits: dict):
+    """The hedge and every limit, on each day. can: which stocks can be held."""
+    for book in (full, small):
+        found = exposures(book, fits)
+        assert max(found["net"].abs().max(), found["factor"].max()) < 1e-14
+        assert found["total"].max() < 1 + 1e-14 and found["company"].max() < REAL.portfolio.max_weight + 1e-14
+        assert (book.where(~can, 0) == 0).all(axis=None)
+    companies = ((wanted != 0) & can).T.groupby(company_of(wanted.columns)).any().sum()
+    held = companies.clip(upper=REAL.portfolio.stocks).where(companies > REAL.pca.factors + 1, 0)    # the hedge takes 4
+    assert exposures(small, fits)["stocks"].tolist() == held.tolist()
+    assert not (small[["GOOG", "GOOGL"]].abs() > 1e-9).all(axis=1).any()
 
 
 def test_both_books_worked_out_by_hand():
@@ -97,20 +111,28 @@ def test_the_hedge_is_the_pca_projection_with_equal_sides():
     lambda random, size: -np.abs(random.standard_t(1.5, size)),                          # wild, and all on one side
 ], ids=["few", "all", "wild"])
 def test_the_hedge_holds_after_every_limit(draw):
-    random, places, most = np.random.default_rng(1), REAL.portfolio.stocks, REAL.portfolio.max_weight
+    random = np.random.default_rng(1)
     returns, chosen = market(random)
     fits, can = monthly_factors(returns, chosen, SHORT), chosen & (random.random(chosen.shape) < 0.98)
     wanted = pd.DataFrame(draw(random, chosen.shape), chosen.index, STOCKS)
-    full, small = books(wanted, wanted.abs(), can, fits, REAL)
-    for book in (full, small):
-        found = exposures(book, fits)
-        assert max(found["net"].abs().max(), found["factor"].max()) < 1e-14
-        assert found["total"].max() < 1 + 1e-14 and found["company"].max() < most + 1e-14
-        assert (found["company"] > most - 1e-14).any() and (book.where(~can, 0) == 0).all(axis=None)
-    companies = ((wanted != 0) & can).T.groupby(company_of(STOCKS)).any().sum()
-    held = companies.clip(upper=places).where(companies > REAL.pca.factors + 1, 0)       # the hedge needs one more
-    assert exposures(small, fits)["stocks"].tolist() == held.tolist()
-    assert not (small[["GOOG", "GOOGL"]].abs() > 1e-9).all(axis=1).any()
+    both = books(wanted, wanted.abs(), can, fits, REAL)
+    check(*both, wanted, can, fits)
+    assert all((exposures(book, fits)["company"] > REAL.portfolio.max_weight - 1e-14).any() for book in both)
+
+
+def test_a_real_month():
+    # June 2018, without any price: the loadings and volatilities of the 100 stocks, and the s-scores of the positions
+    # that OU wants. Monsanto and Time Warner left the market in that month. From then on, their cells are empty
+    table = pd.read_csv(Path(__file__).with_name("real_month.csv"), index_col="security")
+    signal = table.iloc[:, 4:].T.set_axis(pd.to_datetime(table.columns[4:]))
+    fits = {pd.Period("2018-06", "M"): fit(table.iloc[:, 1:4].to_numpy(), table["risk"], table.index)}
+    wanted, can = np.sign(signal).fillna(0), signal.notna()
+    full, small = books(wanted, signal.abs(), can, fits, REAL)
+    check(full, small, wanted, can, fits)
+    last = {name: full.index[full[name] != 0][-1].day for name in ("MON-2018", "TWX-2018")}
+    assert last == {"MON-2018": 6, "TWX-2018": 14} and small.loc["2018-06-14", "TWX-2018"] < 0
+    alphabet = full[["GOOG", "GOOGL"]].abs().sum(axis=1)            # on one day, both together would have more than 10%
+    assert alphabet.max() == pytest.approx(0.1) and exposures(full, fits)["total"].idxmin() == alphabet.idxmax()
 
 
 def test_all_signals_are_treated_alike():

@@ -14,7 +14,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 3 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 4 |
-| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
+| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 1 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
 | [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report, final test on 2026 | 6 | 0 |
 | [8. Dashboard and paper trading](#phase-8-dashboard-and-paper-trading) | M6 | Dashboard, live paper record | 3 | 0 |
@@ -170,15 +170,18 @@ Phase 5 (D11).
 
 *Goal: an engine we trust more than any result it produces.*
 
-- [ ] **5.1 Portfolio construction** · `src/sharpee/portfolio/`
-  - [ ] Build the full reference book: map residual positions to stock weights with the PCA projection.
-  - [ ] Add the small book: choose the 15 strongest positions, then find the nearest weights with no factor exposure and
+- [x] **5.1 Portfolio construction** · `src/sharpee/portfolio/construction.py`
+  - [x] Build the full reference book: map residual positions to stock weights with the PCA projection.
+  - [x] Add the small book: choose the 15 strongest positions, then find the nearest weights with no factor exposure and
     equal long and short sides.
-  - [ ] Apply limits: total exposure at most 1, at most 10% per stock, turnover, minimum liquidity.
-  - [ ] Report sector exposure. Free sector labels are today's, not historical, so they are for monitoring only.
-  - [ ] Treat all signals alike (Rule 3). Version 1 centred model scores but not OU's, inside the portfolio code. Here,
+  - [x] Apply limits: total exposure at most 1, at most 10% per stock, turnover, minimum liquidity.
+  - [x] Report sector exposure. Free sector labels are today's, not historical, so they are for monitoring only.
+  - [x] Treat all signals alike (Rule 3). Version 1 centred model scores but not OU's, inside the portfolio code. Here,
     centring belongs to each strategy.
   - *Done when:* factor and net exposure are zero, within rounding, after every limit has been applied.
+  - *Result:* they are, in both books of OU, on all 1,511 days from 2016 to 2021 (run 0018), by these [rules](specification.md#the-portfolio).
+    In the middle, 68% of the small book is invested. A stock keeps its place while it is wanted. On simulated markets, that saves nearly
+    half of the trading.
 - [ ] **5.2 Execution** · `src/sharpee/backtesting/engine.py`
   - [ ] Signal at the close of day `t`, fill at the open of `t+1`, profit until the open of `t+2`.
   - [ ] Log the signal time, fill time and fill price of each trade.

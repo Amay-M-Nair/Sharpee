@@ -319,7 +319,9 @@ only makes everything larger, the gain and the risk.
 
 - *Turnover.* The rule for the places holds it down. A fixed limit would leave old positions in the book, and with them an old hedge.
 - *Liquidity.* The universe takes care of it, with the 100 most traded stocks. A limit is only needed if a trade could be more than 1% of a
-  stock's usual daily volume, the median of 20 days. The largest possible one, from 10% long to 10% short, is $200,000.
+  stock's usual daily volume, the median of 20 days. The largest possible one, from 10% long to 10% short, is $200,000. From April 2017 to 2021,
+  that was at most 0.14%, as the least traded stock had $143 million a day (run 0018,
+  [program](https://github.com/Amay-M-Nair/Sharpee/blob/7942bf145f202b23e9bb53d3308a05a364ed2d2f/scripts/count_books.py)).
 - *Sectors* are only watched. Each company has one label for all years, from general knowledge, in the eight groups of the development set
   ([`sectors.csv`](../configs/sectors.csv)).
 

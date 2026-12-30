@@ -76,6 +76,18 @@ def test_the_table_of_book_rules_equals_the_run_it_names():
     assert f"{full['invested']:.0%} invested, not {ours['invested']:.0%} | {abs(full['against_ours']):.1f} |" in text
 
 
+def test_what_is_said_about_the_real_books_equals_the_run_it_names():
+    text = " ".join(section("The portfolio").split())
+    plan = (ROOT / "docs" / "overhaul_plan.md").read_text(encoding="utf-8")
+    result = " ".join(re.search(r"\*\*5\.1 .+?\*Result:\*(.+?)^- \[", plan, re.M | re.S)[1].split())
+    found = open_run(int(re.search(r"\(run (\d{4})\)", result)[1])).metrics
+    assert max(found[book][what] for book in ("full", "small") for what in ("largest_net", "largest_factor")) < 1e-14
+    assert f"on all {found['small']['days_checked']:,} days from 2016 to 2021" in result
+    assert f"In the middle, {found['small']['invested'][2]:.0%} of the small book is invested" in result
+    assert f"at most {found['largest_possible_trade_of_it']['day']:.2%}, as the least traded stock had " \
+           f"${found['least_dollars']['day'] / 1e6:.0f} million a day (run 0018," in text
+
+
 def test_no_phase_starts_before_the_last_gate_is_passed_or_the_author_goes_on():
     plan, gates = ((ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("overhaul_plan.md", "gates.md"))
     answers, phases = (re.findall(rf"^## {what} (\d): (.*?)(?=^## |\Z)", page, re.M | re.S)
