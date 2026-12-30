@@ -9,7 +9,7 @@ from sharpee.config import DATA, load_settings
 from sharpee.ingestion.snapshots import read_manifest
 from sharpee.preprocessing.dataset import build
 from sharpee.preprocessing.universe import choose, coverage, load
-from sharpee.registry import INDEX_MEMBERS, POINT_IN_TIME, new_run
+from sharpee.registry import INDEX_MEMBERS, POINT_IN_TIME, markdown_table, new_run
 from sharpee.validation.validate import explain
 
 SETTINGS = load_settings()
@@ -35,23 +35,20 @@ def measure(name: str) -> dict:
                    "left_since": int((months.any() & months.columns.isin(final.index)).sum())}}
 
 
-def table(head: list[str], rows: list[list]) -> str:
-    return "\n".join(f"| {' | '.join(map(str, line))} |" for line in [head, ["---"] * len(head), *rows])
-
-
 def report(name: str, found: dict) -> str:
     chosen = found["chosen"]
     size = " or ".join(map(str, chosen["per_month"]))
-    facts = table(["", ""], [
+    facts = markdown_table(["", ""], [
         ["Companies", f"{found['companies']:,}"],
         ["Daily prices", f"{found['prices']:,}"],
         ["Dividends, splits and other events", f"{found['actions']:,}"],
         ["Companies that left the market, with what their shares brought",
          f"{found['left']}, {found['left_unknown'] or 'none'} of them unknown"],
         ["Built again from the same downloads", "The same checksums" if found["rebuilt"] else "**Different**"]])
-    years = table(["Year", "Share of member-days with a price"],
-                  [[year, f"{share:.2%}"] for year, share in found["coverage"].items()])
-    doubts = table(["Check", "Doubts"], [[check.capitalize(), count] for check, count in found["doubts"].items()])
+    years = markdown_table(["Year", "Share of member-days with a price"],
+                           [[year, f"{share:.2%}"] for year, share in found["coverage"].items()])
+    doubts = markdown_table(["Check", "Doubts"],
+                            [[check.capitalize(), count] for check, count in found["doubts"].items()])
     but = f", except {', '.join(found['unexplained'])}," if found["unexplained"] else ""
     return f"""# The dataset
 

@@ -40,3 +40,17 @@ by the author on 29 December 2026 ([D9](overhaul_plan.md#decisions)).
 |---|---|---|
 | Every validation check passes or has a written explanation | 130 doubts, none of them without an explanation | Yes |
 | A rebuild gives the same checksums | the same | Yes |
+
+## Gate 3: are the factors stable?
+
+**Passed on 30 December 2026.** Decided by software, from run 0011.
+
+| Pass mark | Result | Passed? |
+|---|---|---|
+| Average month-to-month factor overlap of at least 0.95 | 0.958, and 0.628 in the lowest month (3 factors) | Yes |
+| Average correlation between residuals and SPY below 0.10 | 0.070 | Yes |
+
+**Setting:** 3 factors instead of the 5 at the start, by the [rule](specification.md#choosing-the-pca-setting) that was fixed before
+([report](../reports/pca.md)). With 5, the overlap would have been 0.904. The factors do change: 0.958 is what
+[simulated factors](specification.md#gates) give that lose half their memory in about six months. The lowest month is April 2020, the
+first one that knew the crash of March.

@@ -14,7 +14,7 @@ from sharpee.config import Pca, Settings, load_settings
 from sharpee.features.pca_residuals import Factors, monthly_factors, overlap, residuals
 from sharpee.preprocessing.returns import signal_returns
 from sharpee.preprocessing.universe import choose, coverage, load
-from sharpee.registry import INDEX_MEMBERS, POINT_IN_TIME, new_run
+from sharpee.registry import INDEX_MEMBERS, POINT_IN_TIME, markdown_table, new_run
 
 SETTINGS = load_settings()
 GATE = SETTINGS.gates.factors
@@ -89,16 +89,12 @@ def decide(found: dict[str, dict]) -> dict:
     return {"gains": gains, "order": order, "chosen": [*good, order[-1]][0]}
 
 
-def table(head: list[str], rows: list[list]) -> str:
-    return "\n".join(f"| {' | '.join(map(str, line))} |" for line in [head, ["---"] * len(head), *rows])
-
-
 def comparison(found: dict, names) -> str:
     rows = [[name, f"{r['explained']:.1%}", f"{found['gains'][name]:+.1f}", f"{r['explained_inside']:.1%}",
              f"{r['overlap']:.3f}", f"{r['market']:.3f}", f"{r['between']:.3f}", f"{r['autocorrelation']:+.3f}",
              round(np.mean(r["behind"]))] for name in names for r in [found["settings"][name]]]
-    return table(["Setting", "Explained variance", "Gain", "The same for the 100", "Overlap", "With SPY",
-                  "Between two stocks", "From day to day", "Stocks behind a factor"], rows)
+    return markdown_table(["Setting", "Explained variance", "Gain", "The same for the 100", "Overlap", "With SPY",
+                           "Between two stocks", "From day to day", "Stocks behind a factor"], rows)
 
 
 def plot(title: str, axis: str, *series: str) -> str:
@@ -114,9 +110,9 @@ def report(name: str, found: dict) -> str:
     low, mark = np.floor(min(*best["overlaps"], GATE.min_overlap) * 20) / 20, [GATE.min_overlap] * len(best["overlaps"])
     steady = plot("Factor overlap with the month before", f"{FIRST.year + 0.4} --> {LAST.year + 1}",
                   f"y-axis {low:.2f} --> 1", f"line {best['overlaps']}", f"line {mark}")
-    who = table(["Factor", "Share of the variance", "Stocks behind it", f"Largest weights in {LAST:%B %Y}"],
-                [[n + 1, f"{best['shares'][n]:.1%}", round(behind), best["largest"][n]]
-                 for n, behind in enumerate(best["behind"])])
+    who = markdown_table(["Factor", "Share of the variance", "Stocks behind it", f"Largest weights in {LAST:%B %Y}"],
+                         [[n + 1, f"{best['shares'][n]:.1%}", round(behind), best["largest"][n]]
+                          for n, behind in enumerate(best["behind"])])
     return f"""# Which PCA setting?
 
 **{chosen}.** Its gain is {gains[chosen]:+.1f}, and the next one, {second}, has {gains[second]:+.1f}. The

@@ -1,0 +1,23 @@
+{
+  "run": 12,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-30T14:43:28+00:00",
+  "metrics": {
+    "gate3_constant_factors": 1.0,
+    "gate3_constant_factors_overlap": 0.9848940603515407,
+    "gate3_constant_factors_market_correlation": 0.03215308536636694,
+    "gate3_half-life_1_year": 1.0,
+    "gate3_half-life_1_year_overlap": 0.9762104053346938,
+    "gate3_half-life_1_year_market_correlation": 0.0549035295372054,
+    "gate3_half-life_6_months": 0.8,
+    "gate3_half-life_6_months_overlap": 0.9573592111876124,
+    "gate3_half-life_6_months_market_correlation": 0.058716492640860075,
+    "gate3_half-life_3_months": 0.0,
+    "gate3_half-life_3_months_overlap": 0.9160507977374662,
+    "gate3_half-life_3_months_market_correlation": 0.05900755953299053
+  },
+  "tables": {},
+  "start_checksum": "6d9d9af65bd012f33242499e9c01b8482a324f5fa5e4417b392e47939aa7f433",
+  "checksum": "901c66e084b1b58ac51fd2df2e30df619f1a235cd0a35e2f7f521e26a94943e4"
+}

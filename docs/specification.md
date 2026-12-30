@@ -248,17 +248,23 @@ and First Republic Bank (28 April 2023).
 - The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
   least 100 of them.
 
-**Why these numbers.** Both gates were
-[tested](https://github.com/Amay-M-Nair/Sharpee/blob/e7120bf8e66affef81355111fd89ef0228cebdd4/scripts/calibrate_gates.py)
-on simulated data (run 0010). The pass marks were set after the same test for 2016 to 2021 (run 0002):
+**Why these numbers.** The pass marks were set after a test on simulated data, with 5 factors, the same 100 stocks throughout, and
+the years 2016 to 2021 (run 0002). Both tests were repeated since.
+
+[For Gate 3](https://github.com/Amay-M-Nair/Sharpee/blob/35cdca1982cdf090eeda131db4b6ad4ee41a20a0/scripts/calibrate_gates.py),
+with the 3 factors that 3.3 chose, sizes of the factors like the real ones, and ten stocks that change each month (run 0012):
 
 | Gate 3, simulated market | Average overlap | Correlation with the market | Passes |
 |---|---|---|---|
-| Factors never change | 0.991 | 0.016 | Yes |
-| Factors lose half their memory in 1 year | 0.981 | 0.037 | Yes |
-| Factors lose half their memory in 3 months | 0.933 | 0.035 | No |
+| Factors never change | 0.985 | 0.032 | 100% |
+| Factors lose half their memory in 1 year | 0.976 | 0.055 | 100% |
+| Factors lose half their memory in 6 months | 0.957 | 0.059 | 80% |
+| Factors lose half their memory in 3 months | 0.916 | 0.059 | 0% |
 
 The correlation barely reacts to unstable factors. It is kept because it shows a broken hedge.
+
+[For Gate 4](https://github.com/Amay-M-Nair/Sharpee/blob/e7120bf8e66affef81355111fd89ef0228cebdd4/scripts/calibrate_gates.py),
+from April 2017 to 2021 (run 0010):
 
 | Gate 4, simulated effect | Yearly Sharpe before costs, 100 stocks | Passes with 100 stocks | Passes with 450 stocks |
 |---|---|---|---|

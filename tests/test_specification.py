@@ -45,19 +45,21 @@ def test_only_the_first_stage_uses_the_surviving_stocks():
 
 
 def test_the_calibration_tables_equal_the_run_they_name():
-    logged = open_run(int(re.search(r"on simulated data \(run (\d{4})\)", section("Gates"))[1])).metrics
+    runs = [re.search(rf"\[For Gate {gate}\].+?\(run (\d{{4}})\):", section("Gates"), re.S)[1] for gate in (3, 4)]
+    third, fourth = (open_run(int(run)).metrics for run in runs)
 
     def cells(start: str) -> list[str]:
         return [c.strip() for c in re.search(rf"^\| {start}.*$", section("Gates"), re.M)[0].split("|")[2:-1]]
 
     for start, name in (("Factors never change", "constant_factors"), ("Factors lose .* 1 year", "half-life_1_year"),
+                        ("Factors lose .* 6 months", "half-life_6_months"),
                         ("Factors lose .* 3 months", "half-life_3_months")):
-        overlap, correlation = (logged[f"gate3_{name}_{part}"] for part in ("overlap", "market_correlation"))
-        assert cells(start) == [f"{overlap:.3f}", f"{correlation:.3f}", {1: "Yes", 0: "No"}[logged[f"gate3_{name}"]]]
+        overlap, correlation = (third[f"gate3_{name}_{part}"] for part in ("overlap", "market_correlation"))
+        assert cells(start) == [f"{overlap:.3f}", f"{correlation:.3f}", f"{third[f'gate3_{name}']:.0%}"]
     for start, share in (("None, pure noise", "0"), ("Weak", "0.02"), ("Modest", "0.05"), ("Clear", "0.1")):
         small, large = (f"gate4_{n}_stocks_share_{share}" for n in (100, 450))
-        sharpe = round(logged[f"{small}_sharpe"], 1) + 0                   # not -0.0
-        assert cells(start) == [f"{sharpe:.1f}", f"{logged[small]:.0%}", f"{logged[large]:.0%}"]
+        sharpe = round(fourth[f"{small}_sharpe"], 1) + 0                   # not -0.0
+        assert cells(start) == [f"{sharpe:.1f}", f"{fourth[small]:.0%}", f"{fourth[large]:.0%}"]
 
 
 def test_no_phase_starts_before_the_last_gate_is_passed():

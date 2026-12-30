@@ -12,7 +12,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [0. Research design](#phase-0-research-design-and-scope) | | Clean start, specification, experiment log | 5 | 5 |
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
-| [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 2 |
+| [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 3 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 0 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
@@ -140,32 +140,15 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 ## Phase 3: Statistical foundation and rolling PCA
 
-*Goal: remove what stocks have in common, and know how stable that removal is.*
+*Done. Three factors hold what stocks have in common, and they change slowly enough.*
 
-- [x] **3.1 Returns** · `src/sharpee/preprocessing/returns.py`
-  - [x] Signals: simple close-to-close total returns.
-  - [x] Profit: from the open after the signal to the next open, dividends included.
-  - *Done when:* both match an example by hand that contains a split and a dividend.
-  - *Result:* [two tables](data_fields.md#the-returns-of-every-company) of all companies by day.
-- [x] **3.2 Rolling PCA** · `src/sharpee/features/pca_residuals.py`
-  - [x] Each month: standardize inside the window, take the top factors, and compute `ε = (I − BQᵀ)R`.
-  - [x] Write the normalization of `Q` and `B` into the specification.
-  - [x] Support correlation PCA, covariance PCA and shrinkage.
-  - *Done when:* it recovers planted factors in a simulated market, and changing future prices changes no past residual.
-  - *Result:* the [definitions](specification.md#factors-and-residuals), and [how to use it](data_fields.md#factors-and-residuals).
-- [ ] **3.3 Compare PCA settings** · `scripts/pca.py`, `reports/pca.md`
-  - [ ] Use the point-in-time universe. Start from 100 stocks, 252 days, 5 factors and correlation. Change **one thing at a time**: 3, 8 or 10 factors,
-    60 stocks, 504 days, covariance, shrinkage. That is 7 variants instead of 64 combinations.
-  - [ ] Report the proposal's six measures: explained variance, eigenvalues, subspace stability, residual correlation,
-    residual autocorrelation and factor exposure.
-  - [ ] Judge on April 2017 to 2021 only (D10), and only on days **after** each fit. Inside the fitting window, residuals look too good.
-    The variant with 504 days needs 564 days of history, so compare it with the others from April 2018 on.
-  - [ ] Choose by the [rule](specification.md#choosing-the-pca-setting) that was fixed before, never on profit. If two settings are close,
-    take the simpler one.
-  - *Done when:* one setting is fixed, with its reason.
+- [x] **3.1 Returns:** [two tables](data_fields.md#the-returns-of-every-company) of all companies by day. One has what a signal may know, the
+  other what a trade decided then earns.
+- [x] **3.2 Rolling PCA:** the [factors and residuals](specification.md#factors-and-residuals) of each month, from a fit that has not seen its days.
+- [x] **3.3 Compare PCA settings:** [eight settings and six measures](../reports/pca.md). Three factors instead of five, by a
+  [rule](specification.md#choosing-the-pca-setting) that was fixed before.
 
-**Gate 3: are the factors stable?** Pass mark in the [specification](specification.md#gates).
-**If no:** try the next setting from 3.3.
+**Gate 3** passed on 30 December 2026 ([answer](gates.md)).
 
 ## Phase 4: OU model and classical baseline
 

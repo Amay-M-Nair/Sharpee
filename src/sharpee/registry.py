@@ -147,6 +147,10 @@ class Run:
         return False
 
 
+def markdown_table(head: list[str], rows: list[list]) -> str:
+    return "\n".join(f"| {' | '.join(map(str, line))} |" for line in [head, ["---"] * len(head), *rows])
+
+
 def new_run(purpose: str, *, model: str, data=None, first: date | None = None, last: date | None = None,
             seed: int | None = None, settings: Settings | None = None, choices: dict | None = None, note: str = "",
             root: Path = ROOT) -> Run:
