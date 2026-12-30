@@ -54,3 +54,26 @@ by the author on 29 December 2026 ([D9](overhaul_plan.md#decisions)).
 ([report](../reports/pca.md)). With 5, the overlap would have been 0.904. The factors do change: 0.958 is what
 [simulated factors](specification.md#gates) give that lose half their memory in about six months. The lowest month is April 2020, the
 first one that knew the crash of March.
+
+## Gate 4: do residuals mean-revert?
+
+**Not passed on 30 December 2026.** Decided by software, from run 0015.
+
+| Pass mark | Result | Passed? |
+|---|---|---|
+| More fits pass the speed filter than in 95% of noise runs | 79.7% pass, more than in 100 of 100 | Yes |
+| The signal's ranking of returns after the next open is positive, with its 95% interval above zero | +0.0025, with an interval from -0.0031 to +0.0084 | **No** |
+
+**What it means.** Residual prices do return to their mean a little more than noise does, but only in the first night
+([report](../reports/mean_reversion.md)). A signal that needs the closing price cannot be traded at that price. From the next open on, what is left
+cannot be told from chance. A weak effect may still be hidden there, because the gate finds a modest one in only
+[41% of the cases](specification.md#gates).
+
+- **The 100 stocks that we would trade** do not even pass the first mark: 78.0% of their fits, where 90% of the noise runs lie between 76.1% and
+  78.5%.
+- **Version 1 traded at the closing price of its own signal,** so it earned that night. This fits its large loss from
+  [one day of delay](overhaul_plan.md#what-we-already-know).
+- **The numbers that decide** were calculated a second time with separate code, and are the same.
+
+**What follows** is the author's decision. The plan allows two returns to 3.3. But no other of its settings passes Gate 3
+([report](../reports/pca.md)), and other factors would hardly change how soon prices return.

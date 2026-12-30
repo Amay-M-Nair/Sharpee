@@ -52,7 +52,8 @@ def test_nothing_is_found_in_noise():
     assert noise["passing"][0] == pytest.approx(0.78, abs=0.04) and noise["endless"][0] == pytest.approx(0.5, abs=0.06)
     assert noise["old_share"][0] == pytest.approx(0.955, abs=0.02) and abs(noise[script.DECIDES][0]) < 0.02
     text = script.report("clean-1", found | {"coverage": {"2018": 0.9999}})
-    assert text.startswith("# Is the mean reversion real?\n\n**Not proven.**") and "99.99% in 2018" in text
+    assert text.startswith("# Is the mean reversion real?\n\n**Not in a way that we could trade.** Residual prices do ")
+    assert "The signal does not rank later returns better than chance." in text and "99.99% in 2018" in text
     assert "nan" not in text and text.count("| **No** |") == 2 and "| **1 day from the next open** |" in text
 
 
@@ -61,6 +62,17 @@ def test_reversion_is_found():
     assert numbers["passing"] > 0.9 and numbers["endless"] < 0.15 and numbers["day_to_day"] < -0.03
     assert 4 < script.half_life(pd.DataFrame([numbers["b"]])).iloc[0, 0] < 7
     assert (by_day.mean() > 0.03).all() and script.interval(by_day[script.DECIDES])[1] > 0
+
+
+@pytest.mark.parametrize("night, fits, after, words", [
+    (0.001, True, False, "2.0 more of 100 fits pass. But that is over by the next morning."),
+    (-0.001, True, False, "2.0 more of 100 fits pass. The signal does not rank later returns better than chance."),
+    (0.001, True, True, "The signal still ranks the returns after the next open, which we can trade."),
+])
+def test_the_result_in_words(night, fits, after, words):
+    found = {"real": {script.INDEX: {"passing": 0.8}}, "noise": {script.INDEX: {"passing": [0.78, 0.77, 0.79]}},
+             "ranking": {script.INDEX: {"night": [0.01, night, 0.02]}}}
+    assert words in script.in_words(found, fits, after)
 
 
 def test_the_counts_worked_out_by_hand(monkeypatch):

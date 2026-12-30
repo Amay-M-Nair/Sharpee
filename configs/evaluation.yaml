@@ -10,7 +10,7 @@ final_test: {train: [2016, 2023], validate: [2024, 2025], test: 2026}   # once, 
 seeds: [0, 1, 2]                  # each network is trained once per seed
 max_settings_tried: 8             # per model, on fold 1
 random_books: 200                 # random-signal portfolios
-noise_runs: 100                   # simulated markets without mean reversion
+noise_runs: 100                   # the real market with a coin tossed for each day (Gate 4)
 
 bootstrap_block_days: 10
 bootstrap_samples: 2000

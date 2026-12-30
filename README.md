@@ -9,9 +9,12 @@
 Sharpee is a statistical-arbitrage research project. It compares a classic mean-reversion rule with neural networks, under
 the same portfolio limits, execution and costs.
 
-> **Sharpee is being rebuilt, and it has no results yet.** The new build may reuse sound parts of the first version's code, but
+> **Sharpee is being rebuilt, and it has no trading results yet.** The new build may reuse sound parts of the first version's code, but
 > none of its results. The first version itself is no longer developed. It stays unchanged on `main`, as the fallback, and
 > under the tag [`v1.0`](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
+
+**First finding:** without the common market moves, prices do return to their mean a little more often than chance. But that is over by the
+next morning, before a signal from closing prices can be traded ([report](reports/mean_reversion.md)).
 
 ## Plan
 

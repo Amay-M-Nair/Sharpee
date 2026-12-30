@@ -115,7 +115,8 @@ def compare(*market) -> dict:
 
 
 def days_of(b: float) -> str:
-    return "endless" if b == 1 else f"{half_life(pd.DataFrame([b])).iloc[0, 0]:.1f} days"
+    days = half_life(pd.DataFrame([b])).iloc[0, 0]
+    return "endless" if b == 1 else "over a year" if days > 252 else f"{days:.3g} days"
 
 
 MEASURES = {"passing": ("Fits that pass the speed filter", "{:.1%}".format),
@@ -128,6 +129,23 @@ RETURNS = {"night": "The first night, until the next open", "day": "The day afte
            **{f"close {days}": f"{days} day{'s' * (days > 1)} from the close" for days in HORIZONS},
            **{f"open {days}": f"{days} day{'s' * (days > 1)} from the next open" for days in HORIZONS}}
 RANK = "{:+.4f}".format
+
+
+def in_words(found: dict, fits: bool, after: bool) -> str:
+    """The result in a few sentences, whatever it is. fits, after: is that mark of the gate passed?"""
+    more = 100 * (found["real"][INDEX]["passing"] - found["noise"][INDEX]["passing"][0])
+    words = ["Residual prices do not return to their mean more than noise does."]
+    if fits:
+        words = [f"Residual prices return to their mean more than noise does: {more:.1f} more of 100 fits pass."]
+    if after:
+        words += ["The signal still ranks the returns after the next open, which we can trade."]
+    elif found["ranking"][INDEX]["night"][1] > 0:
+        words += ["But that is over by the next morning. The signal ranks the returns of the first night, and nobody",
+                  "can trade at a closing price that is known only after the close.",
+                  "From the next open on, it cannot be told from chance."]
+    else:
+        words += ["The signal does not rank later returns better than chance."]
+    return " ".join(words)
 
 
 def report(name: str, found: dict) -> str:
@@ -148,7 +166,10 @@ def report(name: str, found: dict) -> str:
     rising, flat = (", ".join(f"{100 * value:.2f}" for value in line) for line in (runs, [share] * len(runs)))
     return f"""# Is the mean reversion real?
 
-**{"Yes" if all(check.passed for check in checks) else "Not proven"}.** Gate 4 asks for two things:
+**{"Yes" if all(check.passed for check in checks) else "Not in a way that we could trade"}.** \
+{in_words(found, *(check.passed for check in checks))}
+
+Gate 4 asks for two things:
 
 {markdown_table(["", "Result", "Passed?"], [[c.mark, c.result, "Yes" if c.passed else "**No**"] for c in checks])}
 

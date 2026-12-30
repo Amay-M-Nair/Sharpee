@@ -13,7 +13,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [1. Data feasibility](#phase-1-data-acquisition-and-feasibility) | M1 | Decision on whether free data is good enough | 4 | 4 |
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 3 |
-| [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 3 |
+| [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 4 |
 | [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 0 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
 | [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report, final test on 2026 | 6 | 0 |
@@ -32,12 +32,11 @@ half-life of 8.6 days. The same code run on pure random noise gives almost the s
 | Version 1, real residuals | 95.4–95.6% | 78.5–79.1% | 8.5–8.6 days |
 | Pure noise | 95.5% | 78.2% | 8.9 days |
 
-A short window makes any series look as if it reverts. The proposal's second challenge is therefore still open, and
-Phase 4 has to compare every number with noise.
+A short window makes any series look as if it reverts. So Phase 4 has [compared every number with noise](../reports/mean_reversion.md).
 
 **2. Trading at the next open will probably hurt OU.** Version 1 trades at the same close it uses for the signal. One
 extra day of delay cut OU's Sharpe on 2020–2023 from 0.94 to 0.36 before costs, and from +0.15 to −0.44 after 5 bps. The
-next open lies between those two cases.
+next open lies between those two cases. Phase 4 found the reason: what returns, returns in the first night.
 
 **3. A 10–20 stock portfolio loses the PCA hedge unless we rebuild it.** The PCA mapping spreads each hedge over nearly
 every stock. In a simulated 100-stock market, version 1 holds about 97 of them:
@@ -152,35 +151,16 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 ## Phase 4: OU model and classical baseline
 
-*Goal: find out whether there is any mean reversion to trade. This gate decides whether deep learning is worth building.*
+*Done, but Gate 4 is not passed. Residual prices return to their mean a little more than noise does, and that is over by the next open.*
 
-- [x] **4.1 Residual price series** · `src/sharpee/features/ou_fit.py`
-  - [x] Add up the last 60 residuals per stock and fit an AR(1).
-  - [x] Correct the known bias of short windows, which makes everything look faster than it is.
-  - *Done when:* on simulated paths with half-lives of 10 and 20 days, the corrected estimate is close to the truth.
-    Version 1's fit gives 5.2 and 6.7.
-  - *Result:* 10 and 20 days, by this [definition](specification.md#the-ou-fit), and [how to use it](data_fields.md#the-ou-fit).
-- [x] **4.2 s-score** · `src/sharpee/features/ou_fit.py`
-  - [x] Compute `s = (x − μ) / σ_eq`, and skip stocks whose fit is not mean-reverting.
-  - *Done when:* it matches an example by hand.
-  - *Result:* the published formula, by this [definition](specification.md#the-s-score). The correction of 4.1 is only for the half-lives that we
-    report, because it would make the score worse.
-- [x] **4.3 Trading signals** · `src/sharpee/strategies/ou.py`
-  - [x] Enter beyond ±1.25, leave on the way back to equilibrium (−0.50 for longs, +0.75 for shorts), and reject half-lives
-    over about 21 days.
-  - [x] Use only estimates available on that date.
-  - *Done when:* a path worked by hand gives the expected trades.
-  - *Result:* the [rule](specification.md#the-trading-rule), with [its path by hand](../tests/test_ou.py).
-- [ ] **4.4 Is it real?** · `reports/mean_reversion.md`
-  - [ ] Measure on every S&P 500 member that has prices. The 100 alone are too few to show a modest effect.
-  - [ ] Run the whole pipeline on at least 100 simulated markets whose residuals are pure noise, and put those numbers beside every
-    real one: speed, half-life, autocorrelation, stability and signal frequency.
-  - [ ] Measure how well the s-score ranks the next 1, 2, 5 and 10 days of residual returns.
-  - [ ] Split the first day into overnight, which we cannot catch, and after the open, which we can.
-  - [ ] Say plainly that version 1's 8.6-day half-life was not evidence, and why.
-  - *Done when:* one page says how much mean reversion there is beyond noise. Profit follows in 5.5, once the engine exists.
+- [x] **4.1 Residual price series:** the [fit](specification.md#the-ou-fit) of the last 60 residuals, corrected for the short window. Half-lives of
+  10 and 20 days come out as 10 and 20, where version 1's fit gives 5.2 and 6.7.
+- [x] **4.2 s-score:** the [published formula](specification.md#the-s-score). The correction is only for the half-lives that we report, because it
+  would make the score worse.
+- [x] **4.3 Trading signals:** the [trading rule](specification.md#the-trading-rule), with a [path worked by hand](../tests/test_ou.py).
+- [x] **4.4 Is it real?** [The real market beside 100 noise runs](../reports/mean_reversion.md), and how well the signal ranks later returns.
 
-**Gate 4: do residuals mean-revert?** Pass mark in the [specification](specification.md#gates).
+**Gate 4** was not passed on 30 December 2026 ([answer](gates.md)).
 **If no:** return to 3.3, at most twice. After that, Phase 5 still gets built, and Phase 6 starts only if you decide so
 with this result in writing.
 
