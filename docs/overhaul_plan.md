@@ -163,7 +163,7 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 - [ ] **4.2 s-score**
   - [ ] Compute `s = (x − μ) / σ_eq`, and skip stocks whose fit is not mean-reverting.
   - *Done when:* it matches an example by hand.
-- [ ] **4.3 Trading signals** · `src/sharpee/strategies/ou_strategy.py`
+- [ ] **4.3 Trading signals** · `src/sharpee/strategies/ou.py`
   - [ ] Enter beyond ±1.25, leave on the way back to equilibrium (−0.50 for longs, +0.75 for shorts), and reject half-lives
     over about 21 days.
   - [ ] Use only estimates available on that date.
@@ -194,12 +194,12 @@ with this result in writing.
   - [ ] Treat all signals alike (Rule 3). Version 1 centred model scores but not OU's, inside the portfolio code. Here,
     centring belongs to each strategy.
   - *Done when:* factor and net exposure are zero, within rounding, after every limit has been applied.
-- [ ] **5.2 Execution** · `src/sharpee/backtest/engine.py`
+- [ ] **5.2 Execution** · `src/sharpee/backtesting/engine.py`
   - [ ] Signal at the close of day `t`, fill at the open of `t+1`, profit until the open of `t+2`.
   - [ ] Log the signal time, fill time and fill price of each trade.
   - [ ] Keep the old position when a stock has no opening price.
   - *Done when:* a three-day example by hand matches, and a fill before its signal raises an error.
-- [ ] **5.3 Costs** · `src/sharpee/backtest/costs.py`
+- [ ] **5.3 Costs** · `src/sharpee/backtesting/costs.py`
   - [ ] Separate settings for commission, spread, slippage, market impact, borrow fee and financing.
   - [ ] A list of stocks that cannot be shorted. Free history does not exist, so reports state that assumption.
   - [ ] A switch for one extra day of delay.
@@ -233,7 +233,7 @@ training code runs.
 - [ ] **6.2 Transformer** · `src/sharpee/models/transformer.py`
   - [ ] Start with 30 days, 2 layers, 4 heads and size 64. Try 3 layers once, in tuning.
   - *Done when:* it passes the same two checks as the MLP.
-- [ ] **6.3 Training objectives** · `src/sharpee/training/`
+- [ ] **6.3 Training objectives** · `src/sharpee/models/trainer.py`, `configs/training.yaml`
   - [ ] A first: predict the residual return after the next open.
   - [ ] B second: maximize Sharpe after costs.
   - [ ] Train B on the full book, because choosing 15 stocks has no useful gradient. Judge A and B on both books.
@@ -299,7 +299,7 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 
 *Goal: something people can open, and the only truly unseen test.*
 
-- [ ] **8.1 Dashboard** · `app/`
+- [ ] **8.1 Dashboard** · `dashboard/app.py`
   - [ ] Five sections in Streamlit: Overview (equity, Sharpe, drawdown), Data (coverage, validation), PCA (eigenvalues,
     loadings, residuals), Strategies (OU, MLP and Transformer signals) and Portfolio (holdings, exposure, costs).
   - [ ] Show saved results only. Publish no raw prices.
@@ -332,7 +332,20 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 | The overhaul fails | Work goes back to `main`, which is unchanged. Version 1's data download needs one repair first: its index membership file was renamed on 21 December 2026 |
 | 2026 is seen too early | The code refuses later dates until 7.5, and a test guards it |
 
-## Gap in the proposal
+## Sections 4 and 5 of the proposal
 
-The PDF goes from section 3 to section 6, so sections 4 and 5 are missing. If they contain requirements, they still have to be
-added.
+They were missing from the PDF, and the author sent them later, on 30 December 2026. Everything in them is done or planned.
+
+**Section 4 is the folder structure.** Parts that are not built yet will get its names. These already have others:
+
+| In the proposal | Here |
+|---|---|
+| `src/` | `src/sharpee/` |
+| `statistics/returns.py` | `preprocessing/returns.py` |
+| `statistics/rolling_pca.py`, `statistics/residuals.py` | `features/pca_residuals.py` |
+| `strategies/ou.py` | The same for the trading rule. The fit is in `features/ou_fit.py`, because the networks use it too |
+| `tracking/` | `registry.py` |
+| `configs/ou.yaml` | `configs/strategies.yaml` |
+| `experiments/` | `reports/runs/`, which holds the settings and results of each run |
+
+**Section 5 is a checklist for [Phase 1](#phase-1-data-acquisition-and-feasibility).** All ten points are done.
