@@ -62,14 +62,17 @@ def test_the_calibration_tables_equal_the_run_they_name():
         assert cells(start) == [f"{sharpe:.1f}", f"{fourth[small]:.0%}", f"{fourth[large]:.0%}"]
 
 
-def test_no_phase_starts_before_the_last_gate_is_passed():
+def test_no_phase_starts_before_the_last_gate_is_passed_or_the_author_goes_on():
     plan, gates = ((ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("overhaul_plan.md", "gates.md"))
-    passed = {int(n) for n in re.findall(r"^## Gate (\d): .+\n\n\*\*Passed on \d+ \w+ \d{4}\.\*\*", gates, re.M)}
-    phases = re.findall(r"^## Phase (\d): (.*?)(?=^## |\Z)", plan, re.M | re.S)
+    answers, phases = (re.findall(rf"^## {what} (\d): (.*?)(?=^## |\Z)", page, re.M | re.S)
+                       for what, page in (("Gate", gates), ("Phase", plan)))
+    answers = {int(n): " ".join(text.split()) for n, text in answers}
     assert [int(n) for n, _ in phases] == list(range(9))
     for number, text in phases:
-        if "[x]" in text:
-            assert set(range(int(number))) <= passed, f"phase {number} has started, but an earlier gate is still open"
+        for gate in range(int(number) if "[x]" in text else 0):
+            answer = answers.get(gate, "")
+            assert "**Passed on" in answer or f"the author decided to go on to Phase {number}" in answer, \
+                f"phase {number} has started, but gate {gate} is still open"
 
 
 def test_every_data_source_is_fully_described():

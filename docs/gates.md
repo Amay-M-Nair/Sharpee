@@ -80,4 +80,5 @@ cannot be told from chance. A weak effect may still be hidden there, because the
 next open, the best setting reaches +0.0054, with an interval from -0.0031 to +0.0145, and it would not have passed as the only attempt either.
 So the reason is not the setting, but the time at which we can trade.
 
-**What follows** is the author's decision: a second return, or Phase 5.
+**What follows:** the author decided to go on to Phase 5 on 31 December 2026, without a second return
+([D11](overhaul_plan.md#decisions)). Gate 4 stays not passed, and Phase 6 needs a decision of its own.

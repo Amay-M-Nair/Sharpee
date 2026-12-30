@@ -68,7 +68,7 @@ pass the checks of this plan like new code. Old results and tuned settings are n
 ## Decisions
 
 D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 December, when D1 was also changed, D9 on
-29 December, and D10 on 30 December. The [specification](specification.md) holds the details, and it wins if the two differ.
+29 December, D10 on 30 December, and D11 on 31 December. The [specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
@@ -82,6 +82,7 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 | D8 | Is OpenBB V5 used? | No. yfinance and Alpaca are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use. It would also bring 117 packages instead of 22 |
 | D9 | Which source is the main one? | Alpaca from 2016 on, for every company. yfinance gives the years before, and checks Alpaca's prices | The author's decision. Alpaca has all 706 companies of the index since 2016, and Yahoo lacks 128. If survivors came from one source and the others from another, their prices would differ in quality, and that alone could fake a result |
 | D10 | What may the first 15 months be used for? | January 2016 to March 2017 is for training only. Everything that judges starts in April 2017 | The author's decision. Until then, only companies that still exist can be chosen, and mean reversion could look stronger than it was |
+| D11 | How do we go on after Gate 4? | On to Phase 5, without a second return to 3.3. Gate 4 stays not passed | The author's decision, after the first return. The reason is not the setting but the time at which we can trade, so more settings would only be a search for luck. Phase 5 shows what is left after costs, and every idea that could still help needs its engine. Phase 6 needs a decision of its own |
 
 ## How we work
 
@@ -162,7 +163,8 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 **Gate 4** was not passed on 30 December 2026 ([answer](gates.md)).
 **If no:** return to 3.3, at most twice. After that, Phase 5 still gets built, and Phase 6 starts only if you decide so
-with this result in writing. The first return is done: [none of 56 settings](../reports/pca_search.md) passes.
+with this result in writing. After the first return, in which [none of 56 settings](../reports/pca_search.md) passed, the author went on to
+Phase 5 (D11).
 
 ## Phase 5: Portfolio construction and backtesting engine
 
