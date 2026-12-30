@@ -20,7 +20,7 @@ def plain_fit(left: pd.DataFrame, settings: Settings) -> pd.DataFrame:
 def s_score(left: pd.DataFrame, settings: Settings) -> pd.DataFrame:
     """How far the price is above its mean, in its usual distances. Empty if the fit does not pass the speed filter."""
     price, b = left.cumsum(), plain_fit(left, settings)
-    b = b.where(b < np.exp(-settings.strategies.ou.min_speed / 252))
+    b = b.where((b > 0) & (b < np.exp(-settings.strategies.ou.min_speed / 252)))
     after, before = (table.rolling(settings.strategies.ou.window - 1) for table in (price, price.shift()))
     mean = (after.mean() - b * before.mean()) / (1 - b)
     usual = np.sqrt((after.var() - b**2 * before.var()) / (1 - b**2))

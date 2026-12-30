@@ -141,12 +141,14 @@ the `weights` (`Q`) and the `loadings` (`B`) as the [specification](specificatio
 ## The OU fit
 
 ```python
-plain = plain_fit(left, settings)                        # from sharpee.features.ou_fit
+score = s_score(left, settings)                          # from sharpee.features.ou_fit
+plain = plain_fit(left, settings)
 b = corrected(plain, settings)
 ```
 
-Both are tables like `left`. On the row of day `t` is the `b` of the [specification](specification.md#the-ou-fit), from the 60 days that end
-with `t`. `half_life(b)` turns it into days. An empty cell means that one of the residuals is missing. A price that does not return to its
+All three are tables like `left`. On the row of day `t` is what the 60 days that end with `t` say, as the
+[specification](specification.md#the-ou-fit) defines it. `score` is for the trading rule, and empty if the fit does not pass the speed filter. `b` is
+for reports, and `half_life(b)` turns it into days. It is empty only if one of the residuals is missing. A price that does not return to its
 mean has a `b` of 1 instead.
 
 ## Where everything is

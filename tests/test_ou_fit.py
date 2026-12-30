@@ -70,9 +70,10 @@ def test_a_fit_worked_out_by_hand():
 def test_an_s_score_worked_out_by_hand():
     # A's price is 7, 3, 7, 11, 11. Counted from 7, it goes from 0, -4, 0, 4 to -4, 0, 4, 4, so b is 16 / 32 and a is 1.
     # The mean is 1 / (1 - 1/2) = 2, and the noise -5, 1, 3, 1. Its variance is 36 / 3, so the usual distance from the
-    # mean is √(12 / (1 - 1/4)) = 4. Today's 4 is half of that above the mean. B is A upside down, and C never returns
-    left = pd.DataFrame({"A": [7, -4, 4, 4, 0], "B": [7, 4, -4, -4, 0], "C": [11, 1, 2, 4, 8]})
-    assert s_score(left, of(5)).iloc[4].tolist() == pytest.approx([0.5, -0.5, np.nan], nan_ok=True)
+    # mean is √(12 / (1 - 1/4)) = 4. Today's 4 is half of that above the mean. B is A upside down.
+    # C never returns, and D swings to the other side each day, so they have no score
+    left = pd.DataFrame({"A": [7, -4, 4, 4, 0], "B": [7, 4, -4, -4, 0], "C": [11, 1, 2, 4, 8], "D": [1, 2, -1, 2, -2]})
+    assert s_score(left, of(5)).iloc[4].tolist() == pytest.approx([0.5, -0.5, np.nan, np.nan], nan_ok=True)
 
 
 @pytest.mark.parametrize("function", [plain_fit, s_score])

@@ -189,7 +189,28 @@ model says that this price is pulled back to a mean. The fit measures how fast.
 - **No half-life.** The corrected `b` is at most 1, and at 1 the price does not return to a mean. That is so for half of all random walks. The
   other half still seems to return, so a single fit proves nothing. No fit is left out of a statistic. Those without a half-life count
   as endless, and the median is reported, not the average.
-- **Which `b` counts.** A half-life or speed always means the corrected one. The only exception is [Gate 4](#gates).
+- **What each is for.** The corrected `b` tells how fast prices really return, so every half-life that we report is a corrected one. The
+  trading rule uses the plain one, and so does [Gate 4](#gates), which tests that rule.
+
+### The s-score
+
+The *s-score* is today's distance from the mean, measured in the usual distance: `s = (x − μ) / σ_eq`. Above zero a stock is expensive, and
+below zero it is cheap. The formula and the speed filter are those of Avellaneda and Lee ("Statistical arbitrage in the US equities market",
+2010), and everything in them comes from the plain fit:
+
+| | What it is |
+|---|---|
+| `μ = a / (1 − b)` | The mean to which the price returns |
+| `σ_eq = σ / √(1 − b²)` | Its usual distance from there, as a standard deviation. `σ` is that of the noise in the fit |
+
+- **The speed filter.** Only a fit with a plain speed above 8.4, which is a half-life below about 21 days, gets a score. With a slower one, the mean
+  runs ahead of a price that has moved in one direction, so the score would bet on the trend. The filter does not tell reversion from
+  noise: 78% of all random walks pass it.
+- **Why the plain `b`?** Its two errors cancel out. The mean comes out too close to today's price, and the usual distance too small, so the
+  score has the right size. The corrected `b` puts the mean far ahead of the price. On simulated prices that revert, such a score ranks later
+  returns 39 to 54% worse. As a filter alone, the corrected `b` loses 21 to 35% of the signals, and the others gain less, not more (run 0013).
+- **Not centred.** The paper also subtracts the average of the means of all stocks. Here, a score says something about its own stock only,
+  and the portfolio makes both sides equal (5.1).
 
 ## Costs
 
@@ -262,8 +283,8 @@ and First Republic Bank (28 April 2023).
   counts by its number of days, because a few days give a high correlation by chance alone.
 - Gate 4 uses **every** S&P 500 member that has prices, not only the 100 in the universe. The result for the 100 is reported
   beside it.
-- *The speed filter* lets a fit pass if its speed is above 8.4, which is a half-life below about 21 days. Gate 4 counts with the plain `b`
-  of the [OU fit](#the-ou-fit), as in the test of its pass mark. The noise runs have the same bias, so nothing needs correcting there.
+- *The speed filter* is that of the [s-score](#the-s-score), with the plain `b`. The noise runs have the same bias, so nothing needs
+  correcting there.
 - The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
   least 100 of them.
 
@@ -368,3 +389,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | The six measures of 3.3, the rule that chooses the PCA setting, and how Gate 3 deals with stocks that change. The pass marks are the same | They were left open. Written before any of it was measured on real prices, and tried on simulated markets only |
 | 30 December 2026 | 3 PCA factors instead of 5 | The rule of 3.3. The other two explain 1.8 points more, and would have needed 2 (run 0011) |
 | 30 December 2026 | The OU fit is defined: which 60 residuals, the correction for the short window, and fits without a half-life. Gate 4 counts plain fits. The pass marks are the same | They were left open, and nothing had been measured on real prices yet. On simulated markets, the corrected fit finds weak effects less often than the plain one, and depends more on the kind of noise |
+| 30 December 2026 | The s-score is defined. It uses the plain `b`, and so does the speed filter of the trading rule. Earlier that day, the filter was to use the corrected one, which is now only for the half-lives that we report | The s-score was left open. On simulated prices, the corrected `b` makes the signals worse (run 0013). Nothing had been measured on real prices yet |
