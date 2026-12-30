@@ -174,6 +174,23 @@ covariance, shrinkage. Everything is measured after each fit, for every setting 
 
 **Result:** 3 factors, and everything else as at the start ([report](../reports/pca.md), run 0011).
 
+## The OU fit
+
+A stock's residuals, added up, are its *residual price*: how it would have moved without the common factors. The Ornstein–Uhlenbeck (OU)
+model says that this price is pulled back to a mean. The fit measures how fast.
+
+- **The residual price** `x` adds up the residuals of the last 60 trading days, today's included. A stock that lacks one of them has no
+  fit that day.
+- **The plain fit** is the regression `x(t) = a + b·x(t−1)` over these days. `b` is the share of a distance from the mean that is left one day
+  later, so half of it is gone after `ln 2 / −ln b` days, the *half-life*. The yearly *speed* is `−252 ln b`.
+- **The correction.** In a window this short, the plain `b` comes out too low, and everything looks faster than it is. So it is replaced by
+  the `b` for which it would be the middle result: if that were the truth, half of all windows would show less, and half would show more
+  (Andrews, "Exactly Median-Unbiased Estimation of First Order Autoregressive/Unit Root Models", 1993).
+- **No half-life.** The corrected `b` is at most 1, and at 1 the price does not return to a mean. That is so for half of all random walks. The
+  other half still seems to return, so a single fit proves nothing. No fit is left out of a statistic. Those without a half-life count
+  as endless, and the median is reported, not the average.
+- **Which `b` counts.** A half-life or speed always means the corrected one. The only exception is [Gate 4](#gates).
+
 ## Costs
 
 These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
@@ -245,6 +262,8 @@ and First Republic Bank (28 April 2023).
   counts by its number of days, because a few days give a high correlation by chance alone.
 - Gate 4 uses **every** S&P 500 member that has prices, not only the 100 in the universe. The result for the 100 is reported
   beside it.
+- *The speed filter* lets a fit pass if its speed is above 8.4, which is a half-life below about 21 days. Gate 4 counts with the plain `b`
+  of the [OU fit](#the-ou-fit), as in the test of its pass mark. The noise runs have the same bias, so nothing needs correcting there.
 - The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
   least 100 of them.
 
@@ -348,3 +367,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | Factors and residuals are defined: the scaling of `Q` and `B`, one fit a month, every residual from the fit of its own month, stocks outside the 100, gaps, and what shrinkage means | They were left open, and nothing had been measured yet. Version 1 took the last 60 residuals from the newest fit, which had already seen most of these days |
 | 30 December 2026 | The six measures of 3.3, the rule that chooses the PCA setting, and how Gate 3 deals with stocks that change. The pass marks are the same | They were left open. Written before any of it was measured on real prices, and tried on simulated markets only |
 | 30 December 2026 | 3 PCA factors instead of 5 | The rule of 3.3. The other two explain 1.8 points more, and would have needed 2 (run 0011) |
+| 30 December 2026 | The OU fit is defined: which 60 residuals, the correction for the short window, and fits without a half-life. Gate 4 counts plain fits. The pass marks are the same | They were left open, and nothing had been measured on real prices yet. On simulated markets, the corrected fit finds weak effects less often than the plain one, and depends more on the kind of noise |

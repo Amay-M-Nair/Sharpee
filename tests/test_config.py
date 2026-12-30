@@ -1,6 +1,7 @@
 import re
 import shutil
 from datetime import date
+from math import log
 from pathlib import Path
 
 import pytest
@@ -134,6 +135,9 @@ def test_parameters_match_the_specification():
     assert f"The {s.data.universe_size} most traded S&P 500 members" in row("**Stocks**")
     assert f"at least {s.data.min_history:.0%} of the days" in SPEC and f"closed above ${s.data.min_price:.0f}" in SPEC
     assert f"over the last {s.data.dollar_volume_days} days" in SPEC
+    ou = s.strategies.ou
+    assert f"the residuals of the last {ou.window} trading days" in SPEC
+    assert f"above {ou.min_speed}, which is a half-life below about {252 * log(2) / ou.min_speed:.0f} days" in SPEC
 
 
 def test_pass_marks_match_the_specification():

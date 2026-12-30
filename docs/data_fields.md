@@ -138,6 +138,17 @@ left = residuals(signals, factors)
 the `weights` (`Q`) and the `loadings` (`B`) as the [specification](specification.md#factors-and-residuals) defines them. `left` is a table like
 `signals`, from October 2015 on. `residuals` works on `trades` as well, and always takes the fit of the row's own month.
 
+## The OU fit
+
+```python
+plain = plain_fit(left, settings)                        # from sharpee.features.ou_fit
+b = corrected(plain, settings)
+```
+
+Both are tables like `left`. On the row of day `t` is the `b` of the [specification](specification.md#the-ou-fit), from the 60 days that end
+with `t`. `half_life(b)` turns it into days. An empty cell means that one of the residuals is missing. A price that does not return to its
+mean has a `b` of 1 instead.
+
 ## Where everything is
 
 | In `data/` | Contents | Public? |
