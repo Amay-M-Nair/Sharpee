@@ -153,14 +153,15 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
   - [x] Support correlation PCA, covariance PCA and shrinkage.
   - *Done when:* it recovers planted factors in a simulated market, and changing future prices changes no past residual.
   - *Result:* the [definitions](specification.md#factors-and-residuals), and [how to use it](data_fields.md#factors-and-residuals).
-- [ ] **3.3 Compare PCA settings** · `notebooks/`, `reports/pca.md`
+- [ ] **3.3 Compare PCA settings** · `scripts/pca.py`, `reports/pca.md`
   - [ ] Use the point-in-time universe. Start from 100 stocks, 252 days, 5 factors and correlation. Change **one thing at a time**: 3, 8 or 10 factors,
     60 stocks, 504 days, covariance, shrinkage. That is 7 variants instead of 64 combinations.
   - [ ] Report the proposal's six measures: explained variance, eigenvalues, subspace stability, residual correlation,
     residual autocorrelation and factor exposure.
   - [ ] Judge on April 2017 to 2021 only (D10), and only on days **after** each fit. Inside the fitting window, residuals look too good.
     The variant with 504 days needs 564 days of history, so compare it with the others from April 2018 on.
-  - [ ] Choose on these measures, never on profit. If two settings are close, take the simpler one.
+  - [ ] Choose by the [rule](specification.md#choosing-the-pca-setting) that was fixed before, never on profit. If two settings are close,
+    take the simpler one.
   - *Done when:* one setting is fixed, with its reason.
 
 **Gate 3: are the factors stable?** Pass mark in the [specification](specification.md#gates).

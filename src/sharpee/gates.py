@@ -48,6 +48,18 @@ def dataset(found: dict, marks: Gates) -> list[Check]:
         Check("A rebuild gives the same checksums", "the same" if found["rebuilt"] else "others", found["rebuilt"])]
 
 
+def factors(found: dict, marks: Gates) -> list[Check]:
+    gate, tried = marks.factors, found["order"].index(found["chosen"])
+    setting = found["settings"][found["chosen"]]
+    name = found["chosen"] + (f", after {tried} that failed" if tried else "")
+    return [
+        Check(f"Average month-to-month factor overlap of at least {gate.min_overlap}",
+              f"{setting['overlap']:.3f}, and {setting['lowest_overlap']:.3f} in the lowest month ({name})",
+              setting["overlap"] >= gate.min_overlap),
+        Check(f"Average correlation between residuals and SPY below {gate.max_market_correlation:.2f}",
+              f"{setting['market']:.3f}", setting["market"] < gate.max_market_correlation)]
+
+
 @dataclass(frozen=True)
 class Gate:
     question: str
@@ -56,7 +68,8 @@ class Gate:
 
 
 GATES = {1: Gate("can free sources provide the required coverage?", "coverage", coverage),
-         2: Gate("can the dataset be trusted and rebuilt?", "dataset", dataset)}
+         2: Gate("can the dataset be trusted and rebuilt?", "dataset", dataset),
+         3: Gate("are the factors stable?", "pca", factors)}
 
 
 def answer(number: int, runs: list[Record] | None = None, marks: Gates | None = None) -> tuple[bool, str]:

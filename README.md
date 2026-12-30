@@ -57,7 +57,7 @@ one free key. `sharpee sources` tests the connections, `sharpee download` [saves
 | `configs/` | Settings, and what we looked up ourselves: tickers in the S&P 500, corrections, and explained doubts |
 | `tests/` | Tests, run on GitHub on Windows and Linux |
 | `reports/` | Results, with the experiment log in `reports/runs/` |
-| `scripts/` | Two programs that are run by hand: one builds the table of index members, the other checks the dataset for Gate 2 |
+| `scripts/` | Programs that are run by hand: they build the table of index members, check the dataset (Gate 2) and compare the PCA settings (Gate 3) |
 | `data/`, `runs/` | Prices and model runs. They stay on your machine, except for `data/manifests/`, which holds no prices |
 
 ## License

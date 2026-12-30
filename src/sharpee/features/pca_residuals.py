@@ -10,8 +10,10 @@ from ..config import Settings
 
 @dataclass(frozen=True)
 class Factors:
-    weights: pd.DataFrame                  # Q, by stock in the PCA and factor
+    vectors: pd.DataFrame                  # V, by stock in the PCA and factor
+    weights: pd.DataFrame                  # Q
     loadings: pd.DataFrame                 # B, by company and factor
+    shares: np.ndarray                     # of all eigenvalues in the variance, the largest first
 
 
 def factor_model(window: pd.DataFrame, chosen: list[str], settings: Settings) -> Factors:
@@ -20,12 +22,13 @@ def factor_model(window: pd.DataFrame, chosen: list[str], settings: Settings) ->
     stocks = known.loc[:, known.columns.isin(chosen)]
     spread = stocks.std() if settings.pca.matrix == "correlation" else 1.0
     x = ((stocks - stocks.mean()) / spread).to_numpy()
-    _, vectors = np.linalg.eigh(shrunk(x) if settings.pca.shrinkage else x.T @ x)
+    values, vectors = np.linalg.eigh(shrunk(x) if settings.pca.shrinkage else x.T @ x)
     vectors = vectors[:, :-settings.pca.factors - 1:-1]                # the largest eigenvalues come last
-    weights = pd.DataFrame(vectors * np.where(vectors.sum(0) < 0, -1, 1), stocks.columns).div(spread, axis=0)
+    vectors = pd.DataFrame(vectors * np.where(vectors.sum(0) < 0, -1, 1), stocks.columns)
+    weights = vectors.div(spread, axis=0)
     design = np.column_stack([np.ones(len(known)), stocks @ weights])
     slopes = np.linalg.lstsq(design, known.to_numpy(), rcond=None)[0][1:]
-    return Factors(weights, pd.DataFrame(slopes.T, known.columns))
+    return Factors(vectors, weights, pd.DataFrame(slopes.T, known.columns), values[::-1] / values.sum())
 
 
 def shrunk(x: np.ndarray) -> np.ndarray:
@@ -41,6 +44,13 @@ def shrunk(x: np.ndarray) -> np.ndarray:
     common *= average * spread / spread[:, None]                       # the part of it that the target has as well
     share = (error - common)[~np.eye(stocks, dtype=bool)].sum() / ((sample - target)**2).sum() / days
     return sample + np.clip(share, 0, 1) * (target - sample)
+
+
+def overlap(one: Factors, other: Factors) -> float:
+    """The share of the factor space that two fits have in common, on the stocks of both."""
+    stocks = one.vectors.index.intersection(other.vectors.index)
+    a, b = (np.linalg.qr(fit.vectors.loc[stocks])[0] for fit in (one, other))
+    return ((a.T @ b)**2).sum() / a.shape[1]
 
 
 def monthly_factors(returns: pd.DataFrame, chosen: pd.DataFrame, settings: Settings) -> dict[pd.Period, Factors]:

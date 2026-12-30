@@ -8,7 +8,7 @@ import pytest
 from invented import listed
 
 from sharpee.config import load_settings
-from sharpee.features.pca_residuals import factor_model, monthly_factors, residuals, shrunk
+from sharpee.features.pca_residuals import Factors, factor_model, monthly_factors, overlap, residuals, shrunk
 from sharpee.preprocessing.returns import signal_returns
 from sharpee.preprocessing.universe import choose
 from sharpee.registry import POINT_IN_TIME
@@ -109,6 +109,18 @@ def test_gaps():
     assert found["S01"].notna().all() and found.index[found["S02"].isna()].tolist() == [DAYS[FIRST + 5]]
     zero = residuals(returns.fillna(0), fits).loc["2021-06"]
     assert np.allclose(found.drop(columns=["S00", "S02"]), zero.drop(columns=["S00", "S02"]))
+
+
+def test_overlap_worked_out_by_hand():
+    def fit(vectors, stocks="ABCD"):
+        return Factors(pd.DataFrame(vectors, list(stocks), dtype=float), None, None, None)
+    one = fit([[1, 0], [0, 1], [0, 0], [0, 0]])
+    turned, half, nothing = ([[0.6, 0.8], [0.8, -0.6], [0, 0], [0, 0]], [[1, 0], [0, 0], [0, 1], [0, 0]],
+                             [[0, 0], [0, 0], [1, 0], [0, 1]])
+    assert [overlap(one, fit(other)) for other in (turned, half, nothing)] == pytest.approx([1, 0.5, 0])
+    # Only B, C and D are in both. There, the second one is the plane of the first, stretched and turned
+    one = fit([[0.8, 0.2], [0.5, 0], [0, 0.5], [0, 0]])
+    assert overlap(one, fit([[0.1, 0.3], [0.2, -0.3], [0, 0], [0.9, 0.1]], "BCDE")) == pytest.approx(1)
 
 
 def test_shrinkage_equals_the_published_formulas_pair_by_pair():

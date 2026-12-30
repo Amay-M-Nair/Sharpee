@@ -77,6 +77,20 @@ def test_the_gate_of_the_dataset(found, passed, result):
     assert found[1].startswith("## Gate 2: can the dataset be trusted and rebuilt?")
 
 
+@pytest.mark.parametrize("found, passed, result", [
+    ({}, True, "| 0.970, and 0.900 in the lowest month (5 factors) | Yes |"),
+    ({"chosen": "8 factors"}, False, "0.949, and 0.700 in the lowest month (8 factors, after 1 that failed) | **No"),
+    ({"chosen": "3 factors"}, False, "| Average correlation between residuals and SPY below 0.10 | 0.100 | **No** |"),
+])
+def test_the_gate_of_the_factors(found, passed, result):
+    settings = {"5 factors": {"overlap": 0.97, "lowest_overlap": 0.9, "market": 0.05},
+                "8 factors": {"overlap": 0.949, "lowest_overlap": 0.7, "market": 0.05},
+                "3 factors": {"overlap": 0.95, "lowest_overlap": 0.9, "market": 0.1}}
+    good = {"order": list(settings), "chosen": "5 factors", "settings": settings}
+    found = answer(3, [run({**good, **found}, model="pca", universe="point_in_time")], MARKS)
+    assert found[0] == passed and result in found[1] and found[1].startswith("## Gate 3: are the factors stable?")
+
+
 def test_the_newest_finished_run_counts():
     worse = changed("covered", "either", "2018", to=100)
     runs = [run(worse, 5), run(GOOD, 6), run(worse, 8, status="failed"), run(worse, 9, model="feasibility")]

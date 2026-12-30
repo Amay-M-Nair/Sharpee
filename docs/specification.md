@@ -151,6 +151,27 @@ Stocks move together, and a PCA finds the *factors* behind that. A residual is w
   from the data ("Honey, I Shrunk the Sample Covariance Matrix", 2004). `B` is then the regression alone. Their better-known target,
   stocks without any correlation, would change no factor.
 
+### Choosing the PCA setting
+
+3.3 starts from 5 factors, 252 days, 100 stocks and correlation, and changes one thing at a time: 3, 8 or 10 factors, 60 stocks, 504 days,
+covariance, shrinkage. Everything is measured after each fit, for every setting on the same days and the same stocks: the 100 of the start.
+
+| Measure | How it is measured |
+|---|---|
+| Explained variance | The share of the variance of daily returns that the factors remove, `1 − Σε² / ΣR²`, for each month and then averaged. Returns are divided by each stock's standard deviation first, so that all stocks count alike |
+| Eigenvalues | The share of each factor in the variance of the window |
+| Stability | The factor overlap of [Gate 3](#gates) |
+| Residual correlation | The average absolute correlation between two of the 100 stocks with at least 252 days in common, and that with SPY as in Gate 3 |
+| Residual autocorrelation | From one day to the next. It is reported, but decides nothing. A choice by it would be a choice for mean reversion, which Gate 4 tests on the same days |
+| Factor exposure | Which stocks dominate a factor, and how many stand behind it: `1 / ΣV⁴`, which is 100 if all have the same weight |
+
+- **Explained variance decides, on index members outside the 100.** A useless factor seems to explain a part of the stocks that it was made
+  from, but nothing of other stocks.
+- **What a change must bring:** at least one percentage point for each additional factor, and for any other change. One point is what a
+  single one of 100 stocks adds to their variance. So three factors win if the other two bring less than two points.
+- **The order of the settings** is their gain beyond that. The first one goes to Gate 3. If it fails, the next one does, at most twice.
+- **504 days** are compared with 252 from April 2018 on. Both use the stocks that have 564 days of history.
+
 ## Costs
 
 These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
@@ -215,7 +236,11 @@ and First Republic Bank (28 April 2023).
 **How Gates 3 and 4 are measured**
 
 - Both use April 2017 to December 2021 only. Everything is measured on days after each PCA fit.
-- *Factor overlap* is the share of one month's five-factor space that the next month's fit keeps, from 0 to 1.
+- *Factor overlap* is the share of one month's factor space that the next month's fit keeps, from 0 to 1. As about ten of the 100 stocks
+  change each month, it is measured on those that both months have: `‖VᵀV′‖² / K`, after the columns of `V` and `V′` are made
+  orthogonal again.
+- *The correlation with SPY* is its absolute value for each stock that was among the 100, on all its days there. In the average, each stock
+  counts by its number of days, because a few days give a high correlation by chance alone.
 - Gate 4 uses **every** S&P 500 member that has prices, not only the 100 in the universe. The result for the 100 is reported
   beside it.
 - The noise runs go through the whole pipeline, PCA included, on simulated markets without mean reversion. There are at
@@ -313,3 +338,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | January 2016 to March 2017 is for training only. Gates 3 and 4 and the choice of PCA settings judge on April 2017 to 2021, not on 2016 to 2021 | The author's [decision D10](overhaul_plan.md#decisions). No factors or residuals had been calculated yet |
 | 30 December 2026 | Rules for days without an opening or closing price. If the next opening auction is missing, a trade goes on, and its whole return belongs to its own signal | They were left open. Counted a day later, that return would meet a signal that already knows a part of it |
 | 30 December 2026 | Factors and residuals are defined: the scaling of `Q` and `B`, one fit a month, every residual from the fit of its own month, stocks outside the 100, gaps, and what shrinkage means | They were left open, and nothing had been measured yet. Version 1 took the last 60 residuals from the newest fit, which had already seen most of these days |
+| 30 December 2026 | The six measures of 3.3, the rule that chooses the PCA setting, and how Gate 3 deals with stocks that change. The pass marks are the same | They were left open. Written before any of it was measured on real prices, and tried on simulated markets only |
