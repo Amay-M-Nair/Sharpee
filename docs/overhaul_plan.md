@@ -162,7 +162,7 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 
 **Gate 4** was not passed on 30 December 2026 ([answer](gates.md)).
 **If no:** return to 3.3, at most twice. After that, Phase 5 still gets built, and Phase 6 starts only if you decide so
-with this result in writing.
+with this result in writing. The first return is done: [none of 56 settings](../reports/pca_search.md) passes.
 
 ## Phase 5: Portfolio construction and backtesting engine
 

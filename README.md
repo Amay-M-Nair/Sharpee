@@ -14,7 +14,8 @@ the same portfolio limits, execution and costs.
 > under the tag [`v1.0`](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
 
 **First finding:** without the common market moves, prices do return to their mean a little more often than chance. But that is over by the
-next morning, before a signal from closing prices can be traded ([report](reports/mean_reversion.md)).
+next morning, before a signal from closing prices can be traded ([report](reports/mean_reversion.md)). None of
+[56 settings](reports/pca_search.md) changes that.
 
 ## Plan
 

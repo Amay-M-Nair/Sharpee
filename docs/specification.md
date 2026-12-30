@@ -193,6 +193,9 @@ went back to 3.3, for the first of two times, to look for a setting with which i
 - **The best setting** is the one whose interval begins highest. If that is above zero, it replaces the old one, all 56 count as attempts for the
   Deflated Sharpe Ratio, and Gates 3 and 4 are answered again with it. If not, everything stays as it is.
 
+**Result:** none of them passes, so everything stays as it is ([report](../reports/pca_search.md), run 0016,
+[program](https://github.com/Amay-M-Nair/Sharpee/blob/4a8d4f08c018a1ed87e9ccc28deaa0d902987a7a/scripts/pca_search.py)).
+
 ## The OU fit
 
 A stock's residuals, added up, are its *residual price*: how it would have moved without the common factors. The Ornstein–Uhlenbeck (OU)

@@ -75,5 +75,9 @@ cannot be told from chance. A weak effect may still be hidden there, because the
   [one day of delay](overhaul_plan.md#what-we-already-know).
 - **The numbers that decide** were calculated a second time with separate code, and are the same.
 
-**What follows** is the author's decision. The plan allows two returns to 3.3. But no other of its settings passes Gate 3
-([report](../reports/pca.md)), and other factors would hardly change how soon prices return.
+**The first return to 3.3** did not change the answer ([report](../reports/pca_search.md), run 0016). 56 settings were tried, by a
+[rule](specification.md#the-return-after-gate-4) that was fixed before. In the first night, the ranking is between +0.0088 and +0.0264. After the
+next open, the best setting reaches +0.0054, with an interval from -0.0031 to +0.0145, and it would not have passed as the only attempt either.
+So the reason is not the setting, but the time at which we can trade.
+
+**What follows** is the author's decision: a second return, or Phase 5.
