@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 from conftest import load
 
+from sharpee.registry import all_runs
 from sharpee.validation.calendar import sessions
 
 script = load("pca")
@@ -40,6 +41,12 @@ def test_the_rule_finds_the_planted_number_of_factors(count):
     text = script.report("clean-1", {"settings": found, **result, "coverage": {"2018": 0.9999}})
     assert all(f"| {name} |" in text for name in script.CHANGES) and "99.99% in 2018" in text and "| nan |" not in text
     assert text.startswith(f"# Which PCA setting?\n\n**{count} factors.**") and text.count("```mermaid") == 2
+
+
+def test_the_settings_are_those_that_the_run_chose():
+    chosen = [run.metrics["chosen"] for run in all_runs() if run.start["model"] == "pca" and run.metrics][-1]
+    right = script.setting(**script.CHANGES[chosen])
+    assert (script.SETTINGS.pca, script.SETTINGS.data) == (right.pca, right.data)
 
 
 def test_explained_variance_worked_out_by_hand():

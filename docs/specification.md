@@ -39,7 +39,7 @@ Nothing here rests on results or tuned settings of [version 1](https://github.co
 | Initial development universe | The 100 companies in [`development_universe.csv`](../configs/development_universe.csv) (D5) | Chosen on 26 December 2026 |
 | Benchmark | SPY | Also defines the trading calendar |
 | Frequency | Daily | |
-| PCA lookback | 252 trading days | 3.3 compares it with 504 and may replace it, by the rule written there |
+| PCA lookback | 252 trading days, with 3 factors | Chosen in 3.3 ([report](../reports/pca.md)) |
 | Statistical baseline | Ornstein–Uhlenbeck, fitted on 60 days | |
 | Neural models | MLP, then a compact Transformer | |
 | Portfolio size | 15 stocks, at most 10% each, total exposure at most 1 (D4) | Inside the proposed 10–20. 7.4 also tests 10, 20 and the full book |
@@ -171,6 +171,8 @@ covariance, shrinkage. Everything is measured after each fit, for every setting 
   single one of 100 stocks adds to their variance. So three factors win if the other two bring less than two points.
 - **The order of the settings** is their gain beyond that. The first one goes to Gate 3. If it fails, the next one does, at most twice.
 - **504 days** are compared with 252 from April 2018 on. Both use the stocks that have 564 days of history.
+
+**Result:** 3 factors, and everything else as at the start ([report](../reports/pca.md), run 0011).
 
 ## Costs
 
@@ -339,3 +341,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | Rules for days without an opening or closing price. If the next opening auction is missing, a trade goes on, and its whole return belongs to its own signal | They were left open. Counted a day later, that return would meet a signal that already knows a part of it |
 | 30 December 2026 | Factors and residuals are defined: the scaling of `Q` and `B`, one fit a month, every residual from the fit of its own month, stocks outside the 100, gaps, and what shrinkage means | They were left open, and nothing had been measured yet. Version 1 took the last 60 residuals from the newest fit, which had already seen most of these days |
 | 30 December 2026 | The six measures of 3.3, the rule that chooses the PCA setting, and how Gate 3 deals with stocks that change. The pass marks are the same | They were left open. Written before any of it was measured on real prices, and tried on simulated markets only |
+| 30 December 2026 | 3 PCA factors instead of 5 | The rule of 3.3. The other two explain 1.8 points more, and would have needed 2 (run 0011) |

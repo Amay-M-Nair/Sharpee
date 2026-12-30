@@ -26,8 +26,8 @@ def change(folder, name, old, new):
 
 MISTAKES = [
     ("pca.yaml", "window: 252", "windw: 252", "unknown setting 'windw', did you mean 'window'?"),
-    ("pca.yaml", "factors: 5", "", "'factors' is missing"),
-    ("pca.yaml", "factors: 5", "factors: 5\nfactors: 8", "'factors' appears twice"),
+    ("pca.yaml", "factors: 3", "", "'factors' is missing"),
+    ("pca.yaml", "factors: 3", "factors: 3\nfactors: 8", "'factors' appears twice"),
     ("pca.yaml", "window: 252", "window: '252'", "window must be a whole number, not '252'"),
     ("pca.yaml", "window: 252", "window: 252.5", "window must be a whole number"),
     ("pca.yaml", "window: 252", "window: true", "window must be a whole number"),
@@ -44,7 +44,7 @@ MISTAKES = [
     ("data.yaml", "development_universe.csv", "stocks.csv", "configs/stocks.csv does not exist"),
     ("validation.yaml", "max_move: 0.25", "max_move: 25", "max_move must be at most 1"),
     ("strategies.yaml", "exit_long: -0.50", "exit_long: -2.0", "closer to equilibrium than it enters"),
-    ("portfolio.yaml", "stocks: 15", "stocks: 6", "too few to hedge 5 factors"),
+    ("portfolio.yaml", "stocks: 15", "stocks: 4", "too few to hedge 3 factors"),
     ("portfolio.yaml", "max_weight: 0.10", "max_weight: 0.02", "could never be fully invested"),
     ("portfolio.yaml", "max_gross: 1.0", "max_gross: 2.0", "max_gross must be at most 1"),
     ("costs.yaml", "slippage_bps: 3.0 ", "slippage_bps: -3.0 ", "base: slippage_bps must be at least 0"),
@@ -71,7 +71,7 @@ def test_a_planted_mistake_is_refused(folder, name, old, new, message):
 
 
 def test_every_problem_is_reported_at_once(folder):
-    change(folder, "pca.yaml", "factors: 5", "factors: 0")
+    change(folder, "pca.yaml", "factors: 3", "factors: 0")
     change(folder, "portfolio.yaml", "stocks: 15", "stock: 15")
     (folder / "costs.yaml").unlink()
     (folder / "gates.yaml").write_text("# nothing here\n")
@@ -127,7 +127,7 @@ def test_periods_match_the_specification():
 
 def test_parameters_match_the_specification():
     s = load_settings()
-    assert f"{s.pca.window} trading days" in row("PCA lookback")
+    assert f"{s.pca.window} trading days, with {s.pca.factors} factors" in row("PCA lookback")
     assert f"fitted on {s.strategies.ou.window} days" in row("Statistical baseline")
     assert f"{s.portfolio.stocks} stocks, at most {s.portfolio.max_weight:.0%} each" in row("Portfolio size")
     assert s.data.benchmark in row("Benchmark")
