@@ -136,16 +136,16 @@ class CoverageGate:
 
 @dataclass(frozen=True)
 class FactorGate:
-    first_year: int
-    last_year: int
+    first_day: date
+    last_day: date
     min_overlap: float = limits(low=0, high=1)
     max_market_correlation: float = limits(above=0, high=1)
 
 
 @dataclass(frozen=True)
 class MeanReversionGate:
-    first_year: int
-    last_year: int
+    first_day: date
+    last_day: date
     noise_quantile: float = limits(low=0.5, high=1)
     min_signal: float = limits(low=0)
 
@@ -332,8 +332,11 @@ def problems_between(s: Settings) -> list[str]:
          "gates.yaml: coverage years must run from the first decision to the last test year")
     for name in ("factors", "mean_reversion"):
         gate = getattr(g, name)
-        need(gate.first_year <= gate.last_year < tests[0],
+        need(gate.first_day <= gate.last_day and gate.last_day.year < tests[0],
              f"gates.yaml: {name} may only use years before the first test")
+        history = len(sessions(d.first_decision_date, gate.first_day - timedelta(days=1)))
+        need(history >= warm_up, f"gates.yaml: {name} starts {history} days after the first decision, but companies "
+                                 f"without older prices can only be chosen after {warm_up}")
     low, high = g.paper.turnover_range
     need(0 <= low < high <= 1, "gates.yaml: turnover_range must be two shares in order")
     return found

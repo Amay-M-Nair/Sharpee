@@ -56,6 +56,9 @@ MISTAKES = [
     ("evaluation.yaml", "seeds: [0, 1, 2]", "seeds: []", "seeds must be a list of one or more values"),
     ("gates.yaml", "years: [2016, 2017, ", "years: [", "coverage years must run from the first decision"),
     ("gates.yaml", "min_overlap: 0.95", "min_overlap: 95", "min_overlap must be at most 1"),
+    ("gates.yaml", "2017-04-01           # as for Gate 3", "2017-03-01", "companies without older prices can only be"),
+    ("gates.yaml", "first_day: 2017-04-01           # as for Gate 3\n  last_day: 2021-12-31",
+     "first_day: 2017-04-01\n  last_day: 2022-01-03", "mean_reversion may only use years before the first test"),
 ]
 
 
@@ -141,6 +144,8 @@ def test_pass_marks_match_the_specification():
     assert f"At least {g.coverage.min_share:.0%}" in gate1 and f"from {years[0]} to {years[-1]}" in gate1
     names = members().groupby("security")["company"].last()
     assert all(f"{names[security]} ({day.day} {day:%B %Y})" in SPEC for security, day in g.coverage.failed.items())
+    assert f"Both use {g.factors.first_day:%B %Y} to {g.factors.last_day:%B %Y} only" in SPEC
+    assert (g.factors.first_day, g.factors.last_day) == (g.mean_reversion.first_day, g.mean_reversion.last_day)
     assert f"overlap of at least {g.factors.min_overlap}" in SPEC
     assert f"SPY below {g.factors.max_market_correlation:.2f}" in SPEC
     assert f"than in {g.mean_reversion.noise_quantile:.0%} of noise runs" in SPEC

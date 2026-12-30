@@ -9,13 +9,13 @@ coverage:                         # Gate 1
     SBNY-2023: 2023-03-10
     FRC-2023: 2023-04-28
 factors:                          # Gate 3
-  first_year: 2016
-  last_year: 2021
+  first_day: 2017-04-01           # the months before are for training only (specification: Periods)
+  last_day: 2021-12-31
   min_overlap: 0.95               # average, from one month's fit to the next
   max_market_correlation: 0.10    # average, between residuals and SPY
 mean_reversion:                   # Gate 4
-  first_year: 2016
-  last_year: 2021
+  first_day: 2017-04-01           # as for Gate 3
+  last_day: 2021-12-31
   noise_quantile: 0.95            # the share of fits passing must beat this share of the noise runs
   min_signal: 0.0                 # the lower end of the signal's interval must be above this
 engine:                           # Gate 5

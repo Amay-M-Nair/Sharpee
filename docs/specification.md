@@ -90,8 +90,9 @@ Counted for the [coverage report](../reports/coverage.md) (run 0008).
 - **Why it matters.** Without the stocks that fell and never came back, prices can look more mean-reverting than they were.
   Gate 1 therefore asks for the same coverage in the training years as in the test years, and every PCA, OU and training result
   shows its coverage for each year it uses.
-- **What stays weak.** Alpaca starts in January 2016, and yfinance lacks 107 of the 504 members of that time. Without older prices,
-  they cannot be chosen before about April 2017, because PCA and OU need 312 days first.
+- **What stays weak.** Alpaca starts in January 2016, and yfinance lacks 107 of the 504 members of that time, because it drops
+  companies that leave the market. Without older prices, they can only be chosen from April 2017 on, as PCA and OU need 312 days
+  first. So the stocks chosen before are those that survived, and these 15 months are [for training only](#periods).
 
 **Choosing the point-in-time set.** On the last trading day of each month, using only what was known then, a stock qualifies if it
 
@@ -153,6 +154,9 @@ About half of the book is short, so a borrowing fee of 10% costs roughly 5% of t
 
 - **Gap.** The last 60 trading days of each training and validation period are dropped. That is the longest input any model
   sees: the OU fit behind the s-score. A longer input would need a longer gap.
+- **January 2016 to March 2017 is for training only** (D10). Nothing is judged on these months, because
+  [companies that left the market](#the-two-datasets) can't be chosen yet. Gates 3 and 4 and the choice of PCA settings (3.3) start in
+  April 2017.
 - **2022–2025 are reused years.** Version 1 was tested on them, so results there are never called unseen.
 - **2026 is the final test, opened once.** No version of Sharpee has been run on it. Version 1 had registered a test on
   2026, but work on it stopped on 26 December 2026, before that test could run. No 2026 price is downloaded until every setting
@@ -184,7 +188,7 @@ and First Republic Bank (28 April 2023).
 
 **How Gates 3 and 4 are measured**
 
-- Both use 2016–2021 only. Everything is measured on days after each PCA fit.
+- Both use April 2017 to December 2021 only. Everything is measured on days after each PCA fit.
 - *Factor overlap* is the share of one month's five-factor space that the next month's fit keeps, from 0 to 1.
 - Gate 4 uses **every** S&P 500 member that has prices, not only the 100 in the universe. The result for the 100 is reported
   beside it.
@@ -280,4 +284,5 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 29 December 2026 | Spin-offs count at the new company's first opening price, and a company that leaves the market brings what its holders got | "Final return" was not defined, and spin-offs were not mentioned |
 | 29 December 2026 | The open and the close are defined as the official auctions | On 13% of the days, the daily open is another exchange's first trade and more than 0.1% off. An order for the open is filled in the auction |
 | 30 December 2026 | Texts removed that other documents have, such as four stocks that once had another ticker. No rule, period or pass mark changed | Each fact is in one document |
+| 30 December 2026 | January 2016 to March 2017 is for training only. Gates 3 and 4 and the choice of PCA settings judge on April 2017 to 2021, not on 2016 to 2021 | The author's [decision D10](overhaul_plan.md#decisions). No factors or residuals had been calculated yet |
 | 30 December 2026 | Rules for days without an opening or closing price. If the next opening auction is missing, a trade goes on, and its whole return belongs to its own signal | They were left open. Counted a day later, that return would meet a signal that already knows a part of it |

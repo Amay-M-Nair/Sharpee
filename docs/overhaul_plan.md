@@ -68,8 +68,8 @@ pass the checks of this plan like new code. Old results and tuned settings are n
 
 ## Decisions
 
-D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 December, when D1 was also changed, and D9 on
-29 December. The [specification](specification.md) holds the details, and it wins if the two differ.
+D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 December, when D1 was also changed, D9 on
+29 December, and D10 on 30 December. The [specification](specification.md) holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
@@ -82,6 +82,7 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 | D7 | Which data sources? | Free ones only. Nothing in this plan needs a purchase | The author's decision: this is a personal project |
 | D8 | Is OpenBB V5 used? | No. yfinance and Alpaca are called directly | The author's decision. For Yahoo, OpenBB only calls yfinance, and it has no connector for Alpaca. Its other free price sources, such as Cboe and Nasdaq, don't allow our use. It would also bring 117 packages instead of 22 |
 | D9 | Which source is the main one? | Alpaca from 2016 on, for every company. yfinance gives the years before, and checks Alpaca's prices | The author's decision. Alpaca has all 706 companies of the index since 2016, and Yahoo lacks 128. If survivors came from one source and the others from another, their prices would differ in quality, and that alone could fake a result |
+| D10 | What may the first 15 months be used for? | January 2016 to March 2017 is for training only. Everything that judges starts in April 2017 | The author's decision. Until then, only companies that still exist can be chosen, and mean reversion could look stronger than it was |
 
 ## How we work
 
@@ -156,7 +157,8 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
     60 stocks, 504 days, covariance, shrinkage. That is 7 variants instead of 64 combinations.
   - [ ] Report the proposal's six measures: explained variance, eigenvalues, subspace stability, residual correlation,
     residual autocorrelation and factor exposure.
-  - [ ] Use training years only, and only days **after** each fit. Inside the fitting window, residuals look too good.
+  - [ ] Judge on April 2017 to 2021 only (D10), and only on days **after** each fit. Inside the fitting window, residuals look too good.
+    The variant with 504 days needs 564 days of history, so compare it with the others from April 2018 on.
   - [ ] Choose on these measures, never on profit. If two settings are close, take the simpler one.
   - *Done when:* one setting is fixed, with its reason.
 
