@@ -174,6 +174,25 @@ covariance, shrinkage. Everything is measured after each fit, for every setting 
 
 **Result:** 3 factors, and everything else as at the start ([report](../reports/pca.md), run 0011).
 
+### The return after Gate 4
+
+Gate 4 was [not passed](gates.md), because the signal does not rank the returns after the next open. So on 31 December 2026 the author
+went back to 3.3, for the first of two times, to look for a setting with which it does.
+
+- **28 PCA settings:** all combinations of 1, 2, 3, 4, 5, 8 or 10 factors, made from the 100 stocks or from every index member with enough
+  history, on 252 or 504 days. Covariance, shrinkage and 60 stocks are left out, because the first comparison found them no better. The 15
+  factors of the paper below are too many to be hedged with 15 stocks.
+- **Two residual prices.** Ours adds up what the fit of each month leaves. Avellaneda and Lee (2010) make it differently: every day, each stock's
+  returns of the last 60 days are regressed, with a constant, on those of the month's factor portfolios, and what this leaves is added up. The
+  constant takes out the stock's own trend over these days, against which our signal bets. Later returns are hedged with the same slopes,
+  and the average of the means of all stocks is subtracted. The fit, the filter and the score stay the same. That makes 56 settings.
+- **The ranking after the next open decides,** as in [Gate 4](#gates): on the first day from there, for all index members. A setting can only be
+  chosen if it also passes Gate 3. 504 days are judged from April 2018 on.
+- **The best of 56 looks good by luck alone.** So the 95% intervals are widened, all by the same factor, until they hold for all settings at
+  once: in 95% of the draws, every average lies inside its interval. Noise then passes no more often than with a single setting.
+- **The best setting** is the one whose interval begins highest. If that is above zero, it replaces the old one, all 56 count as attempts for the
+  Deflated Sharpe Ratio, and Gates 3 and 4 are answered again with it. If not, everything stays as it is.
+
 ## The OU fit
 
 A stock's residuals, added up, are its *residual price*: how it would have moved without the common factors. The Ornstein–Uhlenbeck (OU)
@@ -434,3 +453,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 30 December 2026 | The s-score is defined. It uses the plain `b`, and so does the speed filter of the trading rule. Earlier that day, the filter was to use the corrected one, which is now only for the half-lives that we report | The s-score was left open. On simulated prices, the corrected `b` makes the signals worse (run 0013). Nothing had been measured on real prices yet |
 | 30 December 2026 | The trading rule is defined: the levels, a position whose stock loses its score or leaves the universe, and the step from one side to the other | They were left open, and nothing had been measured on real prices yet |
 | 31 December 2026 | Noise runs are defined: the real market with a coin tossed for each day. So are the signal, its ranking and the measures of 4.4. The pass marks are the same | They were left open. Written before any of it was measured on real prices, and tried on simulated markets only. To make those realistic, the tails, the volatility and the likeness of the real residuals were looked at, but no link between one day and another |
+| 31 December 2026 | The first return to 3.3: 56 settings, judged by the ranking of Gate 4, with intervals that hold for all of them at once. The pass marks are the same | The author's decision after Gate 4. Written before any of them was measured, except the old one, which Gate 4 had tested, and tried on markets of pure noise only |
