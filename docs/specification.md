@@ -344,19 +344,20 @@ with the 3 factors that 3.3 chose, sizes of the factors like the real ones, and 
 
 The correlation barely reacts to unstable factors. It is kept because it shows a broken hedge.
 
-[For Gate 4](https://github.com/Amay-M-Nair/Sharpee/blob/e7120bf8e66affef81355111fd89ef0228cebdd4/scripts/calibrate_gates.py),
-from April 2017 to 2021 (run 0010):
+[For Gate 4](https://github.com/Amay-M-Nair/Sharpee/blob/0ab51638c9a87e69cc2adef7bd31d17af0ce7394/scripts/calibrate_gates.py),
+from April 2017 to 2021, with coin tosses for its noise runs, residuals as wild as the real ones, and stocks that move together as much as
+they do (run 0014):
 
 | Gate 4, simulated effect | Yearly Sharpe before costs, 100 stocks | Passes with 100 stocks | Passes with 450 stocks |
 |---|---|---|---|
-| None, pure noise | 0.0 | 0% | 0% |
-| Weak | 0.2 | 2% | 14% |
-| Modest | 0.5 | 14% | 72% |
-| Clear | 1.0 | 65% | 100% |
+| None, pure noise | 0.0 | 1% | 1% |
+| Weak | 0.2 | 3% | 9% |
+| Modest | 0.4 | 18% | 41% |
+| Clear | 0.8 | 63% | 93% |
 
-The simulated stocks are independent of each other, so the real gate will be somewhat weaker. A weak effect will probably
-be missed. That is acceptable, because it could not pay for its trading either: 5 bps cost version 1's OU rule about 0.8 of
-Sharpe a year.
+Other kinds of noise pass in at most 7% of the cases. A weak effect will probably be missed. That is acceptable, because it could not pay
+for its trading either: 5 bps cost version 1's OU rule about 0.8 of Sharpe a year. But even a modest one is missed more often than not, so
+a "no" does not prove that there is no reversion.
 
 ## What the study can conclude
 

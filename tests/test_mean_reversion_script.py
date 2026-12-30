@@ -63,6 +63,22 @@ def test_reversion_is_found():
     assert (by_day.mean() > 0.03).all() and script.interval(by_day[script.DECIDES])[1] > 0
 
 
+def test_the_counts_worked_out_by_hand(monkeypatch):
+    nan, days = np.nan, DAYS[-5:]
+    monkeypatch.setattr(script, "FIRST", days[0])
+    who = pd.DataFrame({"A": True, "B": [False, False, True, True, True]}, days)
+    plain = pd.DataFrame({"A": [0.5, 0.5, 0.98, nan, 0.5], "B": [0.5, 0.5, 0.5, 0.5, 1.2]}, days)
+    score = pd.DataFrame({"A": [-2, -1, nan, nan, -2], "B": [3, 3, 3, 1, nan]}, days)
+    left = pd.DataFrame({"A": [1, 2, 3, 4, 5], "B": [5, 4, 3, 2, 1]}, days, dtype=float)
+    numbers, by_day = script.judge(who, left, plain, score, {"later": left})
+    # 7 fits belong to a member on that day, 5 of them have a score, 2 have no half-life, and 6 are between 0 and 1.
+    # A is long on days 1, 2 and 5, and B short on days 3 and 4. That is 5 of 8 days, in 3 new positions
+    assert numbers["passing"] == 5 / 7 and numbers["endless"] == 2 / 7 and numbers["old_share"] == 6 / 7
+    assert numbers["old_b"] == 0.5 and numbers["held"] == 5 / 8 and numbers["trades"] == pytest.approx(3 / 8 * 252)
+    assert numbers["day_to_day"] == pytest.approx(1)
+    assert by_day["later"].iloc[2:].tolist() == pytest.approx([nan, 1, 1], nan_ok=True)               # equal on day 3
+
+
 def test_the_returns_after_a_signal_worked_out_by_hand():
     left, trades, nights = (pd.DataFrame({"A": values}, dtype=float) for values in (
         [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024], [3 * 2**day for day in range(12)], [0.25] * 12))
