@@ -301,6 +301,8 @@ After each close, what a strategy wants becomes the weights of two books, as sha
   traded at its second opening. A stock without a closing price on a day is in no book, for example after it left the market.
 - **Few positions** make the small book smaller. To balance 3 factors and both sides, the hedge takes 4 stocks, so with 4 or fewer nothing is
   left.
+- **On real prices,** both books of OU were hedged to within rounding and inside every limit on all 1,511 days from 2016 to 2021 (run 0018). In the
+  middle, 68% of the small book was invested, because the whole book gets smaller when one stock would have more than 10%.
 
 **Why these rules?** Others were tried on two kinds of simulated markets, in which 5% and 20% of the residual variance revert (run 0017,
 [program](https://github.com/Amay-M-Nair/Sharpee/blob/955c3b9a51919bc90a192826847ee2123224e74b/scripts/compare_books.py)). This is what
@@ -320,7 +322,7 @@ only makes everything larger, the gain and the risk.
 - *Turnover.* The rule for the places holds it down. A fixed limit would leave old positions in the book, and with them an old hedge.
 - *Liquidity.* The universe takes care of it, with the 100 most traded stocks. A limit is only needed if a trade could be more than 1% of a
   stock's usual daily volume, the median of 20 days. The largest possible one, from 10% long to 10% short, is $200,000. From April 2017 to 2021,
-  that was at most 0.14%, as the least traded stock had $143 million a day (run 0018,
+  that was at most 0.14%, as the least traded stock had $143 million a day (the same run,
   [program](https://github.com/Amay-M-Nair/Sharpee/blob/7942bf145f202b23e9bb53d3308a05a364ed2d2f/scripts/count_books.py)).
 - *Sectors* are only watched. Each company has one label for all years, from general knowledge, in the eight groups of the development set
   ([`sectors.csv`](../configs/sectors.csv)).

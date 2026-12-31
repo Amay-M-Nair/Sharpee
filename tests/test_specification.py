@@ -79,14 +79,12 @@ def test_the_table_of_book_rules_equals_the_run_it_names():
 
 def test_what_is_said_about_the_real_books_equals_the_run_it_names():
     text = " ".join(section("The portfolio").split())
-    plan = (ROOT / "docs" / "overhaul_plan.md").read_text(encoding="utf-8")
-    result = " ".join(re.search(r"\*\*5\.1 .+?\*Result:\*(.+?)^- \[", plan, re.M | re.S)[1].split())
-    found = open_run(int(re.search(r"\(run (\d{4})\)", result)[1])).metrics
+    found = open_run(int(re.search(r"\*\*On real prices,\*\* .+? \(run (\d{4})\)", text)[1])).metrics
     assert max(found[book][what] for book in ("full", "small") for what in ("largest_net", "largest_factor")) < 1e-14
-    assert f"on all {found['small']['days_checked']:,} days from 2016 to 2021" in result
-    assert f"In the middle, {found['small']['invested'][2]:.0%} of the small book is invested" in result
+    assert f"on all {found['small']['days_checked']:,} days from 2016 to 2021" in text
+    assert f"In the middle, {found['small']['invested'][2]:.0%} of the small book was invested" in text
     assert f"at most {found['largest_possible_trade_of_it']['day']:.2%}, as the least traded stock had " \
-           f"${found['least_dollars']['day'] / 1e6:.0f} million a day (run 0018," in text
+           f"${found['least_dollars']['day'] / 1e6:.0f} million a day (the same run," in text
 
 
 def test_what_is_said_about_trades_equals_the_run_it_names():
@@ -111,6 +109,17 @@ def test_what_is_said_about_costs_equals_the_run_it_names():
     assert f"a borrowing fee of {fee:.0%} costs about {small_fee:.1%} and {full_fee:.0%} a year" in text
     middle, _, most = small["trades_of_usual"]["opening auction"]
     assert f"in the middle {middle:.1%} of what is usually traded" in text and f"and {most:.0%} at most" in text
+
+
+def test_what_is_said_about_the_result_of_ou_equals_its_run():
+    texts = {name: " ".join((ROOT / name).read_text(encoding="utf-8").split())
+             for name in ("README.md", "docs/gates.md", "docs/overhaul_plan.md")}
+    small = open_run(20).metrics["ou"]["small"]["base"]
+    lost, (_, low, high) = f"{-small['net']:.1%} a year", small["sharpe"]
+    assert f"lost {lost} after them" in texts["README.md"] and f"it loses {lost}" in texts["docs/overhaul_plan.md"]
+    assert f"OU earns {small['earned']:.1%} a year before costs in the small book" in texts["docs/gates.md"]
+    assert f"The costs take {sum(small['costs'].values()):.1%}, so it loses {lost}" in texts["docs/gates.md"]
+    assert f"after costs goes from {low:+.2f} to {high:+.2f}" in texts["docs/gates.md"]
 
 
 def test_no_phase_starts_before_the_last_gate_is_passed_or_the_author_goes_on():

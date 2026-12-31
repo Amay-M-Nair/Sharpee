@@ -82,3 +82,21 @@ So the reason is not the setting, but the time at which we can trade.
 
 **What follows:** the author decided to go on to Phase 5 on 31 December 2026, without a second return
 ([D11](overhaul_plan.md#decisions)). Gate 4 stays not passed, and Phase 6 needs a decision of its own.
+
+## Gate 5: can the engine be trusted?
+
+**Passed on 31 December 2026.** Decided by software, from run 0020.
+
+| Pass mark | Result | Passed? |
+|---|---|---|
+| Every engine test passes | 42 of 42 pass | Yes |
+| 200 random-signal books make zero before costs on average, within 2 standard errors | +0.26% a year, 1.0 standard errors from zero | Yes |
+
+**What it means.** The engine does not invent profit. On the same days, OU earns 0.9% a year before costs in the small book, which is what a
+middle random portfolio earns as well. The costs take 4.0%, so it loses 3.1% a year ([report](../reports/ou_baseline.md)). That is what Gate 4 had
+announced: the signal is over before we can trade.
+
+- **Two years are short.** The 95% interval of the Sharpe ratio after costs goes from -2.30 to +1.15, so this alone does not prove a loss.
+- **All results** were calculated a second time with separate code, with own weights and an account in shares and dollars, and are the same.
+
+**What follows:** Phase 6 needs a written decision of the author, because Gate 4 is not passed.

@@ -219,6 +219,9 @@ Gate 5 asks for two things:
 
 {markdown_table(["", *BOTH.values()], inside)}
 
+The hedge is made for how the stocks moved in the year before. What has changed since then is left, so the results still
+move a little with the market.
+
 ## What this rests on
 
 - **Every stock can be sold short.** Nobody publishes for free which ones could not be borrowed. So this is assumed.

@@ -14,7 +14,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 3 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 4 |
-| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 4 |
+| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 5 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
 | [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report, final test on 2026 | 6 | 0 |
 | [8. Dashboard and paper trading](#phase-8-dashboard-and-paper-trading) | M6 | Dashboard, live paper record | 3 | 0 |
@@ -168,49 +168,18 @@ Phase 5 (D11).
 
 ## Phase 5: Portfolio construction and backtesting engine
 
-*Goal: an engine we trust more than any result it produces.*
+*Done. The engine does not invent profit, and OU does not pay for its trading.*
 
-- [x] **5.1 Portfolio construction** · `src/sharpee/portfolio/construction.py`
-  - [x] Build the full reference book: map residual positions to stock weights with the PCA projection.
-  - [x] Add the small book: choose the 15 strongest positions, then find the nearest weights with no factor exposure and
-    equal long and short sides.
-  - [x] Apply limits: total exposure at most 1, at most 10% per stock, turnover, minimum liquidity.
-  - [x] Report sector exposure. Free sector labels are today's, not historical, so they are for monitoring only.
-  - [x] Treat all signals alike (Rule 3). Version 1 centred model scores but not OU's, inside the portfolio code. Here,
-    centring belongs to each strategy.
-  - *Done when:* factor and net exposure are zero, within rounding, after every limit has been applied.
-  - *Result:* they are, in both books of OU, on all 1,511 days from 2016 to 2021 (run 0018), by these [rules](specification.md#the-portfolio).
-    In the middle, 68% of the small book is invested. A stock keeps its place while it is wanted. On simulated markets, that saves nearly
-    half of the trading.
-- [x] **5.2 Execution** · `src/sharpee/backtesting/engine.py`
-  - [x] Signal at the close of day `t`, fill at the open of `t+1`, profit until the open of `t+2`.
-  - [x] Log the signal time, fill time and fill price of each trade.
-  - [x] Keep the old position when a stock has no opening price.
-  - *Done when:* a three-day example by hand matches, and a fill before its signal raises an error.
-  - *Result:* both are [tests](../tests/test_engine.py), beside an account in shares and dollars that comes to the same. The
-    [rules](specification.md#how-a-book-is-traded) also say how rarely a trade has no opening price.
-- [x] **5.3 Costs** · `src/sharpee/backtesting/costs.py`
-  - [x] Separate settings for commission, spread, slippage, market impact, borrow fee and financing.
-  - [x] A list of stocks that cannot be shorted. Free history does not exist, so reports state that assumption.
-  - [x] A switch for one extra day of delay.
-  - *Done when:* the parts add up exactly to the difference between gross and net profit.
-  - *Result:* the engine pays them by these [rules](specification.md#costs), and an [account in shares and dollars](../tests/test_engine.py) has the
-    same money after costs, in every scenario.
-- [x] **5.4 Engine validation** · `tests/test_whole_chain.py`
-  - [x] One test for each of the proposal's eight points: look-ahead, timing, positions, turnover, costs, delistings,
-    exposure limits and missing data.
-  - [x] OU earns money on a simulated market that reverts, and nothing before costs on noise.
-  - *Done when:* all pass on GitHub at every push.
-  - *Result:* the eight [tests](../tests/test_whole_chain.py) go all the way from raw prices to money, on one invented market with splits,
-    dividends, takeovers and missing prices.
-- [ ] **5.5 First OU result (new)** · `reports/ou_baseline.md`
-  - *Why added:* the proposal asks for OU's returns in 4.4, before the engine that computes them exists.
-  - [ ] Run OU on the point-in-time universe, on validation years 2020–2021, for both books, beside 200 random-signal portfolios.
-  - [ ] Show profit before costs, each cost, and what is left, with and without the extra delay.
-  - *Done when:* one command reproduces the page, and no test year has been opened.
+- [x] **5.1 Portfolio construction:** [two books](specification.md#the-portfolio) from what a strategy wants, the full one and the small one with 15
+  stocks. Both are hedged, inside every limit, and the same for every strategy.
+- [x] **5.2 Execution:** [trades at the next opening](specification.md#how-a-book-is-traded), each one logged with its signal, its fill and its price.
+- [x] **5.3 Costs:** [each kind on its own](specification.md#costs). An [account in shares and dollars](../tests/test_engine.py) comes to the same money
+  in every scenario.
+- [x] **5.4 Engine validation:** the proposal's eight points, each [tested](../tests/test_whole_chain.py) from raw prices to money.
+- [x] **5.5 First OU result (new):** [2020 and 2021 beside 200 random portfolios](../reports/ou_baseline.md). Before costs, OU is as good as a middle
+  one. After them, it loses 3.1% a year.
 
-**Gate 5: can the engine be trusted?** Pass mark in the [specification](specification.md#gates).
-**If no:** stay in Phase 5. Nothing that follows is meaningful.
+**Gate 5** passed on 31 December 2026 ([answer](gates.md)).
 
 ## Phase 6: Deep learning models
 

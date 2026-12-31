@@ -9,7 +9,9 @@ from test_mean_reversion_script import Here
 from test_whole_chain import DAYS, SETTINGS, invented, market
 
 from sharpee.backtesting.engine import backtest
+from sharpee.config import ROOT
 from sharpee.gates import engine
+from sharpee.registry import open_run
 
 script = load("ou_baseline")
 FIRST, LAST = pd.Timestamp("2018-01-02"), pd.Timestamp("2018-06-29")        # the invented prices go on until August
@@ -95,3 +97,9 @@ def test_the_engine_tests_are_counted(monkeypatch):
     counted = script.engine_tests()
     assert counted["failed"] == 1 and not engine({"tests": counted, "random": {"small": {"earned": [-1.0, 1.0]}}},
                                                  SETTINGS.gates)[0].passed
+
+
+def test_the_page_is_what_the_program_makes_of_its_run():
+    page = (ROOT / "reports" / "ou_baseline.md").read_text(encoding="utf-8")
+    run = open_run(int(re.search(r"\*Run (\d{4}),", page)[1]))
+    assert page.startswith(load("ou_baseline").report(run.start["dataset"], run.metrics))
