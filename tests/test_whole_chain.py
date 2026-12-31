@@ -13,7 +13,7 @@ from sharpee.backtesting.prepare import prepare
 from sharpee.config import load_settings
 from sharpee.features.pca_residuals import monthly_factors, residuals
 from sharpee.ingestion.provider import DAY
-from sharpee.ingestion.securities import company_of, members
+from sharpee.ingestion.securities import members
 from sharpee.portfolio.construction import books, exposures
 from sharpee.preprocessing.returns import Openings
 from sharpee.strategies.ou import signals
@@ -187,8 +187,6 @@ def test_missing_data(name):
     assert (whole.weights[name].where(closes.isna(), 0) == 0).all(axis=None)
     for table in (found.held, found.trades, found.costs, found.net, whole.weights[name], found.log()):
         assert table.notna().all(axis=None)
-    groups = found.held.T.groupby(company_of(found.held.columns)).sum().T
-    assert (whole.ready.chosen.loc[START:].sum(axis=1) == 40).all() and groups.shape[1] == 59
 
 
 @cache

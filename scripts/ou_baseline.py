@@ -44,9 +44,8 @@ def describe(found: Backtest) -> dict:
         return {"earned": yearly(found.earned[rows].to_numpy()), "net": yearly(found.net[rows].to_numpy()),
                 "costs": (252 * found.costs[rows].mean()).to_dict()}
     return parts() | {
-        "days": len(found.net), "volatility": found.net.std() * np.sqrt(252),
+        "days": len(found.net), "traded_a_day": found.trades.abs().sum(axis=1).mean(),
         "sharpe_before": interval(found.earned, sharpe, TESTS), "sharpe": interval(found.net, sharpe, TESTS),
-        "traded_a_day": found.trades.abs().sum(axis=1).mean(),
         "years": {str(year): parts(found.net.index.year == year) for year in found.net.index.year.unique()}}
 
 

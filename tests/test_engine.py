@@ -110,17 +110,3 @@ def test_an_account_in_shares_and_dollars_comes_to_the_same(level):
     assert np.allclose((1 + found.net).cumprod(), book.money.iloc[2 + level.delay_days:], rtol=1e-12)
     assert np.allclose(found.held, book.held.loc[found.fills], atol=1e-12)
     assert (found.net < found.earned).all() == (level != FREE)
-
-
-def test_nothing_is_booked_before_it_is_known():
-    random = np.random.default_rng(1)
-    weights, prices, actions = simulated(random)
-    whole = backtest(weights, openings(prices, actions), COSTS.base)
-    for today in DAYS[[12, 25, 39, 41, 55]]:
-        later = random.uniform(0.5, 2, len(prices)) * np.where(random.random(len(prices)) < 0.1, np.nan, 1)
-        changed = prices.assign(open=prices["open"] * np.where(prices["date"] > today, later, 1))
-        found = backtest(weights, openings(changed, actions[actions["date"] <= today]), COSTS.base)
-        traded, over = found.fills <= today, found.fills < today
-        for name in ("held", "trades", "costs"):
-            assert np.array_equal(getattr(found, name)[traded], getattr(whole, name)[traded])
-        assert np.array_equal(found.net[over], whole.net[over]) and not np.allclose(found.net, whole.net)

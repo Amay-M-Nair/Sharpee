@@ -369,13 +369,12 @@ are least settled. The base level is the same as in version 1.
 
 - **Paid from the money in the book.** The next trades are sized by what is left. What a book brings is exactly what it earned, minus each of
   these costs.
-- **In a year:** the small book of OU trades 30% of its money a day (run 0018). At 5 bps, that is 3.8% a year. A third of its money is short, and
-  half of the money in the full book. So a borrowing fee of 10% costs about 3.4% and 5% a year.
+- **About a third of the small book is short,** and half of the full one. So a borrowing fee of 10% costs about 3.4% and 5% a year.
 - **Market impact** is 0 in most scenarios, because our orders are small: in the middle 0.2% of what is usually traded in the opening auction of
-  the stock, and 7% at most.
-- **Every stock can be sold short.** That is an assumption, and every report has to repeat it, because no free source knows which stocks nobody
-  lent in the past. A stock that is listed under `not_shortable` in [`portfolio.yaml`](../configs/portfolio.yaml) is in neither book, because the
-  hedge can turn any position into a short one.
+  the stock, and 7% at most (run 0018).
+- **Every stock can be sold short.** No free source knows which ones nobody lent in the past, so this is an assumption that every report repeats. A
+  stock under `not_shortable` in [`portfolio.yaml`](../configs/portfolio.yaml) is in neither book, because the hedge can turn any position into a
+  short one.
 - **Cash earns no interest.** So a result is what the book brings beyond interest, and no interest is subtracted in a Sharpe ratio.
 - **Without costs,** the shares of a company that leaves the market turn into cash. At the end of a test, nothing is sold.
 

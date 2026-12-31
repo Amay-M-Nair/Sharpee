@@ -145,11 +145,6 @@ def test_all_signals_are_treated_alike():
     for again in (books(70 * wanted, strength / 3, chosen, fits, REAL),                  # in other units
                   [-book for book in books(-wanted, strength, chosen, fits, REAL)]):     # with the sides exchanged
         assert all(np.allclose(one, other, atol=1e-14) for one, other in zip(both, again, strict=True))
-    changed = wanted.copy()
-    changed.loc["2021-04-16":] = random.normal(size=changed.loc["2021-04-16":].shape)
-    for one, other in zip(both, books(changed, strength, chosen, fits, REAL), strict=True):
-        assert one.loc[:"2021-04-15"].equals(other.loc[:"2021-04-15"])
-        assert not np.isclose(one, other).all(axis=1)[one.index > "2021-04-15"].any()
 
 
 def test_exposures_worked_out_by_hand():

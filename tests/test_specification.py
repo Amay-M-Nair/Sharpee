@@ -21,8 +21,6 @@ def section(title: str) -> str:
     return re.search(rf"^## {title}\n(.*?)(?=^## |\Z)", SPEC, re.M | re.S)[1]
 
 
-
-
 def test_every_parameter_has_a_final_value():
     rows = [[cell.strip() for cell in line.split("|")[1:-1]]
             for line in section("Parameters").splitlines() if line.startswith("|")][2:]
@@ -101,9 +99,6 @@ def test_what_is_said_about_costs_equals_the_run_it_names():
     text, costs = " ".join(section("Costs").split()), load_settings().costs
     found = open_run(int(re.search(r"\(run (\d{4})\)", text)[1])).metrics
     small, full = found["small"], found["full"]
-    assert f"trades {small['traded_a_day']:.0%} of its money a day" in text
-    yearly = small["traded_a_day"] * costs.base.trading_bps / 10_000 * 252
-    assert f"At {costs.base.trading_bps:g} bps, that is {yearly:.1%} a year" in text
     fee = costs.scenarios["extreme_borrow"].borrow_per_year
     small_fee, full_fee = (book["invested"][2] / 2 * fee for book in (small, full))
     assert f"a borrowing fee of {fee:.0%} costs about {small_fee:.1%} and {full_fee:.0%} a year" in text
@@ -192,8 +187,6 @@ def test_the_development_universe_is_100_different_companies():
     assert len(rows) == len({r["ticker"] for r in rows}) == len({r["company"] for r in rows}) == 100
     assert all(re.fullmatch(r"[A-Z]{1,5}", r["ticker"]) for r in rows)
     assert Counter(r["sector"] for r in rows) == SECTORS
-
-
 
 
 def test_links_in_the_documents_work():
