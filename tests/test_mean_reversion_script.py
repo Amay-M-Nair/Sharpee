@@ -61,7 +61,8 @@ def test_reversion_is_found():
     numbers, by_day = script.measure(*market(True))[script.INDEX]
     assert numbers["passing"] > 0.9 and numbers["endless"] < 0.15 and numbers["day_to_day"] < -0.03
     assert 4 < script.half_life(pd.DataFrame([numbers["b"]])).iloc[0, 0] < 7
-    assert (by_day.mean() > 0.03).all() and script.interval(by_day[script.DECIDES])[1] > 0
+    low = script.interval(by_day[script.DECIDES], script.average, script.TESTS)[1]
+    assert (by_day.mean() > 0.03).all() and low > 0
 
 
 @pytest.mark.parametrize("night, fits, after, words", [
@@ -112,13 +113,3 @@ def test_a_coin_turns_whole_days_around(monkeypatch):
     assert night.equals(nights.where(~turned, -nights))
     turned = other[0].fillna(0) != trades[0].fillna(0)
     assert 0.4 < turned.mean() < 0.6 and other.equals(trades.where(~turned, -trades))
-
-
-def test_the_interval_of_independent_days():
-    days = pd.Series(np.random.default_rng(0).normal(0.1, 1, 1000))
-    average, low, high = script.interval(pd.concat([days, pd.Series([np.nan] * 3)]))
-    error = days.std() / np.sqrt(1000)
-    assert average == days.mean() and [average - low, high - average] == pytest.approx([1.96 * error] * 2, rel=0.12)
-    long = pd.Series(np.repeat(days.to_numpy()[:100], 10))             # ten equal days in a row are worth less
-    average, low, high = script.interval(long)
-    assert high - low > 2.2 * 2 * 1.96 * long.std() / np.sqrt(1000)

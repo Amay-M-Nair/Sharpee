@@ -12,6 +12,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from sharpee.config import load_settings  # noqa: E402
+from sharpee.evaluation.metrics import average, interval  # noqa: E402
 from sharpee.features.ou_fit import corrected, half_life, plain_fit, s_score  # noqa: E402
 from sharpee.features.pca_residuals import monthly_factors, residuals  # noqa: E402
 from sharpee.gates import mean_reversion  # noqa: E402
@@ -90,15 +91,6 @@ def toss(run: int) -> dict[str, dict]:
     return {name: numbers | by_day.mean().to_dict() for name, (numbers, by_day) in found.items()}
 
 
-def interval(by_day: pd.Series) -> list[float]:
-    """The average over the days, and its interval from blocks of days drawn at random."""
-    days, block, samples = by_day.dropna().to_numpy(), TESTS.bootstrap_block_days, TESTS.bootstrap_samples
-    size = (samples, -(-len(days) // block), 1)
-    starts = np.random.default_rng(TESTS.seeds[0]).integers(0, len(days) - block + 1, size)
-    drawn = days[(starts + np.arange(block)).reshape(samples, -1)[:, :len(days)]].mean(axis=1)
-    return [days.mean(), *np.quantile(drawn, [(1 - TESTS.confidence) / 2, (1 + TESTS.confidence) / 2])]
-
-
 def compare(*market) -> dict:
     """The real market beside the noise runs."""
     real, found = measure(*market), {"real": {}, "noise": {}, "ranking": {}}
@@ -108,9 +100,10 @@ def compare(*market) -> dict:
         runs = pd.DataFrame([run[name] for run in noise])
         found["real"][name] = numbers
         found["noise"][name] = {what: values.quantile([0.5, 0.05, 0.95]).tolist() for what, values in runs.items()}
-        found["ranking"][name] = {what: interval(values) for what, values in by_day.items()}
+        found["ranking"][name] = {what: interval(values, average, TESTS) for what, values in by_day.items()}
     decides = real[INDEX][1][DECIDES]
-    found["years"] = {str(year): interval(values) for year, values in decides.groupby(decides.index.year)}
+    found["years"] = {str(year): interval(values, average, TESTS)
+                      for year, values in decides.groupby(decides.index.year)}
     return found | {"noise_runs": sorted(run[INDEX]["passing"] for run in noise)}
 
 

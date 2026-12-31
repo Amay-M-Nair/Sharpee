@@ -165,6 +165,8 @@ def test_pass_marks_match_the_specification():
     assert f"There are {tests.noise_runs} [noise runs]" in SPEC and f"their `b` {window} trading days later" in SPEC
     assert f"drawing blocks of {tests.bootstrap_block_days} days, {tests.bootstrap_samples:,} times" in SPEC
     assert f"{s.evaluation.random_books} random-signal books" in SPEC and g.engine.max_standard_errors == 2
+    first, last = s.evaluation.folds[0].validate
+    assert f"**The first result of OU (5.5)** uses all days of {first} and {last}" in SPEC
     assert f"{g.paper.days_in_a_row} trading days in a row" in SPEC
     low, high = g.paper.turnover_range
     assert f"the middle {high - low:.0%}" in SPEC

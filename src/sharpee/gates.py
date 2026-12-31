@@ -3,7 +3,9 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from math import sqrt
 from pathlib import Path
+from statistics import mean, stdev
 
 from .config import ROOT, Gates, load_settings
 from .ingestion.securities import members
@@ -70,6 +72,17 @@ def mean_reversion(found: dict, marks: Gates) -> list[Check]:
               f"{average:+.4f}, with an interval from {low:+.4f} to {high:+.4f}", low > gate.min_signal)]
 
 
+def engine(found: dict, marks: Gates) -> list[Check]:
+    tests, books, allowed = found["tests"], found["random"]["small"]["earned"], marks.engine.max_standard_errors
+    average, error = mean(books), stdev(books) / sqrt(len(books))
+    return [
+        Check("Every engine test passes", f"{tests['passed']} of {tests['passed'] + tests['failed']} pass",
+              tests["passed"] > 0 and not tests["failed"]),
+        Check(f"{len(books)} random-signal books make zero before costs on average, within {allowed:g} standard errors",
+              f"{average:+.2%} a year, {abs(average) / error:.1f} standard errors from zero",
+              abs(average) <= allowed * error)]
+
+
 @dataclass(frozen=True)
 class Gate:
     question: str
@@ -80,7 +93,8 @@ class Gate:
 GATES = {1: Gate("can free sources provide the required coverage?", "coverage", coverage),
          2: Gate("can the dataset be trusted and rebuilt?", "dataset", dataset),
          3: Gate("are the factors stable?", "pca", factors),
-         4: Gate("do residuals mean-revert?", "mean-reversion", mean_reversion)}
+         4: Gate("do residuals mean-revert?", "mean-reversion", mean_reversion),
+         5: Gate("can the engine be trusted?", "ou-baseline", engine)}
 
 
 def answer(number: int, runs: list[Record] | None = None, marks: Gates | None = None) -> tuple[bool, str]:

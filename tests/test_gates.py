@@ -104,6 +104,20 @@ def test_the_gate_of_mean_reversion(real, ranking, passed, result):
     assert answered[1].startswith("## Gate 4: do residuals mean-revert?")
 
 
+@pytest.mark.parametrize("average, failed, passed, result", [
+    (0.0019, 0, True, "| +0.19% a year, 1.9 standard errors from zero | Yes |"),
+    (-0.0021, 0, False, "| -0.21% a year, 2.1 standard errors from zero | **No** |"),
+    (0.0, 1, False, "| Every engine test passes | 40 of 41 pass | **No** |"),
+])
+def test_the_gate_of_the_engine(average, failed, passed, result):
+    spread = 0.001 * 10 * (99 / 100)**0.5                           # so that the standard error of 100 books is 0.1%
+    books = [average + side * spread for side in (-1, 1) for _ in range(50)]
+    found = {"tests": {"passed": 40, "failed": failed}, "random": {"small": {"earned": books}}}
+    answered = answer(5, [run(found, model="ou-baseline", universe="point_in_time")], MARKS)
+    assert answered[0] == passed and result in answered[1]
+    assert answered[1].startswith("## Gate 5: can the engine be trusted?")
+
+
 def test_the_newest_finished_run_counts():
     worse = changed("covered", "either", "2018", to=100)
     runs = [run(worse, 5), run(GOOD, 6), run(worse, 8, status="failed"), run(worse, 9, model="feasibility")]
@@ -132,7 +146,7 @@ def test_the_command(monkeypatch, capsys, tmp_path):
     assert cli.main(["gate", "1"]) == 0 and "Passed on 29 December 2026" in capsys.readouterr().out
     monkeypatch.setattr(gates, "all_runs", lambda: [run(changed("covered", "either", "2018", to=1))])
     assert cli.main(["gate", "1"]) == 1 and "gate 1 is not passed" in capsys.readouterr().err
-    assert cli.main(["gate", "5"]) == 1 and "software cannot answer gate 5 yet" in capsys.readouterr().err
+    assert cli.main(["gate", "6"]) == 1 and "software cannot answer gate 6 yet" in capsys.readouterr().err
 
 
 def test_the_answers_in_the_documents_are_what_software_gave():

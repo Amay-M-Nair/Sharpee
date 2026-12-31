@@ -399,6 +399,16 @@ are least settled. The base level is the same as in version 1.
 - **Only the point-in-time set is used on 2026.** The development stocks were chosen at the end of that year.
 - **Paper trading comes after that**, on days that have not happened yet.
 
+## How a result is measured
+
+- **In a year,** a profit or a cost is the average of all days times 252, as a share of the money in the book. So the parts add up.
+- **The Sharpe ratio** is the average daily result divided by its spread, times √252. Its 95% interval comes from drawing blocks of 10 days,
+  2,000 times.
+- **A day counts** for the year of its signal. At the start of a period, a book is empty, and it buys what the strategy wants on the first day.
+  The strategy itself has been running since January 2016.
+- **The first result of OU (5.5)** uses all days of 2020 and 2021 whose outcome is known without a price of 2022. The [gap](#periods) is not
+  needed there, because OU learns nothing from these years.
+
 ## Gates
 
 Each phase ends with a gate. The answer is written in `docs/gates.md` before the next phase starts. These pass marks were set
@@ -435,6 +445,16 @@ and First Republic Bank (28 April 2023).
   correcting there.
 - There are 100 [noise runs](#measuring-mean-reversion). Each goes through the whole pipeline, PCA included. *The ranking* is that of the first
   day from the next open, with its interval.
+
+**How Gate 5 is measured**
+
+- The engine tests are those of the [portfolio](../tests/test_portfolio.py), the [engine](../tests/test_engine.py) and the
+  [whole chain](../tests/test_whole_chain.py).
+- *A random book* follows the rule of OU, but gets random numbers instead of residuals. So it holds as many positions, for as long. For each
+  stock, a coin decides whether both sides are exchanged, because the rule holds longs longer than shorts. Without the coin, random books would
+  prefer one side, and what this side earns would look like a fault of the engine.
+- They are hedged and traded like those of OU, in 2020 and 2021. The yearly profit of the small books before costs decides. The standard error is
+  the spread between the books, divided by the root of their number.
 
 **Why these numbers.** The pass marks were set after a test on simulated data, with 5 factors, the same 100 stocks throughout, and
 the years 2016 to 2021 (run 0002). Both tests were repeated since.
@@ -546,3 +566,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 31 December 2026 | The portfolio is defined: what a strategy hands over, who gets one of the 15 places, the hedge with equal sides, how the limits are kept, share classes, and why turnover, liquidity and sectors have no limit | D4 left it open. Written before a book was calculated on real prices, and tried on simulated markets only (run 0017) |
 | 31 December 2026 | How a book is traded: from the present size of each position, and what happens without an opening price, with a company that leaves the market, and with the last days | They were left open. Version 1 ignored that positions change their size with their prices |
 | 31 December 2026 | Costs are defined: what each is paid for, and that they are paid from the money in the book. Cash earns no interest, and every stock can be sold short, unless it is listed. The levels are the same | They were left open. An account in shares and dollars showed that sizes are a little off if costs and dividends are not taken from the money at once |
+| 1 January 2027 | How a result is measured, what a random book is, and which tests Gate 5 counts. The pass marks are the same | They were left open. Written before any profit was calculated on real prices, and tried on simulated markets only |
