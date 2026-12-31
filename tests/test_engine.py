@@ -38,6 +38,12 @@ def test_three_days_worked_out_by_hand():
                    "06-07 C 20 +40%"]
 
 
+def test_rounding_is_not_a_trade():
+    opens = pd.DataFrame(50.0, OPENS.index, ["A"])
+    found = backtest(pd.DataFrame({"A": [0.3, 0.1 + 0.2, 0.3]}, OPENS.index[:3]), *openings(listed(opens), NOTHING))
+    assert (found.trades["A"] != 0).all() and len(found.log(opens)) == 1
+
+
 def test_a_fill_before_its_signal_is_an_error():
     opens, moves = openings(listed(OPENS), NOTHING)
     with pytest.raises(EngineError, match="after the close of 2021-07-01 cannot be filled at an opening before"):

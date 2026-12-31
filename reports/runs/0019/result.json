@@ -1,0 +1,54 @@
+{
+  "run": 19,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-31T00:17:39+00:00",
+  "metrics": {
+    "usual_move_of_a_night": 0.003916062008167243,
+    "full": {
+      "days": 1509,
+      "trades": 149679,
+      "missed": 55,
+      "missed_because_the_company_left": 11,
+      "days_with_a_missed_trade": 20,
+      "days_with_a_position_that_stays": 9,
+      "largest_missed": 0.04971707976547129,
+      "then": {
+        "largest_net": 0.05604439881854896,
+        "largest_total": 1.012576800750032,
+        "largest_company": 0.08723573290360598,
+        "largest_factor_risk": 0.00538765435523605,
+        "usual_net": 0.004361105081682399,
+        "usual_factor_risk": 0.000978107179371079
+      },
+      "otherwise": {
+        "largest_net": 7.259817746962938e-16,
+        "largest_factor_risk": 8.999226026843582e-17
+      }
+    },
+    "small": {
+      "days": 1509,
+      "trades": 20556,
+      "missed": 10,
+      "missed_because_the_company_left": 3,
+      "days_with_a_missed_trade": 8,
+      "days_with_a_position_that_stays": 5,
+      "largest_missed": 0.1,
+      "then": {
+        "largest_net": 0.0918751475234715,
+        "largest_total": 0.8806256198233423,
+        "largest_company": 0.1,
+        "largest_factor_risk": 0.01106071716318547,
+        "usual_net": 0.023714385053212942,
+        "usual_factor_risk": 0.003948252531089586
+      },
+      "otherwise": {
+        "largest_net": 5.273559366969494e-16,
+        "largest_factor_risk": 1.3484749757036833e-16
+      }
+    }
+  },
+  "tables": {},
+  "start_checksum": "51568a90c9147ba1debb9a8e016680f7c7f064c8ea54f9d645dfca76ebd1c7fb",
+  "checksum": "5bb989bef5a3e42220e7df2f209fd3d4f3458ca581b15883702237856c0e9d30"
+}

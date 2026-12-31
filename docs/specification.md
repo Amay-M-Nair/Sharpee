@@ -334,9 +334,12 @@ At the next [opening auction](#timing), the weights become trades. The engine th
   stay in the book.
 - **Without an opening price,** the old position stays. Nothing else changes, because all others are traded in the same auctions. So until the
   next opening, the hedge and the limits can be off. What this position earns counts on the day on which its next opening price is known.
+  From 2016 to 2021, that happened to 10 of 20,556 trades in the small book of OU, on 8 of 1,509 days. On the worst one, in January 2018, the
+  book was 9% net short (run 0019,
+  [program](https://github.com/Amay-M-Nair/Sharpee/blob/2253b21f543b369009f8c3dcc1b245277931740c/scripts/count_fills.py)).
 - **A company that leaves the market** turns into cash on the first day without trading. The signal of its last day is not filled any more.
 - **The number of shares** follows from the opening price itself. A real order has to name it shortly before, so each position would be off by
-  the move of that night.
+  the move of that night, usually 0.4%.
 - **The last two days** of the data are left out, because nobody knows yet what their signals bring.
 - **Every trade is logged,** with the day of its signal, and the day and price of its fill. A fill before its signal stops the program.
 

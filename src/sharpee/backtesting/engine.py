@@ -22,7 +22,7 @@ class Backtest:
     def log(self, opens: pd.DataFrame) -> pd.DataFrame:
         """Every trade. It is decided after the close of the signal day, and filled at the opening of the fill day."""
         traded = self.trades.to_numpy()
-        row, company = np.nonzero(traded)
+        row, company = np.nonzero(np.abs(traded) > 1e-9)                    # less is only rounding
         prices = opens.loc[self.fills, self.trades.columns].to_numpy()
         return pd.DataFrame({"signal": self.trades.index[row], "fill": self.fills[row], "price": prices[row, company],
                              "security": self.trades.columns[company], "traded": traded[row, company]})

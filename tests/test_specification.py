@@ -88,6 +88,16 @@ def test_what_is_said_about_the_real_books_equals_the_run_it_names():
            f"${found['least_dollars']['day'] / 1e6:.0f} million a day (run 0018," in text
 
 
+def test_what_is_said_about_trades_equals_the_run_it_names():
+    text = " ".join(section("The portfolio").split())
+    found = open_run(int(re.search(r"\(run (\d{4}), \[program\]\(\S+/count_fills", text)[1])).metrics
+    small = found["small"]
+    assert f"happened to {small['missed']} of {small['trades']:,} trades in the small book of OU, on " \
+           f"{small['days_with_a_missed_trade']} of {small['days']:,} days" in text
+    assert f"the book was {small['then']['largest_net']:.0%} net short" in text
+    assert f"the move of that night, usually {found['usual_move_of_a_night']:.1%}" in text
+
+
 def test_no_phase_starts_before_the_last_gate_is_passed_or_the_author_goes_on():
     plan, gates = ((ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("overhaul_plan.md", "gates.md"))
     answers, phases = (re.findall(rf"^## {what} (\d): (.*?)(?=^## |\Z)", page, re.M | re.S)
