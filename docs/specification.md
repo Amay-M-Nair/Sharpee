@@ -325,6 +325,21 @@ only makes everything larger, the gain and the risk.
 - *Sectors* are only watched. Each company has one label for all years, from general knowledge, in the eight groups of the development set
   ([`sectors.csv`](../configs/sectors.csv)).
 
+### How a book is traded
+
+At the next [opening auction](#timing), the weights become trades. The engine that does this knows nothing about the strategy behind them.
+
+- **From its present size.** Between two openings, positions change their size with their prices, and so does the money in the book. At each
+  opening, every stock is traded from the size that it has by then to its new weight, as a share of the money of that moment. Gains and losses
+  stay in the book.
+- **Without an opening price,** the old position stays. Nothing else changes, because all others are traded in the same auctions. So until the
+  next opening, the hedge and the limits can be off. What this position earns counts on the day on which its next opening price is known.
+- **A company that leaves the market** turns into cash on the first day without trading. The signal of its last day is not filled any more.
+- **The number of shares** follows from the opening price itself. A real order has to name it shortly before, so each position would be off by
+  the move of that night.
+- **The last two days** of the data are left out, because nobody knows yet what their signals bring.
+- **Every trade is logged,** with the day of its signal, and the day and price of its fill. A fill before its signal stops the program.
+
 ## Costs
 
 These are assumptions, not quotes from a broker. Every strategy pays the same, and the main result uses `base`.
@@ -509,3 +524,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 31 December 2026 | The first return to 3.3: 56 settings, judged by the ranking of Gate 4, with intervals that hold for all of them at once. The pass marks are the same | The author's decision after Gate 4. Written before any of them was measured, except the old one, which Gate 4 had tested, and tried on markets of pure noise only |
 | 31 December 2026 | Phase 5 starts although Gate 4 is not passed. No rule, period or pass mark changed | The author's [decision D11](overhaul_plan.md#decisions) |
 | 31 December 2026 | The portfolio is defined: what a strategy hands over, who gets one of the 15 places, the hedge with equal sides, how the limits are kept, share classes, and why turnover, liquidity and sectors have no limit | D4 left it open. Written before a book was calculated on real prices, and tried on simulated markets only (run 0017) |
+| 31 December 2026 | How a book is traded: from the present size of each position, and what happens without an opening price, with a company that leaves the market, and with the last days | They were left open. Version 1 ignored that positions change their size with their prices |

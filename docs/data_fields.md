@@ -172,6 +172,24 @@ first two tables that `books` takes are what a strategy hands over. A row is dec
 `watched` has a row for each day too: the `total` and `net` exposure, the largest one to a `company` and to a `factor`, the number of `stocks`, and
 the net exposure to each sector.
 
+## A book through time
+
+```python
+opens, moves = openings(market.data.prices, market.data.actions)      # from sharpee.preprocessing.returns
+found = backtest(small, opens, moves)                    # from sharpee.backtesting.engine
+trades = found.log(opens)
+```
+
+On the row of a day, `opens` has the price of each company's opening auction, and `moves` the [total return](data_checks.md#returns) since the one before.
+`found` is what happened to the book, by the [rules](specification.md#how-a-book-is-traded) of the specification. Its tables have a row for each
+signal day, and their sizes are shares of the money in the book at the opening after it:
+
+- `held` is the book after that opening, and `trades` is what was bought for it, or sold if it is below zero.
+- `earned` is the book's return from there to the next opening, before costs.
+- `fills` has the days of these openings.
+
+`log` lists every trade with the days of its signal and its fill, its price and its size.
+
 ## Where everything is
 
 | In `data/` | Contents | Public? |

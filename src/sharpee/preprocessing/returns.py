@@ -40,6 +40,12 @@ def trade_returns(prices: pd.DataFrame, actions: pd.DataFrame) -> pd.DataFrame:
     return _by_day(prices, actions, lambda own, events: total_returns(own["open"], events).shift(-1)).shift(-1)
 
 
+def openings(prices: pd.DataFrame, actions: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """By day and company: the price of the opening auction, and the return since the last one."""
+    return (_by_day(prices, actions, lambda own, _: own["open"]),
+            _by_day(prices, actions, lambda own, events: total_returns(own["open"], events)))
+
+
 def night_returns(prices: pd.DataFrame, actions: pd.DataFrame) -> pd.DataFrame:
     """By day and company: the part of the return up to that day's close that is over at its open."""
     def night(own: pd.DataFrame, events: pd.DataFrame) -> pd.Series:
