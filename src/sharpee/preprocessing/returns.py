@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -40,10 +41,20 @@ def trade_returns(prices: pd.DataFrame, actions: pd.DataFrame) -> pd.DataFrame:
     return _by_day(prices, actions, lambda own, events: total_returns(own["open"], events).shift(-1)).shift(-1)
 
 
-def openings(prices: pd.DataFrame, actions: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """By day and company: the price of the opening auction, and the return since the last one."""
-    return (_by_day(prices, actions, lambda own, _: own["open"]),
-            _by_day(prices, actions, lambda own, events: total_returns(own["open"], events)))
+class Openings(NamedTuple):
+    """The opening auctions, by day and company."""
+
+    price: pd.DataFrame
+    move: pd.DataFrame                     # the total return since the last one
+    cash: pd.DataFrame                     # the part of it that was paid out, such as a dividend
+
+
+def openings(prices: pd.DataFrame, actions: pd.DataFrame) -> Openings:
+    def cash(own: pd.DataFrame, events: pd.DataFrame) -> pd.Series:
+        price = own["open"].dropna()
+        return given(events, price.index)["cash"] / price.shift()
+    return Openings(*(_by_day(prices, actions, table) for table in (
+        lambda own, _: own["open"], lambda own, events: total_returns(own["open"], events), cash)))
 
 
 def night_returns(prices: pd.DataFrame, actions: pd.DataFrame) -> pd.DataFrame:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..config import DATA, Settings, load_settings
+from ..config import DATA, ConfigError, Settings, load_settings
 from ..ingestion.securities import development, members
 from ..registry import DEVELOPMENT, INDEX_MEMBERS, POINT_IN_TIME, RegistryError
 from ..validation.calendar import sessions
@@ -53,10 +53,15 @@ def choose(prices: pd.DataFrame, universe: str, settings: Settings, before: int 
     return monthly.loc[first:]
 
 
-def tradable(chosen: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:
-    """The chosen companies of each day, without those that have no closing price, as after they left the market."""
+def tradable(chosen: pd.DataFrame, prices: pd.DataFrame, settings: Settings) -> pd.DataFrame:
+    """The chosen companies of each day, without those that have no closing price, as after they left the market, and
+    without those that cannot be sold short, because the hedge can turn any position into a short one."""
+    barred = [*settings.portfolio.not_shortable]
+    if unknown := {*barred} - {*chosen.columns}:
+        raise ConfigError(f"portfolio.yaml: not_shortable has {', '.join(sorted(unknown))}, unknown in the data")
     close = prices.pivot(index="date", columns="security", values="close")
-    return chosen & close.notna().reindex(index=chosen.index, columns=chosen.columns, fill_value=False)
+    can = chosen & close.notna().reindex(index=chosen.index, columns=chosen.columns, fill_value=False)
+    return can & ~can.columns.isin(barred)
 
 
 def in_index(days: pd.DatetimeIndex, companies: pd.Index) -> pd.DataFrame:

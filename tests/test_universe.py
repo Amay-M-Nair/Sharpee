@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sharpee.config import load_settings
+from sharpee.config import ConfigError, load_settings
 from sharpee.ingestion.securities import development
 from sharpee.preprocessing import universe
 from sharpee.preprocessing.universe import Market, choose, coverage, tradable
@@ -95,10 +95,20 @@ def test_a_company_that_left_the_market_is_still_chosen_but_cannot_be_held():
     def leaves(close, volume):
         close.loc[DAYS[DAYS > "2021-04-15"], "MSFT"] = np.nan
     table = choose(market(leaves), POINT_IN_TIME, SETTINGS)
-    can = tradable(table, market(leaves))
+    can = tradable(table, market(leaves), SETTINGS)
     april = table.loc[APRIL].index
     assert table.loc[april, "MSFT"].all() and can.loc[april, "MSFT"].tolist() == (april <= "2021-04-15").tolist()
     assert can.drop(columns="MSFT").equals(table.drop(columns="MSFT"))
+
+
+def test_a_stock_that_nobody_lends_cannot_be_held():
+    def barred(**stocks):
+        return replace(SETTINGS, portfolio=replace(SETTINGS.portfolio, not_shortable=stocks))
+    table = choose(market(), POINT_IN_TIME, SETTINGS)
+    can = tradable(table, market(), barred(AAPL="an example"))
+    assert table["AAPL"].any() and not can["AAPL"].any() and can["MSFT"].equals(table["MSFT"])
+    with pytest.raises(ConfigError, match="not_shortable has APPL, unknown in the data"):
+        tradable(table, market(), barred(APPL="a typing error"))
 
 
 def test_the_development_stocks_are_always_the_same_if_they_have_prices():

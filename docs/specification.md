@@ -329,9 +329,9 @@ only makes everything larger, the gain and the risk.
 
 At the next [opening auction](#timing), the weights become trades. The engine that does this knows nothing about the strategy behind them.
 
-- **From its present size.** Between two openings, positions change their size with their prices, and so does the money in the book. At each
-  opening, every stock is traded from the size that it has by then to its new weight, as a share of the money of that moment. Gains and losses
-  stay in the book.
+- **From its present size.** Between two openings, positions change their size with their prices, and so does the money in the book. Dividends are
+  paid in cash. At each opening, every stock is traded from the size that it has by then to its new weight, as a share of the money of that
+  moment. Gains, losses and [costs](#costs) stay in the book.
 - **Without an opening price,** the old position stays. Nothing else changes, because all others are traded in the same auctions. So until the
   next opening, the hedge and the limits can be off. What this position earns counts on the day on which its next opening price is known.
   From 2016 to 2021, that happened to 10 of 20,556 trades in the small book of OU, on 8 of 1,509 days. On the worst one, in January 2018, the
@@ -358,7 +358,24 @@ These are assumptions, not quotes from a broker. Every strategy pays the same, a
 
 The 5 bps are commission 0.5, spread 1.5 and slippage 3.0. Most of it is slippage, because we trade at the open, when prices
 are least settled. The base level is the same as in version 1.
-About half of the book is short, so a borrowing fee of 10% costs roughly 5% of the book per year.
+
+| Cost | Paid for |
+|---|---|
+| Commission, spread, slippage, market impact | Each dollar that is bought or sold, at the opening |
+| Borrowing | The value of all short positions, those of the hedge included. Each trading day costs 1/252 of the yearly fee |
+| Financing | What the book holds beyond its own money. The limits allow none, so the rate is 0 |
+
+- **Paid from the money in the book.** The next trades are sized by what is left. What a book brings is exactly what it earned, minus each of
+  these costs.
+- **In a year:** the small book of OU trades 30% of its money a day (run 0018). At 5 bps, that is 3.8% a year. A third of its money is short, and
+  half of the money in the full book. So a borrowing fee of 10% costs about 3.4% and 5% a year.
+- **Market impact** is 0 in most scenarios, because our orders are small: in the middle 0.2% of what is usually traded in the opening auction of
+  the stock, and 7% at most.
+- **Every stock can be sold short.** That is an assumption, and every report has to repeat it, because no free source knows which stocks nobody
+  lent in the past. A stock that is listed under `not_shortable` in [`portfolio.yaml`](../configs/portfolio.yaml) is in neither book, because the
+  hedge can turn any position into a short one.
+- **Cash earns no interest.** So a result is what the book brings beyond interest, and no interest is subtracted in a Sharpe ratio.
+- **Without costs,** the shares of a company that leaves the market turn into cash. At the end of a test, nothing is sold.
 
 ## Periods
 
@@ -528,3 +545,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 31 December 2026 | Phase 5 starts although Gate 4 is not passed. No rule, period or pass mark changed | The author's [decision D11](overhaul_plan.md#decisions) |
 | 31 December 2026 | The portfolio is defined: what a strategy hands over, who gets one of the 15 places, the hedge with equal sides, how the limits are kept, share classes, and why turnover, liquidity and sectors have no limit | D4 left it open. Written before a book was calculated on real prices, and tried on simulated markets only (run 0017) |
 | 31 December 2026 | How a book is traded: from the present size of each position, and what happens without an opening price, with a company that leaves the market, and with the last days | They were left open. Version 1 ignored that positions change their size with their prices |
+| 31 December 2026 | Costs are defined: what each is paid for, and that they are paid from the money in the book. Cash earns no interest, and every stock can be sold short, unless it is listed. The levels are the same | They were left open. An account in shares and dollars showed that sizes are a little off if costs and dividends are not taken from the money at once |

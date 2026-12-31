@@ -82,6 +82,7 @@ class Portfolio:
     stocks: int = limits(low=2, high=500)
     max_weight: float = limits(above=0, high=1)
     max_gross: float = limits(above=0, high=1)
+    not_shortable: dict[str, str] = limits()
 
 
 @dataclass(frozen=True)

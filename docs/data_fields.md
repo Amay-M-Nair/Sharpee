@@ -160,7 +160,7 @@ All four are tables like `left`. On the row of day `t` is what the 60 days that 
 ## The two books
 
 ```python
-stocks = tradable(chosen, market.data.prices)            # from sharpee.preprocessing.universe
+stocks = tradable(chosen, market.data.prices, settings)  # from sharpee.preprocessing.universe
 full, small = books(held, score.abs(), stocks, factors, settings)     # from sharpee.portfolio.construction
 watched = exposures(small, factors)
 ```
@@ -175,18 +175,21 @@ the net exposure to each sector.
 ## A book through time
 
 ```python
-opens, moves = openings(market.data.prices, market.data.actions)      # from sharpee.preprocessing.returns
-found = backtest(small, opens, moves)                    # from sharpee.backtesting.engine
-trades = found.log(opens)
+auctions = openings(market.data.prices, market.data.actions)     # from sharpee.preprocessing.returns
+found = backtest(small, auctions, settings.costs.base)   # from sharpee.backtesting.engine
+trades = found.log()
 ```
 
-On the row of a day, `opens` has the price of each company's opening auction, and `moves` the [total return](data_checks.md#returns) since the one before.
-`found` is what happened to the book, by the [rules](specification.md#how-a-book-is-traded) of the specification. Its tables have a row for each
-signal day, and their sizes are shares of the money in the book at the opening after it:
+`auctions` has three tables with a row for each day: the `price` of each company's opening auction, `move`, which is the
+[total return](data_checks.md#returns) since the one before, and `cash`, the part of it that was paid out, such as a dividend. The last argument is a
+[cost scenario](specification.md#costs). With `settings.costs.scenarios["late"]`, everything is filled a day later.
+
+`found` is what happened to the book, by the [rules](specification.md#how-a-book-is-traded) of the specification. It has a row for each signal day, and
+its numbers are shares of the money in the book at the opening after it:
 
 - `held` is the book after that opening, and `trades` is what was bought for it, or sold if it is below zero.
-- `earned` is the book's return from there to the next opening, before costs.
-- `fills` has the days of these openings.
+- `earned` is what the book brought from there to the next opening, `costs` has a column for each kind of cost, and `net` is what is left.
+- `fills` has the days of these openings, and `prices` their prices.
 
 `log` lists every trade with the days of its signal and its fill, its price and its size.
 

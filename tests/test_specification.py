@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
+from sharpee.config import load_settings
 from sharpee.ingestion.securities import members, members_on
 from sharpee.registry import DEVELOPMENT_LABEL, open_run
 
@@ -96,6 +97,20 @@ def test_what_is_said_about_trades_equals_the_run_it_names():
            f"{small['days_with_a_missed_trade']} of {small['days']:,} days" in text
     assert f"the book was {small['then']['largest_net']:.0%} net short" in text
     assert f"the move of that night, usually {found['usual_move_of_a_night']:.1%}" in text
+
+
+def test_what_is_said_about_costs_equals_the_run_it_names():
+    text, costs = " ".join(section("Costs").split()), load_settings().costs
+    found = open_run(int(re.search(r"\(run (\d{4})\)", text)[1])).metrics
+    small, full = found["small"], found["full"]
+    assert f"trades {small['traded_a_day']:.0%} of its money a day" in text
+    yearly = small["traded_a_day"] * costs.base.trading_bps / 10_000 * 252
+    assert f"At {costs.base.trading_bps:g} bps, that is {yearly:.1%} a year" in text
+    fee = costs.scenarios["extreme_borrow"].borrow_per_year
+    small_fee, full_fee = (book["invested"][2] / 2 * fee for book in (small, full))
+    assert f"a borrowing fee of {fee:.0%} costs about {small_fee:.1%} and {full_fee:.0%} a year" in text
+    middle, _, most = small["trades_of_usual"]["opening auction"]
+    assert f"in the middle {middle:.1%} of what is usually traded" in text and f"and {most:.0%} at most" in text
 
 
 def test_no_phase_starts_before_the_last_gate_is_passed_or_the_author_goes_on():

@@ -14,7 +14,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 3 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 4 |
-| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 2 |
+| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 3 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
 | [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report, final test on 2026 | 6 | 0 |
 | [8. Dashboard and paper trading](#phase-8-dashboard-and-paper-trading) | M6 | Dashboard, live paper record | 3 | 0 |
@@ -189,11 +189,13 @@ Phase 5 (D11).
   - *Done when:* a three-day example by hand matches, and a fill before its signal raises an error.
   - *Result:* both are [tests](../tests/test_engine.py), beside an account in shares and dollars that comes to the same. The
     [rules](specification.md#how-a-book-is-traded) also say how rarely a trade has no opening price.
-- [ ] **5.3 Costs** · `src/sharpee/backtesting/costs.py`
-  - [ ] Separate settings for commission, spread, slippage, market impact, borrow fee and financing.
-  - [ ] A list of stocks that cannot be shorted. Free history does not exist, so reports state that assumption.
-  - [ ] A switch for one extra day of delay.
+- [x] **5.3 Costs** · `src/sharpee/backtesting/costs.py`
+  - [x] Separate settings for commission, spread, slippage, market impact, borrow fee and financing.
+  - [x] A list of stocks that cannot be shorted. Free history does not exist, so reports state that assumption.
+  - [x] A switch for one extra day of delay.
   - *Done when:* the parts add up exactly to the difference between gross and net profit.
+  - *Result:* the engine pays them by these [rules](specification.md#costs), and an [account in shares and dollars](../tests/test_engine.py) has the
+    same money after costs, in every scenario.
 - [ ] **5.4 Engine validation** · `tests/`
   - [ ] One test for each of the proposal's eight points: look-ahead, timing, positions, turnover, costs, delistings,
     exposure limits and missing data.

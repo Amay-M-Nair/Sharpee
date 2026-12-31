@@ -50,26 +50,26 @@ def test_a_day_without_a_price_passes_its_payment_on():
 
 
 # signal: the return up to that close, and night: its part up to the open. trade: what a trade decided after it earns.
-# since: the return up to that open since the one before, so it has the same numbers as trade, on the day they are known
+# since: the same as trade, but on the day of the open on which it is known, and cash: the part of it that was paid out
 WORKED_OUT = pd.DataFrame([
     # 2 for 1 on 6 July, and $1 on 7 July. 5 July is a holiday
-    ("PAYS", "2021-07-01", 90.00, 100.0, None, None, 0.05, None),                  # filled at 100, sold for 2 x 52.50
-    ("PAYS", "2021-07-02", 100.0, 110.0, 0.10, 0.00, -0.10, 100 / 90 - 1),         # filled at 52.50, sold for 46.25 + 1
-    ("PAYS", "2021-07-06", 52.50, 44.00, -0.20, 2 * 52.50 / 110 - 1, 0.20, 0.05),  # signal: 2 x 44 after 110
-    ("PAYS", "2021-07-07", 46.25, 54.00, 0.25, (46.25 + 1) / 44 - 1, -0.40, -0.10),  # signal: 54 + 1 after 44
-    ("PAYS", "2021-07-08", 55.50, 48.60, -0.10, 55.50 / 54 - 1, None, 0.20),       # filled at 33.30, and then?
-    ("PAYS", "2021-07-09", 33.30, 51.03, 0.05, 33.30 / 48.60 - 1, None, -0.40),
+    ("PAYS", "2021-07-01", 90.00, 100.0, None, None, 0.05, None, None),            # filled at 100, sold for 2 x 52.50
+    ("PAYS", "2021-07-02", 100.0, 110.0, 0.10, 0.00, -0.10, 100 / 90 - 1, 0),      # filled at 52.50, sold for 46.25 + 1
+    ("PAYS", "2021-07-06", 52.50, 44.00, -0.20, 2 * 52.50 / 110 - 1, 0.20, 0.05, 0),               # 2 x 44 after 110
+    ("PAYS", "2021-07-07", 46.25, 54.00, 0.25, (46.25 + 1) / 44 - 1, -0.40, -0.10, 1 / 52.50),     # 54 + 1 after 44
+    ("PAYS", "2021-07-08", 55.50, 48.60, -0.10, 55.50 / 54 - 1, None, 0.20, 0),    # filled at 33.30, and then?
+    ("PAYS", "2021-07-09", 33.30, 51.03, 0.05, 33.30 / 48.60 - 1, None, -0.40, 0),
     # $1 on 6 July. On 8 July, $5.50 and half a new share for each old one, and on 9 July $44 for each of those
-    ("LEAVES", "2021-07-01", 14.00, 14.00, None, None, 0.15, None),                # filled at 20, sold for 22 + 1
-    ("LEAVES", "2021-07-02", 20.00, 17.50, 0.25, 20 / 14 - 1, None, 20 / 14 - 1),  # cannot be filled
-    ("LEAVES", "2021-07-06", None, 20.00, 0.20, None, 0.25, None),                 # filled at 22, brought 44 / 2 + 5.50
-    ("LEAVES", "2021-07-07", 22.00, 25.00, 0.25, 22 / 20 - 1, None, 0.15),
-    ("LEAVES", "2021-07-08", None, 40.00, 0.02, None, None, None),
-    ("LEAVES", "2021-07-09", None, None, 0.10, None, None, 0.25),
+    ("LEAVES", "2021-07-01", 14.00, 14.00, None, None, 0.15, None, None),          # filled at 20, sold for 22 + 1
+    ("LEAVES", "2021-07-02", 20.00, 17.50, 0.25, 20 / 14 - 1, None, 20 / 14 - 1, 0),               # cannot be filled
+    ("LEAVES", "2021-07-06", None, 20.00, 0.20, None, 0.25, None, None),           # filled at 22, brought 44 / 2 + 5.50
+    ("LEAVES", "2021-07-07", 22.00, 25.00, 0.25, 22 / 20 - 1, None, 0.15, 1 / 20),
+    ("LEAVES", "2021-07-08", None, 40.00, 0.02, None, None, None, None),
+    ("LEAVES", "2021-07-09", None, None, 0.10, None, None, 0.25, None),
     # Without any opening price, as before 2016
-    ("OLD", "2021-07-01", None, 10.00, None, None, None, None),
-    ("OLD", "2021-07-02", None, 11.00, 0.10, None, None, None),
-], columns=["security", "date", "open", "close", "signal", "night", "trade", "since"]).astype({"date": DAY})
+    ("OLD", "2021-07-01", None, 10.00, None, None, None, None, None),
+    ("OLD", "2021-07-02", None, 11.00, 0.10, None, None, None, None),
+], columns=["security", "date", "open", "close", "signal", "night", "trade", "since", "cash"]).astype({"date": DAY})
 EVENTS = pd.DataFrame([
     ("PAYS", "2021-07-06", "split", 2.0), ("PAYS", "2021-07-07", "dividend", 1.0),
     ("LEAVES", "2021-07-06", "dividend", 1.0), ("LEAVES", "2021-07-08", "split", 0.5),
@@ -79,7 +79,8 @@ EVENTS = pd.DataFrame([
 
 @pytest.mark.parametrize("returns, column", [
     (signal_returns, "signal"), (night_returns, "night"), (trade_returns, "trade"),
-    (lambda *tables: openings(*tables)[0], "open"), (lambda *tables: openings(*tables)[1], "since")])
+    (lambda *tables: openings(*tables).price, "open"), (lambda *tables: openings(*tables).move, "since"),
+    (lambda *tables: openings(*tables).cash, "cash")])
 def test_all_companies_by_day_worked_out_by_hand(returns, column):
     right = WORKED_OUT.pivot(index="date", columns="security", values=column)
     found = returns(WORKED_OUT.dropna(subset="close"), EVENTS)
