@@ -157,41 +157,35 @@ All four are tables like `left`. On the row of day `t` is what the 60 days that 
 - `b` is for reports, and `half_life(b)` turns it into days. It is empty only if one of the residuals is missing. A price that does not return
   to its mean has a `b` of 1 instead.
 
-## The two books
+## From prices to money
 
 ```python
-stocks = tradable(chosen, market.data.prices, settings)  # from sharpee.preprocessing.universe
-full, small = books(held, score.abs(), stocks, factors, settings)     # from sharpee.portfolio.construction
-watched = exposures(small, factors)
-```
-
-Both books are tables like `held`, with the weights that the [specification](specification.md#the-portfolio) defines, as shares of the book. The
-first two tables that `books` takes are what a strategy hands over. A row is decided after its day's close, so it belongs to the same row of
-`trades`.
-
-`watched` has a row for each day too: the `total` and `net` exposure, the largest one to a `company` and to a `factor`, the number of `stocks`, and
-the net exposure to each sector.
-
-## A book through time
-
-```python
-auctions = openings(market.data.prices, market.data.actions)     # from sharpee.preprocessing.returns
-found = backtest(small, auctions, settings.costs.base)   # from sharpee.backtesting.engine
+ready = prepare(market.data.prices, market.data.actions, settings)     # from sharpee.backtesting.prepare
+wanted, strength = signals(ready.left, ready.chosen, settings)         # from sharpee.strategies.ou
+full, small = books(wanted, strength, ready.stocks, ready.factors, settings)     # from sharpee.portfolio.construction
+watched = exposures(small, ready.factors)
+found = backtest(small, ready.openings, settings.costs.base)           # from sharpee.backtesting.engine
 trades = found.log()
 ```
 
-`auctions` has three tables with a row for each day: the `price` of each company's opening auction, `move`, which is the
-[total return](data_checks.md#returns) since the one before, and `cash`, the part of it that was paid out, such as a dividend. The last argument is a
-[cost scenario](specification.md#costs). With `settings.costs.scenarios["late"]`, everything is filled a day later.
+These are all steps from the prices to a result. The first line does what the sections above describe, and it is the same for every strategy. Each
+strategy has its own `signals`. [Tests](../tests/test_whole_chain.py) run these lines on an invented market, for the eight points of the proposal.
 
-`found` is what happened to the book, by the [rules](specification.md#how-a-book-is-traded) of the specification. It has a row for each signal day, and
-its numbers are shares of the money in the book at the opening after it:
+- `ready` has the `chosen` stocks of each month, the `stocks` among them that can be held on a day, the `factors`, the residuals `left`, and the
+  `openings`: the `price` of each opening auction, `move`, which is the [total return](data_checks.md#returns) since the one before, and `cash`, the part of
+  it that was paid out, such as a dividend.
+- `wanted` and `strength` are what a strategy hands over: its positions, and how strong the signals behind them are.
+- `full` and `small` are the weights of the [two books](specification.md#the-portfolio), as shares of their money. A row is decided after its day's
+  close, so it belongs to the same row of `trade_returns`.
+- `watched` has for each day the `total` and `net` exposure, the largest one to a `company` and to a `factor`, the number of `stocks`, and the net
+  exposure to each sector.
+- `found` is what happened to the book, by these [rules](specification.md#how-a-book-is-traded) and with these [costs](specification.md#costs). It has a row
+  for each signal day, and its numbers are shares of the money in the book at the opening after it. `held` is the book after that opening, and `trades`
+  what was bought for it, or sold if it is below zero. `earned` is what it brought until the next opening, `costs` has a column for each kind of
+  cost, and `net` is what is left. `fills` has the days of these openings, and `prices` their prices.
+- `log` lists every trade with the days of its signal and its fill, its price and its size.
 
-- `held` is the book after that opening, and `trades` is what was bought for it, or sold if it is below zero.
-- `earned` is what the book brought from there to the next opening, `costs` has a column for each kind of cost, and `net` is what is left.
-- `fills` has the days of these openings, and `prices` their prices.
-
-`log` lists every trade with the days of its signal and its fill, its price and its size.
+With `settings.costs.scenarios["late"]`, everything is filled a day later.
 
 ## Where everything is
 

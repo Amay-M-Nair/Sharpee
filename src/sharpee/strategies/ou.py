@@ -4,6 +4,14 @@ import numpy as np
 import pandas as pd
 
 from ..config import Settings
+from ..features.ou_fit import s_score
+
+
+def signals(left: pd.DataFrame, chosen: pd.DataFrame, settings: Settings) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """What the strategy hands over, from the first decision on: the positions that it wants, and how strong the signals
+    behind them are."""
+    score = s_score(left, settings).loc[pd.Timestamp(settings.data.first_decision_date):]
+    return positions(score, chosen, settings), score.abs()
 
 
 def positions(score: pd.DataFrame, chosen: pd.DataFrame, settings: Settings) -> pd.DataFrame:

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import numpy as np
@@ -6,7 +7,7 @@ import pytest
 
 from sharpee.config import load_settings
 from sharpee.features.ou_fit import s_score
-from sharpee.strategies.ou import positions
+from sharpee.strategies.ou import positions, signals
 from sharpee.validation.calendar import sessions
 
 REAL = load_settings()
@@ -44,3 +45,15 @@ def test_changing_every_later_residual_changes_no_position_until_then(cut):
     held, again = (positions(s_score(table, REAL), chosen, REAL) for table in (left, changed))
     assert held[~later].equals(again[~later]) and held[~later].any(axis=None)
     assert not held[later].equals(again[later])
+
+
+def test_the_strategy_decides_nothing_before_the_first_decision():
+    first = pd.Timestamp(2021, 2, 1)
+    settings = replace(REAL, data=replace(REAL.data, first_decision_date=first.date()))
+    left = pd.DataFrame(np.random.default_rng(0).normal(size=(len(DAYS), 40)), DAYS)
+    everywhere = pd.DataFrame(True, DAYS, left.columns)
+    wanted, strength = signals(left, everywhere, settings)
+    assert wanted.index.equals(DAYS[DAYS >= first]) and strength.equals(s_score(left, REAL).abs().loc[first:])
+    # A score between the levels opens nothing, even if an earlier one would have
+    before = positions(s_score(left, REAL), everywhere, REAL).loc[first]
+    assert (before != 0).sum() > (wanted.loc[first] != 0).sum() > 0

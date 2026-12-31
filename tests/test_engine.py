@@ -3,7 +3,7 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 import pytest
-from invented import DAYS
+from invented import DAYS, account, in_rows
 
 from sharpee.backtesting.costs import KINDS, paid
 from sharpee.backtesting.engine import EngineError, backtest
@@ -14,11 +14,6 @@ from sharpee.preprocessing.returns import openings
 NOTHING = pd.DataFrame({"security": [], "date": pd.DatetimeIndex([], dtype=DAY), "kind": [], "value": []})
 COSTS = load_settings().costs
 FREE = COSTS.scenarios["free"]
-
-
-def listed(opens: pd.DataFrame) -> pd.DataFrame:
-    """A row for each company and day, as in the data. An opening price can be missing."""
-    return opens.rename_axis(index="date", columns="security").stack(future_stack=True).rename("open").reset_index()
 
 
 # 5 July is a holiday, and on 7 July there is no opening auction of A
@@ -34,7 +29,7 @@ def test_three_days_worked_out_by_hand():
     #         does is not known, as it has no opening price. Of 125, A is still 50, or 40%, and B is -25, or -20%
     # 6 July: A should be sold, but cannot. B goes from -20 to -40% at 25, and C is bought at 20. Then A opens 20% lower
     #         than two days before, B rises by 20%, and C by 10%: -8 - 8 + 4%
-    found = backtest(WEIGHTS, openings(listed(OPENS), NOTHING), FREE)
+    found = backtest(WEIGHTS, openings(in_rows(OPENS), NOTHING), FREE)
     assert np.allclose(found.held, [[0.5, -0.5, 0], [0.5, -0.5, 0], [0.4, -0.4, 0.4]])
     assert np.allclose(found.trades, [[0.5, -0.5, 0], [-0.1, -0.1, 0], [0, -0.2, 0.4]])
     assert np.allclose(found.net, [0.25, 0.25, -0.12]) and found.net.index.equals(WEIGHTS.index)
@@ -47,12 +42,12 @@ def test_three_days_worked_out_by_hand():
 def test_rounding_is_not_a_trade():
     opens = pd.DataFrame(50.0, OPENS.index, ["A"])
     weights = pd.DataFrame({"A": [0.3, 0.1 + 0.2, 0.3]}, OPENS.index[:3])
-    found = backtest(weights, openings(listed(opens), NOTHING), FREE)
+    found = backtest(weights, openings(in_rows(opens), NOTHING), FREE)
     assert (found.trades["A"] != 0).all() and len(found.log()) == 1
 
 
 def test_a_fill_before_its_signal_is_an_error():
-    prices = openings(listed(OPENS), NOTHING)
+    prices = openings(in_rows(OPENS), NOTHING)
     with pytest.raises(EngineError, match="after the close of 2021-07-01 cannot be filled at an opening before"):
         backtest(WEIGHTS, prices, replace(COSTS.base, delay_days=-1))
     with pytest.raises(EngineError, match="a trading day is missing"):
@@ -63,7 +58,7 @@ def test_a_day_of_delay():
     # The signal of 1 July is filled on 6 July, and then B falls by half. On 7 July, A stays at 40% without a price, and
     # B is sold from -20 to -50%. Then A opens 20% lower, and B 20% higher
     late = replace(FREE, delay_days=COSTS.scenarios["late"].delay_days)
-    found = backtest(WEIGHTS, openings(listed(OPENS), NOTHING), late)
+    found = backtest(WEIGHTS, openings(in_rows(OPENS), NOTHING), late)
     assert np.allclose(found.net, [0.25, -0.08 - 0.10]) and np.allclose(found.trades["B"], [-0.5, -0.3])
     assert found.net.index.equals(OPENS.index[:2]) and found.fills.equals(OPENS.index[2:4])
 
@@ -76,7 +71,7 @@ def test_costs_worked_out_by_hand():
     assert dict(zip(KINDS, in_bps, strict=True)) == pytest.approx({
         "commission": 0.6, "spread": 1.2, "slippage": 1.8, "impact": 2.4, "borrowing": 4, "financing": 4})
     # On the first of the three days, 100% are traded and 50% are short, for 15 bps. So 100 become 124.85, with 75 of A
-    found = backtest(WEIGHTS, openings(listed(OPENS), NOTHING), level)
+    found = backtest(WEIGHTS, openings(in_rows(OPENS), NOTHING), level)
     assert np.allclose(10_000 * found.costs.iloc[0], [1, 2, 3, 4, 5, 0]) and found.net.iloc[0] == pytest.approx(0.2485)
     assert found.trades["A"].iloc[1] == pytest.approx(0.5 - 75 / 124.85)
 
@@ -84,7 +79,7 @@ def test_costs_worked_out_by_hand():
 def test_a_company_that_leaves_the_market_turns_into_cash():
     opens = OPENS.assign(B=[40, 50, 50, np.nan, np.nan])
     left = pd.DataFrame({"security": ["B"], "date": OPENS.index[[3]], "kind": ["final"], "value": [60.0]})
-    found = backtest(WEIGHTS, openings(listed(opens), left), FREE)
+    found = backtest(WEIGHTS, openings(in_rows(opens), left), FREE)
     # B is sold short at 50 and costs 60 in the end, which is 10% of the book. Its next signal cannot be filled any more
     assert np.allclose(found.net.iloc[:2], [0.25, -0.1]) and np.allclose(found.held["B"], [-0.5, -0.5, 0])
     assert np.allclose(found.trades["B"], [-0.5, -0.1, 0]) and found.held["A"].iloc[2] == pytest.approx(0.5 / 0.9)
@@ -103,43 +98,17 @@ def simulated(random: np.random.Generator) -> tuple[pd.DataFrame, pd.DataFrame, 
         ("D", DAYS[30], "dividend", 2), ("D", DAYS[30], "split", 0.5), ("F", DAYS[40], "final", 44)],
         columns=["security", "date", "kind", "value"]).astype({"date": DAY, "value": float})
     weights = pd.DataFrame(random.normal(size=opens.shape), DAYS, names)
-    return weights.div(weights.abs().sum(axis=1), axis=0), listed(opens), actions
-
-
-def account(weights: pd.DataFrame, prices: pd.DataFrame, actions: pd.DataFrame,
-            level: CostLevels) -> tuple[pd.Series, pd.DataFrame]:
-    """The same book in shares and dollars: its money at each opening, and then the share of each company."""
-    opens, weights = prices.pivot(index="date", columns="security", values="open"), weights.shift(level.delay_days)
-    cash, shares, last, money, sizes = 1.0, dict.fromkeys(opens, 0.0), dict.fromkeys(opens, 0.0), {}, {}
-    for number, day in enumerate(opens.index):
-        for event in actions[actions["date"] == day].sort_values("kind").itertuples():         # cash before a split
-            if event.kind == "split":
-                shares[event.security] *= event.value
-            else:
-                cash += shares[event.security] * event.value
-            if event.kind == "final":
-                shares[event.security] = 0.0
-        now = opens.loc[day].dropna()
-        last |= now.to_dict()
-        money[day] = cash + sum(shares[name] * last[name] for name in opens)
-        if number:
-            for name, wanted in (weights.loc[opens.index[number - 1]].fillna(0) * money[day] / now).dropna().items():
-                dollars = (wanted - shares[name]) * now[name]
-                cash -= dollars + abs(dollars) * level.trading_bps / 10_000
-                shares[name] = wanted
-        sizes[day] = {name: shares[name] * last[name] / money[day] for name in opens}
-        cash += money[day] * sum(size for size in sizes[day].values() if size < 0) * level.borrow_per_year / 252
-    return pd.Series(money), pd.DataFrame(sizes).T
+    return weights.div(weights.abs().sum(axis=1), axis=0), in_rows(opens), actions
 
 
 @pytest.mark.parametrize("level", [COSTS.base, *COSTS.scenarios.values()], ids=["base", *COSTS.scenarios])
 def test_an_account_in_shares_and_dollars_comes_to_the_same(level):
     weights, prices, actions = simulated(np.random.default_rng(0))
     found = backtest(weights, openings(prices, actions), level)
-    money, sizes = account(weights, prices, actions, level)
+    book = account(weights, prices, actions, level)
     assert len(found.net) == len(DAYS) - 2 - level.delay_days and prices["open"].isna().sum() > 20
-    assert np.allclose((1 + found.net).cumprod(), money.iloc[2 + level.delay_days:], rtol=1e-12)
-    assert np.allclose(found.held, sizes.loc[found.fills], atol=1e-12)
+    assert np.allclose((1 + found.net).cumprod(), book.money.iloc[2 + level.delay_days:], rtol=1e-12)
+    assert np.allclose(found.held, book.held.loc[found.fills], atol=1e-12)
     assert (found.net < found.earned).all() == (level != FREE)
 
 

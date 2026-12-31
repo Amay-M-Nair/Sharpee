@@ -14,7 +14,7 @@ proposal and says why it was added. The question, the rules, the periods and the
 | [2. Data engineering](#phase-2-data-engineering-and-preprocessing) | M2 | Validated, versioned dataset | 5 | 5 |
 | [3. Statistical foundation](#phase-3-statistical-foundation-and-rolling-pca) | M3 | Residuals and PCA report | 3 | 3 |
 | [4. OU baseline](#phase-4-ou-model-and-classical-baseline) | M4 | Proof, or not, of mean reversion | 4 | 4 |
-| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 3 |
+| [5. Portfolio and backtester](#phase-5-portfolio-construction-and-backtesting-engine) | M4 | Tested engine, first OU result | 5 | 4 |
 | [6. Deep learning](#phase-6-deep-learning-models) | M5 | Frozen MLP and Transformer | 5 | 0 |
 | [7. Evaluation](#phase-7-walk-forward-evaluation-and-robustness) | M6 | Research report, final test on 2026 | 6 | 0 |
 | [8. Dashboard and paper trading](#phase-8-dashboard-and-paper-trading) | M6 | Dashboard, live paper record | 3 | 0 |
@@ -196,11 +196,13 @@ Phase 5 (D11).
   - *Done when:* the parts add up exactly to the difference between gross and net profit.
   - *Result:* the engine pays them by these [rules](specification.md#costs), and an [account in shares and dollars](../tests/test_engine.py) has the
     same money after costs, in every scenario.
-- [ ] **5.4 Engine validation** · `tests/`
-  - [ ] One test for each of the proposal's eight points: look-ahead, timing, positions, turnover, costs, delistings,
+- [x] **5.4 Engine validation** · `tests/test_whole_chain.py`
+  - [x] One test for each of the proposal's eight points: look-ahead, timing, positions, turnover, costs, delistings,
     exposure limits and missing data.
-  - [ ] OU earns money on a simulated market that reverts, and nothing before costs on noise.
+  - [x] OU earns money on a simulated market that reverts, and nothing before costs on noise.
   - *Done when:* all pass on GitHub at every push.
+  - *Result:* the eight [tests](../tests/test_whole_chain.py) go all the way from raw prices to money, on one invented market with splits,
+    dividends, takeovers and missing prices.
 - [ ] **5.5 First OU result (new)** · `reports/ou_baseline.md`
   - *Why added:* the proposal asks for OU's returns in 4.4, before the engine that computes them exists.
   - [ ] Run OU on the point-in-time universe, on validation years 2020–2021, for both books, beside 200 random-signal portfolios.
