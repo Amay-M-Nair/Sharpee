@@ -7,6 +7,8 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.5-ee4c2c)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+> **Version 1 is no longer developed** (note of 1 January 2027). Its test on 2026, which this page announces for January 2027, was never run and will not be. That year is kept for the [rebuilt version](https://github.com/Amay-M-Nair/Sharpee/tree/overhaul). Version 1 also trades at the closing price that its own signal needs, which nobody can do in practice. The rest of this page is unchanged, and the original is under the tag [`v1.0`](https://github.com/Amay-M-Nair/Sharpee/tree/v1.0).
+
 ## In 30 seconds
 
 - **The question:** can a neural network trained to maximize profit *after trading costs* beat the classic statistical-arbitrage rule on S&P 500 stocks?
