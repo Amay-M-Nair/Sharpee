@@ -199,7 +199,8 @@ def report(name: str, found: dict) -> str:
 
 Measured in {FIRST.year} and {LAST.year}, the [validation years](../docs/specification.md#periods), on `{name}`, by
 [definitions](../docs/specification.md#how-a-result-is-measured) that were fixed before. No later price was used. The
-verdict on OU follows in Phase 7, on later years. Share of index member-days with a price: {prices}.
+[verdict on OU](../docs/specification.md#what-the-study-can-conclude) comes from Gate 4, not from these numbers.
+Share of index member-days with a price: {prices}.
 
 ## Before and after costs
 

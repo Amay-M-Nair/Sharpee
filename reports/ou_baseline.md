@@ -6,7 +6,8 @@ costs. The costs were 4.0%, so 3.1% a year were lost. Before costs, it did bette
 
 Measured in 2020 and 2021, the [validation years](../docs/specification.md#periods), on `clean-d1919beb`, by
 [definitions](../docs/specification.md#how-a-result-is-measured) that were fixed before. No later price was used. The
-verdict on OU follows in Phase 7, on later years. Share of index member-days with a price: 99.99% in 2016, 99.99% in 2017, 99.99% in 2018, 99.99% in 2019, 99.99% in 2020, 99.99% in 2021.
+[verdict on OU](../docs/specification.md#what-the-study-can-conclude) comes from Gate 4, not from these numbers.
+Share of index member-days with a price: 99.99% in 2016, 99.99% in 2017, 99.99% in 2018, 99.99% in 2019, 99.99% in 2020, 99.99% in 2021.
 
 ## Before and after costs
 

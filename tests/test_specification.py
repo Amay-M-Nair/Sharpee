@@ -166,7 +166,7 @@ def test_the_shares_of_the_index_with_prices_equal_the_run_they_name():
 def test_only_a_success_may_be_called_confirmed():
     conclude = section("What the study can conclude")
     verdicts = re.findall(r"^\| \*\*(.+?)\*\* \| (.+?) \| \"(.+?)\" \|$", conclude, re.M)
-    assert [name for name, _, _ in verdicts] == ["Success", "Promising", "No answer", "Failure", "Failure"]
+    assert [name for name, _, _ in verdicts] == ["Success", "Promising", "No answer", *["Failure"] * 4]
     assert [name for name, _, wording in verdicts if "confirmed" in wording] == ["Success"]
     periods = re.findall(r"^\| .+? \| (Good|Bad|In between) \| \"(.+?)\" \|$", conclude, re.M)
     assert [result for result, _ in periods] == ["Good", "Bad", "In between"] * 2

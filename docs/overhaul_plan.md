@@ -68,8 +68,8 @@ pass the checks of this plan like new code. Old results and tuned settings are n
 ## Decisions
 
 D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 December, when D1 was also changed, D9 on
-29 December, D10 on 30 December, D11 on 31 December, and D12 to D14 on 1 January 2027. The [specification](specification.md) holds the details,
-and it wins if the two differ.
+29 December, D10 on 30 December, D11 on 31 December, D12 to D14 on 1 January 2027, and D15 and D16 a day later. The [specification](specification.md)
+holds the details, and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
@@ -87,6 +87,8 @@ and it wins if the two differ.
 | D12 | When has the overhaul succeeded? | When the study is finished and honest, so when Gate 7 is passed, whatever the answer is. Then it replaces version 1 on `main` | The author's decision. D1 had left it open. A well-tested "no profit" answers the question as well as a "yes" |
 | D13 | Do we trade earlier, because the signal is over by the next opening? | No. The signal still needs the close, and the trade still follows at the next opening | The author's decision. A signal from before the close would need prices from during the day and a new study. And there is little to gain: version 1 traded at the very close of its signal, and OU's Sharpe ratio after costs was still only +0.15 in 2020–2023 and −1.65 in 2024–2025 |
 | D14 | On which years is OU measured? | On 2020 and 2021, as before. As it is not trained, all open years from April 2017 on are shown beside them, and decide nothing | The author's decision, after the first result was known. Two years alone say little |
+| D15 | Does Phase 6 start although Gate 4 is not passed? | Yes, with an [early stop](specification.md#what-the-study-can-conclude): if neither network ranks the returns after the next opening better than chance in 2020 and 2021, no test year is opened | The author's decision. Whether a network sees more than OU is the open half of the question. But version 1's Transformer saw less, and OU shows nothing in nearly five years. An effect that could pay for its trading should show in those two years |
+| D16 | What does the failed Gate 4 mean for the verdicts? | OU has failed, because its signal is over before we can trade. Each network is judged by its own results after costs, and to lose less than OU is no success | The author's decision, before the first network was trained. The rules had no sentence for this case |
 
 ## How we work
 
@@ -168,7 +170,7 @@ and it wins if the two differ.
 **Gate 4** was not passed on 30 December 2026 ([answer](gates.md)).
 **If no:** return to 3.3, at most twice. After that, Phase 5 still gets built, and Phase 6 starts only if you decide so
 with this result in writing. After the first return, in which [none of 56 settings](../reports/pca_search.md) passed, the author went on to
-Phase 5 (D11).
+Phase 5 (D11), and then to Phase 6 (D15).
 
 ## Phase 5: Portfolio construction and backtesting engine
 
@@ -187,7 +189,7 @@ Phase 5 (D11).
 
 ## Phase 6: Deep learning models
 
-*Goal: find out whether a network sees something that OU misses.*
+*Goal: find out whether a network sees something that OU misses. It starts although Gate 4 is not passed (D15).*
 
 Both networks are trained, tuned and frozen on the point-in-time universe (D6). The development stocks only show that the
 training code runs.
@@ -219,6 +221,8 @@ training code runs.
 
 **Gate 6: are the networks sound and frozen?** Pass mark in the [specification](specification.md#gates).
 **If no:** simplify the model. Do not add settings beyond the limit.
+**Then the early stop:** if neither frozen network finds anything that can still be traded in 2020 and 2021, no test year is opened, and only
+the report (7.4) is left of Phase 7. The [rule](specification.md#what-the-study-can-conclude) is fixed.
 
 ## Phase 7: Walk-forward evaluation and robustness
 

@@ -494,8 +494,17 @@ a "no" does not prove that there is no reversion.
 
 ## What the study can conclude
 
-**Each strategy gets its own verdict:** OU, the MLP and the Transformer. Which one counts as the main result is named in 7.0,
-before any test year is opened.
+**Each strategy gets its own verdict,** by its own results after costs: OU, the MLP and the Transformer. To lose less than OU is no success,
+because a strategy that hardly trades does that too. Whether a network sees more than OU is reported beside its verdict, by the
+[ranking](#measuring-mean-reversion) of the first day from the next open. Which network counts as the main result is named in 7.0, before any
+test year is opened.
+
+**OU has its verdict already** (D16). It has failed at Gate 4, because its signal is over before we can trade. Phase 7 still measures it, as
+the yardstick, but good years can no longer turn it into a success.
+
+**The early stop** (D15). Once both networks are frozen, each of them ranks the returns of the first day from the next open in 2020 and 2021,
+measured as in [Gate 4](#gates). If neither ranking is positive with its 95% interval above zero, the study ends, and no test year is opened.
+The networks were tuned on these two years, so if they find nothing there, they will hardly find it later.
 
 **Step 1: judge each period.** This uses the Sharpe ratio after costs, on the point-in-time set with the 15-stock book, and
 its 95% block-bootstrap interval. *Above zero* means that the whole interval is, even its low end.
@@ -520,6 +529,8 @@ its 95% block-bootstrap interval. *Above zero* means that the whole interval is,
 | **Promising** | One is good, the other is in between | "It survived costs in one of two periods, which is not proof" |
 | **No answer** | Both are in between | "We cannot tell" |
 | **Failure** | Gate 4 finds nothing beyond noise, after at most two retries | "We found no mean reversion beyond noise" |
+| **Failure** | Gate 4 finds that the signal is over too early. This is the verdict on OU | "Prices return to their mean, but before we can trade" |
+| **Failure** | The early stop. It counts for both networks | "The networks found nothing that we can still trade" |
 | **Failure** | Either period is bad | "It does not survive costs" |
 
 **What to expect.** The error of a yearly Sharpe ratio is about 0.5 over four years and 1.0 over one year. A strategy has to
@@ -574,3 +585,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 31 December 2026 | Costs are defined: what each is paid for, and that they are paid from the money in the book. Cash earns no interest, and every stock can be sold short, unless it is listed. The levels are the same | They were left open. An account in shares and dollars showed that sizes are a little off if costs and dividends are not taken from the money at once |
 | 1 January 2027 | How a result is measured, what a random book is, and which tests Gate 5 counts. The pass marks are the same | They were left open. Written before any profit was calculated on real prices, and tried on simulated markets only |
 | 1 January 2027 | Every report names the break-even cost, OU is also measured from April 2017 on, and it is written down that taxes are not counted. No rule, period, cost or pass mark changed | The author's [decisions D12 to D14](overhaul_plan.md#decisions), after the first result of OU was known. Written before the years 2017 to 2019 were measured |
+| 2 January 2027 | Phase 6 starts although Gate 4 is not passed, with an early stop on 2020 and 2021. OU has its verdict, with a sentence for a signal that is over too early. A strategy only succeeds by its own results after costs. No period, cost or pass mark changed | The author's [decisions D15 and D16](overhaul_plan.md#decisions). Written before any network was trained |

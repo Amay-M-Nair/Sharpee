@@ -81,7 +81,8 @@ next open, the best setting reaches +0.0054, with an interval from -0.0031 to +0
 So the reason is not the setting, but the time at which we can trade.
 
 **What follows:** the author decided to go on to Phase 5 on 31 December 2026, without a second return
-([D11](overhaul_plan.md#decisions)). Gate 4 stays not passed, and Phase 6 needs a decision of its own.
+([D11](overhaul_plan.md#decisions)). On 2 January 2027, the author decided to go on to Phase 6 as well, with an early stop (D15). Gate 4 stays
+not passed, and OU has failed by it (D16).
 
 ## Gate 5: can the engine be trusted?
 
@@ -99,4 +100,4 @@ announced: the signal is over before we can trade.
 - **Two years are short.** The 95% interval of the Sharpe ratio after costs goes from -2.30 to +1.15, so this alone does not prove a loss.
 - **All results** were calculated a second time with separate code, with own weights and an account in shares and dollars, and are the same.
 
-**What follows:** Phase 6 needs a written decision of the author, because Gate 4 is not passed.
+**What follows:** Phase 6, by the author's decision of 2 January 2027 ([D15](overhaul_plan.md#decisions)).
