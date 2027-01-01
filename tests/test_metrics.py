@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from sharpee.config import load_settings
-from sharpee.evaluation.metrics import average, interval, sharpe, yearly
+from sharpee.evaluation.metrics import average, break_even, interval, sharpe, yearly
 
 TESTS = load_settings().evaluation
 
@@ -13,6 +13,9 @@ def test_measures_worked_out_by_hand():
     days = np.array([0.01, 0.03, -0.01])
     assert (average(days), yearly(days), sharpe(days)) == pytest.approx((0.01, 2.52, 0.5 * np.sqrt(252)))
     assert np.allclose(sharpe(np.array([days, -days])), [sharpe(days), -sharpe(days)])
+
+    # Half of the book is traded each day, 126 times the book in a year. Of the 13.6% that it earns, lenders get 1%
+    assert break_even(0.136, 0.01, 126) == pytest.approx(10)
 
 
 def test_the_interval_of_independent_days():

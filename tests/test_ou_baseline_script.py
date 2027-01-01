@@ -15,6 +15,7 @@ from sharpee.registry import open_run
 
 script = load("ou_baseline")
 FIRST, LAST = pd.Timestamp("2018-01-02"), pd.Timestamp("2018-06-29")        # the invented prices go on until August
+OPEN = pd.Timestamp("2017-11-01")
 
 
 @pytest.fixture(autouse=True)
@@ -23,6 +24,7 @@ def small(monkeypatch):
     monkeypatch.setattr(script, "SETTINGS", SETTINGS)
     monkeypatch.setattr(script, "TESTS", replace(script.TESTS, random_books=6, bootstrap_samples=1000))
     monkeypatch.setattr(script, "FIRST", FIRST)
+    monkeypatch.setattr(script, "OPEN", OPEN)
     monkeypatch.setattr(script, "LAST", LAST)
     monkeypatch.setattr(script, "coverage", lambda prices, _: pd.Series({2017: 0.9999, 2018: 1.0}))
 
@@ -52,17 +54,22 @@ def test_the_numbers_are_those_of_the_engine_and_no_later_price_is_read(data):
     assert found["ou"]["full"]["late"]["days"] == days - 1 and len(found["money"]["small"]["base"]) == 6
     assert found["money"]["full"]["base"][-1] == pytest.approx(100 * (1 + again.net.iloc[:days]).prod(), abs=0.01)
     assert [*mine["years"]] == ["2018"] and mine["years"]["2018"]["net"] == pytest.approx(mine["net"])
+    longer = found["open_years"]["ou"]["full"]
+    again = backtest(whole.weights["full"].loc[OPEN:LAST], whole.ready.openings, SETTINGS.costs.base)
+    early = again.net[again.net.index.year == 2017]
+    assert longer["days"] == days + len(early) and longer["years"]["2017"]["net"] == pytest.approx(252 * early.mean())
+    assert found["open_years"]["random"]["small"]["earned"] != found["random"]["small"]["earned"]
 
 
 def test_random_books_are_traded_like_those_of_ou_and_prefer_no_side():
     whole = market()
-    script.share(whole.ready)
+    script.share(whole.ready, FIRST)
     drawn = [script.random_books(number) for number in range(3)]
     assert drawn[0] != drawn[1] and drawn[0] == script.random_books(0)
     assert all(book[name]["net"] < book[name]["earned"] - 0.01 for book in drawn for name in ("full", "small"))
     counts = []
 
-    def count(wanted, strength, ready):
+    def count(wanted, strength, *_):
         counts.append([(wanted > 0).sum().sum(), (wanted < 0).sum().sum()])
         return {}
     script.both_books, real = count, script.both_books
@@ -81,12 +88,14 @@ def test_the_report_says_what_was_found(data):
     text = script.report("clean-1", found)
     assert not re.search(r"\bnan\b", text) and "| Every engine test passes | 40 of 40 pass | Yes |" in text
     assert text.count("| **Left after costs** |") == 1 and "| `severe` |" in text and "99.99% in 2017" in text
+    assert "| From November 2017 | 2018 | In an average year |" in text and "6 random portfolios of these years" in text
     small = found["ou"]["small"]["base"]
     for sharpe, words in (([1, 0.1, 2], "OU earned money"), ([-1, -2, -0.1], "OU lost money"),
                           ([0.5, -1, 2], "the result of OU cannot be told from chance")):
         small["sharpe"] = sharpe
         assert words in script.in_words(found)
-    small |= {"earned": 0.02, "net": -0.021}
+    small |= {"earned": 0.02, "net": -0.021, "traded_a_day": 0.5, "costs": {"borrowing": 0.0074, "financing": 0.0}}
+    assert script.even_at(small) == "1.0 bps" and script.even_at(small | {"earned": 0.007}) == "none"
     assert "earned 2.0% a year before" in script.in_words(found) and "2.1% a year were lost" in script.in_words(found)
 
 

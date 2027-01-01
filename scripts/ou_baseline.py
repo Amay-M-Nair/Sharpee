@@ -1,4 +1,4 @@
-"""What does OU earn in 2020 and 2021, beside 200 random portfolios? (5.5 and Gate 5. The specification has the rules)
+"""What does OU earn in 2020 and 2021, and in all open years, beside 200 random portfolios? (5.5 and Gate 5)
 
     python scripts/ou_baseline.py ID [--log]          # a few minutes
 """
@@ -16,7 +16,7 @@ import pandas as pd  # noqa: E402
 from sharpee.backtesting.engine import Backtest, backtest  # noqa: E402
 from sharpee.backtesting.prepare import Prepared, prepare  # noqa: E402
 from sharpee.config import ROOT, load_settings  # noqa: E402
-from sharpee.evaluation.metrics import interval, sharpe, yearly  # noqa: E402
+from sharpee.evaluation.metrics import break_even, interval, sharpe, yearly  # noqa: E402
 from sharpee.gates import engine  # noqa: E402
 from sharpee.ingestion.securities import sectors  # noqa: E402
 from sharpee.portfolio.construction import books, exposures  # noqa: E402
@@ -28,13 +28,15 @@ from sharpee.strategies.ou import signals  # noqa: E402
 SETTINGS = load_settings()
 TESTS, LEVELS = SETTINGS.evaluation, {"base": SETTINGS.costs.base, **SETTINGS.costs.scenarios}
 FIRST, LAST = (pd.Timestamp(year, *day) for year, day in zip(TESTS.folds[0].validate, ((1, 1), (12, 31)), strict=True))
+OPEN = pd.Timestamp(SETTINGS.gates.mean_reversion.first_day)              # OU is also shown from here on (D14)
 BOTH = {"small": "Small book", "full": "Full book"}
 ENGINE_TESTS = ["tests/test_portfolio.py", "tests/test_engine.py", "tests/test_whole_chain.py"]
 
 
-def both_books(wanted: pd.DataFrame, strength: pd.DataFrame, ready: Prepared) -> dict[str, pd.DataFrame]:
-    """The strategy has been running since 2016, but the books are empty at the start of the judged years."""
-    full, small = books(wanted.loc[FIRST:LAST], strength.loc[FIRST:LAST], ready.stocks, ready.factors, SETTINGS)
+def both_books(wanted: pd.DataFrame, strength: pd.DataFrame, ready: Prepared,
+               first: pd.Timestamp) -> dict[str, pd.DataFrame]:
+    """The strategy has been running since 2016, but the books are empty before the first day."""
+    full, small = books(wanted.loc[first:LAST], strength.loc[first:LAST], ready.stocks, ready.factors, SETTINGS)
     return {"small": small, "full": full}
 
 
@@ -67,41 +69,48 @@ def by_month(net: pd.Series) -> list[float]:
     return money.groupby(money.index.to_period("M")).last().round(2).tolist()
 
 
-def share(ready: Prepared):
-    random_books.ready = ready
+def share(*market):
+    random_books.market = market
 
 
 def random_books(number: int) -> dict[str, dict[str, float]]:
     """The rule of OU on random numbers. For each stock, a coin decides whether both sides are exchanged, because the
     rule holds longs longer than shorts."""
-    ready, random = random_books.ready, np.random.default_rng([TESTS.seeds[0], number])
+    (ready, first), random = random_books.market, np.random.default_rng([TESTS.seeds[0], number])
     left = pd.DataFrame(random.normal(size=ready.left.shape), ready.left.index, ready.left.columns)
     wanted, strength = signals(left.where(ready.left.notna()), ready.chosen, SETTINGS)
     wanted *= random.choice([-1, 1], wanted.shape[1])
     found = {name: backtest(book, ready.openings, LEVELS["base"])
-             for name, book in both_books(wanted, strength, ready).items()}
+             for name, book in both_books(wanted, strength, ready, first).items()}
     return {name: {"earned": yearly(book.earned.to_numpy()), "net": yearly(book.net.to_numpy())}
             for name, book in found.items()}
+
+
+def draw(ready: Prepared, first: pd.Timestamp) -> dict[str, dict[str, list[float]]]:
+    """What each of the random books earns in a year, and what is left of it."""
+    judged = ready.chosen.loc[first:LAST]
+    mine = judged.columns[judged.any()]                              # the others are never in a book, and take time
+    few = ready._replace(chosen=ready.chosen[mine], stocks=ready.stocks[mine], left=ready.left[mine],
+                         openings=Openings(*(table[mine] for table in ready.openings)))
+    with ProcessPoolExecutor(8, initializer=share, initargs=(few, first)) as pool:
+        drawn = list(pool.map(random_books, range(TESTS.random_books)))
+    return {name: {what: [book[name][what] for book in drawn] for what in ("earned", "net")} for name in BOTH}
 
 
 def measure(prices: pd.DataFrame, actions: pd.DataFrame) -> dict:
     prices, actions = (table[table["date"] <= LAST] for table in (prices, actions))           # then come test years
     ready = prepare(prices, actions, SETTINGS)
-    found = {"ou": {}, "held": {}, "money": {}, "random": {}}
-    for name, book in both_books(*signals(ready.left, ready.chosen, SETTINGS), ready).items():
+    wanted = signals(ready.left, ready.chosen, SETTINGS)
+    found = {"ou": {}, "held": {}, "money": {}, "random": draw(ready, FIRST)}
+    for name, book in both_books(*wanted, ready, FIRST).items():
         runs = {scenario: backtest(book, ready.openings, level) for scenario, level in LEVELS.items()}
         found["ou"][name] = {scenario: describe(run) for scenario, run in runs.items()}
         found["held"][name] = holdings(runs["base"], ready)
         found["money"][name] = {scenario: by_month(runs[scenario].net) for scenario in ("free", "base")}
-    judged = ready.chosen.loc[FIRST:LAST]
-    mine = judged.columns[judged.any()]                              # the others are never in a book, and take time
-    few = ready._replace(chosen=ready.chosen[mine], stocks=ready.stocks[mine], left=ready.left[mine],
-                         openings=Openings(*(table[mine] for table in ready.openings)))
-    with ProcessPoolExecutor(8, initializer=share, initargs=(few,)) as pool:
-        drawn = list(pool.map(random_books, range(TESTS.random_books)))
-    for name in BOTH:
-        found["random"][name] = {what: [book[name][what] for book in drawn] for what in ("earned", "net")}
-    years = coverage(prices, SETTINGS).loc[FIRST.year - 1:]
+    found["open_years"] = {"random": draw(ready, OPEN), "ou": {
+        name: describe(backtest(book, ready.openings, LEVELS["base"]))
+        for name, book in both_books(*wanted, ready, OPEN).items()}}
+    years = coverage(prices, SETTINGS).loc[OPEN.year - 1:]
     return found | {"coverage": {str(year): round(part, 4) for year, part in years.items()}}
 
 
@@ -121,6 +130,21 @@ def ratio(numbers: list[float]) -> str:
     return "{:+.2f} ({:+.2f} to {:+.2f})".format(*numbers)
 
 
+def even_at(book: dict) -> str:
+    costs = book["costs"]
+    level = break_even(book["earned"], costs["borrowing"] + costs["financing"], 252 * book["traded_a_day"])
+    return f"{level:.1f} bps" if level > 0 else "none"
+
+
+def better_than(earned: float, drawn: list[float]) -> str:
+    return f"{sum(other < earned for other in drawn)} of {len(drawn)}"
+
+
+def by_year(books: dict) -> list[list[str]]:
+    return [[f"{BOTH[b]}, {when} costs", *(percent(year[what]) for year in books[b]["years"].values())]
+            for b in BOTH for when, what in (("before", "earned"), ("after", "net"))]
+
+
 def in_words(found: dict) -> str:
     """The result of the small book in a few sentences, whatever it is."""
     small, drawn = found["ou"]["small"]["base"], found["random"]["small"]
@@ -128,25 +152,31 @@ def in_words(found: dict) -> str:
     _, low, high = small["sharpe"]
     verdict = ("After costs, OU earned money" if low > 0 else "After costs, OU lost money" if high < 0 else
                "After costs, the result of OU cannot be told from chance")
-    better = sum(book < before for book in drawn["earned"])
     return (f"**{verdict}.** In the small book, it {'earned' if before > 0 else 'lost'} {abs(before):.1%} a year "
             f"before\ncosts. The costs were {costs:.1%}, so {abs(after):.1%} a year were "
-            f"{'left' if after > 0 else 'lost'}. Before costs, it did better than\n{better} of {len(drawn['earned'])} "
-            f"random portfolios.")
+            f"{'left' if after > 0 else 'lost'}. Before costs, it did better than\n"
+            f"{better_than(before, drawn['earned'])} random portfolios.")
 
 
 def report(name: str, found: dict) -> str:
     ou, held, drawn, tests = found["ou"], found["held"], found["random"], engine(found, SETTINGS.gates)
+    longer, others = found["open_years"]["ou"], found["open_years"]["random"]
     columns = [(book, scenario) for book in BOTH for scenario in ("base", "late")]
     kinds = [*ou["small"]["base"]["costs"]]
     main = [["Earned before costs", *(percent(ou[b][s]["earned"]) for b, s in columns)],
             *([kind.capitalize(), *(percent(-ou[b][s]["costs"][kind]) for b, s in columns)] for kind in kinds),
             ["**Left after costs**", *(f"**{percent(ou[b][s]['net'])}**" for b, s in columns)],
+            ["Break-even cost, per dollar traded", *(even_at(ou[b][s]) for b, s in columns)],
             ["Sharpe ratio before costs", *(ratio(ou[b][s]["sharpe_before"]) for b, s in columns)],
             ["**Sharpe ratio after costs**", *(ratio(ou[b][s]["sharpe"]) for b, s in columns)]]
     main = [[row[0].replace("Impact", "Market impact"), *row[1:]] for row in main]
-    years = [[f"{BOTH[b]}, {when} costs", *(percent(year[what]) for year in ou[b]["base"]["years"].values())]
-             for b in BOTH for when, what in (("before", "earned"), ("after", "net"))]
+    years = by_year({b: ou[b]["base"] for b in BOTH})
+    totals = [[percent(longer[b][what]), ratio(longer[b][key])]
+              for b in BOTH for what, key in (("earned", "sharpe_before"), ("net", "sharpe"))]
+    _, *rest = longer["small"]["years"]
+    open_years = markdown_table(["", f"From {OPEN:%B %Y}", *rest, "In an average year", "Sharpe ratio"],
+                                [row + total for row, total in zip(by_year(longer), totals, strict=True)])
+    better = {b: better_than(longer[b]["earned"], others[b]["earned"]) for b in BOTH}
     levels = [[f"`{scenario}`", *(f"{percent(ou[b][scenario]['net'])}, Sharpe ratio {ou[b][scenario]['sharpe'][0]:+.2f}"
                                   for b in BOTH)] for scenario in LEVELS]
     rows = {"Invested, on a middle day": "{invested:.0%}", "Stocks, on a middle day": "{stocks:.0f}",
@@ -214,6 +244,18 @@ Gate 5 asks for two things:
 
 {markdown_table(["", "Result", "Passed?"], [[c.mark, c.result, "Yes" if c.passed else "**No**"] for c in tests])}
 
+## All open years
+
+OU is not trained on any prices. So it can be shown for all years that are open, in one go that starts with empty
+books in {OPEN:%B %Y}. This was decided after the result above was known
+([D14](../docs/overhaul_plan.md#decisions)), so it decides nothing.
+
+{open_years}
+
+Before costs, OU did better than {better["small"]} random portfolios of these years in the small book, and than
+{better["full"]} in the full one. Break-even cost per dollar traded: {even_at(longer["small"])} in the small book,
+{even_at(longer["full"])} in the full one.
+
 ## What was held
 
 {markdown_table(["", *BOTH.values()], inside)}
@@ -224,7 +266,7 @@ move a little with the market.
 ## What this rests on
 
 - **Every stock can be sold short.** Nobody publishes for free which ones could not be borrowed. So this is assumed.
-- **The costs are assumptions,** not quotes from a broker. Cash earns no interest.
+- **The costs are assumptions,** not quotes from a broker. Cash earns no interest, and taxes are not counted.
 - **The number of shares** follows from the opening price itself, which a real order would not know yet."""
 
 
@@ -234,8 +276,8 @@ def main():
     if "--log" not in sys.argv:
         print(report(sys.argv[1], measure(*data) | {"tests": engine_tests()}))
         return
-    with new_run("check", model="ou-baseline", data=market, first=FIRST.date(), last=LAST.date(), seed=TESTS.seeds[0],
-                 note="OU in both books on the validation years, beside random portfolios") as run:
+    with new_run("check", model="ou-baseline", data=market, first=OPEN.date(), last=LAST.date(), seed=TESTS.seeds[0],
+                 note="OU in both books on the validation years and all open years, beside random portfolios") as run:
         found = measure(*data) | {"tests": engine_tests()}
         run.metrics(**found)
         print(run.write_report("ou_baseline.md", report(sys.argv[1], found)))

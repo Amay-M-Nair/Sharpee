@@ -20,6 +20,11 @@ def sharpe(days: np.ndarray) -> np.ndarray:
     return np.sqrt(252) * days.mean(axis=-1) / days.std(axis=-1, ddof=1)
 
 
+def break_even(earned: float, held: float, traded: float) -> float:
+    """The cost per dollar traded, in bps, at which nothing is left. All in a year. held: borrowing and financing."""
+    return 1e4 * (earned - held) / traded
+
+
 def interval(days: pd.Series, measure: Callable, tests: Evaluation) -> list[float]:
     """The measure of these days, and its interval from blocks of days drawn at random."""
     days, block, samples = days.dropna().to_numpy(), tests.bootstrap_block_days, tests.bootstrap_samples
