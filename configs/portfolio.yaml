@@ -1,0 +1,5 @@
+# The traded book. The full book is always reported beside it.
+stocks: 15
+max_weight: 0.10                  # largest position, as a share of the book
+max_gross: 1.0                    # longs plus shorts, as a share of the book
+not_shortable: {}                 # stocks that nobody lends, as ID: reason. No free source knows past ones

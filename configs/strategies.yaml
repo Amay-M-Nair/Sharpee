@@ -1,0 +1,7 @@
+# Trading rules. Entry and exit are in s-score units: standard deviations from equilibrium.
+ou:
+  window: 60                      # days of residuals in one fit
+  entry: 1.25                     # buy below -1.25, short above +1.25
+  exit_long: -0.50                # close a long once it is back above this
+  exit_short: 0.75                # close a short once it is back below this
+  min_speed: 8.4                  # yearly speed of reversion; 8.4 is a half-life of about 21 trading days

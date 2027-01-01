@@ -1,20 +1,11 @@
-# Universe, history and residual construction.
-start: "2008-01-01"          # 2008-2009 is warm-up only (PCA + OU windows)
-end: "2025-12-31"
-market_ticker: SPY
-membership_url: https://raw.githubusercontent.com/fja05680/sp500/master/sp500_ticker_start_end.csv
+# Which prices are used, and which stocks qualify (specification: The two datasets)
+first_price_date: 2013-10-01      # warm-up only: enough for 504 days of PCA and 60 of OU before 2016
+first_decision_date: 2016-01-01
+last_date: 2025-12-31             # the code refuses anything later until 7.5, whatever is written here
+benchmark: SPY                    # also defines the trading calendar
+development_universe: configs/development_universe.csv
 
-raw_dir: data/raw
-processed_dir: data/processed
-
-# Per-date eligibility (all computed from data up to and including that date)
-universe_size: 150           # top N by trailing dollar volume among eligible members
-min_price: 5.0
-history_days: 312            # 252 PCA + 60 OU
-min_history_frac: 0.98       # tolerate a few missing prints inside the history window
-dollar_volume_window: 20
-
-# Rolling PCA residuals, refit on the first trading day of each month
-pca_window: 252
-n_factors: 5
-max_lookback: 60             # longest residual window any strategy reads
+universe_size: 100                # most traded S&P 500 members, chosen again each month
+min_price: 5.0                    # dollars, at the price as traded that day
+min_history: 0.98                 # share of the days needed by PCA and OU that must have a price
+dollar_volume_days: 20            # the ranking uses the median over this many days

@@ -1,0 +1,27 @@
+{
+  "run": 6,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-28T21:17:45+00:00",
+  "metrics": {
+    "companies": 12,
+    "price_rows": 46103,
+    "action_rows": 585,
+    "splits_after_2025": 0,
+    "open": 0.9904534606205251,
+    "high": 0.9991476304125468,
+    "low": 0.9988635072167291,
+    "close": 0.9978974883509489,
+    "volume": 0.8339015797249687,
+    "dividends": 248,
+    "same_dividends": 245,
+    "splits": 3,
+    "same_splits": 3
+  },
+  "tables": {
+    "prices": "49d8943a814a6d108ef4527953e70429ab7255448589323035b9721b78d0d298",
+    "actions": "095ba0311a14c3d931f75c46fb047ec3a8fc1d6bde42176001825b5c65d2e4ba"
+  },
+  "start_checksum": "63eee33d5d9babf40d7f3183161f296014091ba82f778680396ae65943e69c7f",
+  "checksum": "1b13f45784e645f8dbf9e02faf71ece9e70b8766c3079f26cc0c4e224e0600dc"
+}

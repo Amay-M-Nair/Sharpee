@@ -1,178 +1,146 @@
-"""The `sharpee` command: every step of the study behind one entry point.
-
-    sharpee download                          # membership + Yahoo prices -> data/
-    sharpee sanity                            # pipeline check on synthetic markets
-    sharpee baseline --tune                   # OU threshold on Fold 1
-    sharpee train --model transformer --tune  # also mlp, temporal_cnn
-    sharpee tabular --model gbm --tune --walk-forward   # also ridge
-    sharpee walk-forward --model transformer  # yearly retraining, 2020-2023
-    sharpee backtest [--costs realistic]      # results, significance tests and the verdict
-    sharpee power                             # minimum detectable effects
-    sharpee export-dashboard                  # small files for the dashboard
-    sharpee reproduce                         # all of the above, in order
-    sharpee --variant y2026 replication       # the 2026 holdout read against 2020-2025
-
-`--variant n400` (before the command) runs against configs/variants/n400.yaml,
-the same as setting SHARPEE_VARIANT=n400. A replication variant (y2026) reuses
-the frozen settings in configs/frozen, so its `reproduce` runs only the
-holdout steps and never tunes. Argument parsing lives here, and each
-command's code in sharpee/commands/, imported only when that command runs, so
-`sharpee --help` answers without loading PyTorch.
-"""
-
 import argparse
-import importlib
-import os
 import sys
+from dataclasses import fields, is_dataclass
+from datetime import date
 
-from .config import ROOT, load_config, repo_path, variants
-from .config_schema import NETWORKS, TABULAR
-from .pipeline import frozen_dir
-
-COMMANDS = {
-    # name: (module in sharpee.commands, help, [(flags, add_argument kwargs)])
-    "download": ("download", "download membership and prices, then preprocess", [
-        (["--skip-download"], dict(action="store_true", help="only re-run preprocessing on the latest snapshot")),
-    ]),
-    "sanity": ("sanity", "check the pipeline on synthetic markets with a known answer", [
-        (["--ou-only"], dict(action="store_true", help="OU only: seconds instead of minutes")),
-    ]),
-    "baseline": ("baseline", "OU baseline: tune on Fold 1, or report on the test or holdout years", [
-        (["--tune"], dict(action="store_true", help="pick the entry threshold on Fold 1 validation")),
-        (["--holdout"], dict(action="store_true", help="the holdout years, run once after every setting is frozen")),
-        (["--rebuild-panel"], dict(action="store_true", help="rebuild the cached residual panel")),
-    ]),
-    "train": ("train", "tune a neural model on Fold 1, logging every configuration as a trial", [
-        (["--model"], dict(required=True, choices=NETWORKS)),
-        (["--tune"], dict(action="store_true", help="run the model's whole tune grid")),
-        (["--seed"], dict(type=int, default=None)),
-        (["--verbose"], dict(action="store_true", help="print every epoch")),
-        (["--resume"], dict(action="store_true",
-                            help="skip configurations already in the trial log (e.g. after an interrupted run), "
-                                 "so none is logged twice")),
-    ]),
-    "tabular": ("tabular", "ridge and gradient-boosting baselines: tune and walk forward", [
-        (["--model"], dict(required=True, choices=TABULAR)),
-        (["--tune"], dict(action="store_true")),
-        (["--walk-forward"], dict(action="store_true")),
-        (["--holdout"], dict(action="store_true")),
-    ]),
-    "walk-forward": ("walk_forward", "retrain a neural model every test year with the frozen settings", [
-        (["--model"], dict(required=True, choices=NETWORKS)),
-        (["--seeds"], dict(type=int, nargs="+", default=[0, 1, 2])),
-        (["--no-cost"], dict(action="store_true", help="ablation: train with train_cost_bps = 0")),
-        (["--holdout"], dict(action="store_true", help="the one-shot holdout run (2024-2025, or 2026 in y2026)")),
-    ]),
-    "backtest": ("backtest", "evaluate every strategy and apply the pre-registered rules", [
-        (["--holdout"], dict(action="store_true")),
-        (["--costs"], dict(choices=["flat", "realistic"], default="flat")),
-    ]),
-    "power": ("power", "minimum detectable effects for the saved results", []),
-    "replication": ("replication", "read a fresh holdout year against the sealed results (docs/holdout_2026.md)",
-                    []),
-    "export-dashboard": ("export_dashboard", "export the small files the dashboard reads", [
-        (["--only"], dict(choices=["periods", "trials", "attention"])),
-    ]),
-}
+from . import gates
+from .config import LAST_OPEN_DATE, ConfigError, load_settings
+from .ingestion import SOURCES, NoData, ProviderError, open_provider, pipeline
+from .ingestion.securities import known
+from .ingestion.snapshots import SnapshotError, open_snapshot
+from .preprocessing import dataset
+from .registry import RegistryError, all_runs, attempts, problems
+from .validation.calendar import sessions
+from .validation.validate import explain, validate
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="sharpee", description="Cost-aware deep learning for statistical arbitrage.")
-    parser.add_argument("--variant", choices=variants(),
-                        help="robustness variant from configs/variants (default: $SHARPEE_VARIANT, else none)")
-    sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    for name, (module, help_text, arguments) in COMMANDS.items():
-        p = sub.add_parser(name, help=help_text, description=help_text)
-        for flags, kwargs in arguments:
-            p.add_argument(*flags, **kwargs)
-        p.set_defaults(module=module)
-    p = sub.add_parser("reproduce", help="run every step of the study in order",
-                       description="Run every step in order. Tuning is skipped once its settings are frozen "
-                                   "(runs/best_<model>.json exists), so the trial log never gains duplicates; "
-                                   "walk-forward runs that exist are skipped by the steps themselves.")
-    p.add_argument("--from", dest="start", metavar="N", type=int, default=1, help="start at step N")
-    p.add_argument("--dry-run", action="store_true", help="list the steps and stop")
-    p.add_argument("--fresh-data", action="store_true",
-                   help="download prices again instead of reusing the latest raw snapshot")
-    p.set_defaults(module=None)
-    return parser
-
-
-def reproduce_steps(fresh_data: bool = False) -> list[tuple[list[str], str | None]]:
-    """(command line, reason to skip or None) for every step, in order, for the active variant."""
-    cfg = load_config("data", "experiment")
-    settings = frozen_dir(cfg)
-    raw = repo_path(cfg["raw_dir"])
-
-    def frozen(model):
-        return f"settings frozen in {settings.relative_to(ROOT).as_posix()}/best_{model}.json" \
-            if (settings / f"best_{model}.json").exists() else None
-
-    have_snapshot = raw.exists() and any(p.is_dir() for p in raw.iterdir())
-    steps = [(["download"] if fresh_data or not have_snapshot else ["download", "--skip-download"], None),
-             (["sanity"], None)]
-    if cfg.get("frozen_dir"):  # a replication variant: its settings come frozen and only the holdout is new
-        steps += [(["baseline", "--holdout"], None)]
-        steps += [(["tabular", "--model", m, "--walk-forward", "--holdout"], None) for m in TABULAR]
-        steps += [(["walk-forward", "--model", m, "--holdout"], None) for m in NETWORKS]
-        steps += [(["backtest", "--holdout"], None), (["backtest", "--holdout", "--costs", "realistic"], None),
-                  (["replication"], None)]
-        return steps
-    steps += [(["baseline", "--tune"], frozen("ou")),
-              (["baseline"], None)]
-    steps += [(["train", "--model", m, "--tune", "--resume"], frozen(m)) for m in NETWORKS]
-    steps += [(["tabular", "--model", m, "--tune"], frozen(m)) for m in TABULAR]
-    steps += [(["tabular", "--model", m, "--walk-forward"], None) for m in TABULAR]
-    steps += [(["walk-forward", "--model", m], None) for m in NETWORKS]
-    if not os.environ.get("SHARPEE_VARIANT"):  # the costs-in-the-loss ablation was run on the main universe only
-        steps.append((["walk-forward", "--model", "transformer", "--no-cost"], None))
-    steps += [(["backtest"], None), (["backtest", "--costs", "realistic"], None),
-              (["baseline", "--holdout"], None)]
-    steps += [(["tabular", "--model", m, "--walk-forward", "--holdout"], None) for m in TABULAR]
-    steps += [(["walk-forward", "--model", m, "--holdout"], None) for m in NETWORKS]
-    steps += [(["backtest", "--holdout"], None), (["backtest", "--holdout", "--costs", "realistic"], None),
-              (["power"], None), (["export-dashboard"], None)]
-    return steps
-
-
-def dispatch(args):
-    importlib.import_module(f"sharpee.commands.{args.module}").run(args)
-
-
-def reproduce(parser, args):
-    steps = reproduce_steps(args.fresh_data)
-    if not 1 <= args.start <= len(steps):
-        parser.error(f"--from must be between 1 and {len(steps)}")
-    variant = os.environ.get("SHARPEE_VARIANT")
-    print(f"{len(steps)} steps" + (f", variant {variant}" if variant else ""))
-    for k, (argv, skip) in enumerate(steps, 1):
-        line = f"[{k:2d}] sharpee {' '.join(argv)}"
-        if k < args.start:
-            print(f"{line}  (before --from)")
-        elif skip:
-            print(f"{line}  (skipped: {skip})")
-        elif args.dry_run:
-            print(line)
+def show(value, indent: int = 0):
+    pad = "  " * indent
+    items = value.items() if isinstance(value, dict) else ((f.name, getattr(value, f.name)) for f in fields(value))
+    for name, item in items:
+        if is_dataclass(item) or isinstance(item, dict):
+            print(f"{pad}{name}")
+            show(item, indent + 1)
+        elif isinstance(item, tuple) and is_dataclass(item[0]):
+            print(f"{pad}{name}")
+            for i, part in enumerate(item, 1):
+                print(f"{pad}  {i}: " + ", ".join(f"{f.name} {getattr(part, f.name)}" for f in fields(part)))
         else:
-            print(f"\n{line}", flush=True)
-            dispatch(parser.parse_args(argv))
+            print(f"{pad}{name}: {item}")
 
 
-def main(argv: list[str] | None = None):
-    # Reports print characters such as ≤ and −. The Windows console is UTF-8 already, but redirected
-    # output falls back to the locale codepage (cp1252) and crashes on them; write UTF-8 everywhere.
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower() not in ("utf-8", "utf8"):
-            stream.reconfigure(encoding="utf-8")
-    parser = build_parser()
-    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
-    if args.variant:
-        os.environ["SHARPEE_VARIANT"] = args.variant
-    if args.command == "reproduce":
-        reproduce(parser, args)
-    else:
-        dispatch(args)
+def settings(_):
+    show(load_settings())
+    print(f"\nAll settings are valid. Prices after {LAST_OPEN_DATE} are closed.")
+
+
+def runs(_):
+    if damage := problems():
+        raise RegistryError("the log is damaged:\n" + "\n".join(f"  - {d}" for d in damage))
+    logged = all_runs()
+    for r in logged:
+        shown = [f"{k} {v:.4g}" if isinstance(v, float) else f"{k} {v}" for k, v in r.metrics.items()
+                 if not isinstance(v, dict | list)][:4]
+        what = ", ".join(shown) or (r.result or {}).get("error") or ""
+        stocks = r.start.get("universe") or r.start["dataset"]
+        print(f"{r.number:04d}  {r.start['started'][:10]}  {r.start['purpose']:6}  {r.start['model']:16}  {stocks:13}  "
+              f"{r.status:10}  {what}")
+    print(f"{len(logged)} runs, {attempts()} settings tried while tuning. No record was changed or removed.")
+
+
+def sources(_):
+    first, last, broken = date(2025, 12, 22), date(2025, 12, 31), []
+    expected = len(sessions(first, last))
+    for name in SOURCES:
+        try:
+            days = len(open_provider(name).fetch("AAPL", first, last).prices)
+            answer = "works" if days == expected else f"returned {days} days instead of {expected}"
+        except (ProviderError, NoData) as error:
+            answer = str(error)
+        if answer != "works":
+            broken.append(name)
+        print(f"{name:10}  {answer}")
+    if broken:
+        raise ProviderError(f"not usable yet: {', '.join(broken)}")
+
+
+def company(text: str) -> str:
+    if text not in known():
+        raise argparse.ArgumentTypeError(f"no company has the ID {text}, see configs/index_members.csv")
+    return text
+
+
+def download(args):
+    days = load_settings().data
+    saved = pipeline.download(args.source, args.companies or known(), days.first_price_date, days.last_date)
+    found = saved.manifest
+    print(f"saved as {found['id']}: {len(found['companies'])} companies, {len(saved.prices):,} daily prices, "
+          f"{len(saved.actions):,} corporate actions")
+    if found["no_data"]:
+        print(f"{args.source} has nothing on {', '.join(found['no_data'])}")
+    if found["quarantined"]:
+        raise ProviderError(f"kept out: {', '.join(found['quarantined'])}. "
+                            f"The reasons are in data/quarantine/{found['id']}/report.txt")
+
+
+def check(args):
+    companies, doubts = validate(open_snapshot(args.alpaca), open_snapshot(args.yfinance), load_settings().validation)
+    used, prices = doubts[doubts["used"]], sum(len(company.prices) for company in companies.values())
+    shown = used[explain(used) == ""]
+    for row in shown.itertuples():
+        print(f"{row.security:12}  {row.date:%Y-%m-%d}  {row.check:14}  {row.reason}")
+    print(f"{len(companies)} companies, {prices:,} daily prices")
+    print(f"{len(shown)} new doubts on days that are used, {len(used) - len(shown)} explained ones, and "
+          f"{len(doubts) - len(used)} on other days")
+
+
+def build(args):
+    data, known = dataset.build(args.alpaca, args.yfinance)
+    about = data.manifest
+    print(f"{'the same as before' if known else 'built'}: {about['id']}, {about['companies']} companies, "
+          f"{len(data.prices):,} daily prices, {len(data.actions):,} corporate actions")
+    print(f"{about['doubts']} doubts on days that are used, see sharpee check")
+
+
+def gate(args):
+    passed, text = gates.answer(args.number)
+    print(text)
+    if args.write:
+        gates.write(args.number, text)
+        print(f"written to {gates.ANSWERS.name}")
+    if not passed:
+        raise gates.GateError(f"gate {args.number} is not passed")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="sharpee", description="Statistical arbitrage research on US stocks.")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    commands.add_parser("settings", help="check and print the settings").set_defaults(run=settings)
+    commands.add_parser("runs", help="list every run and check the log").set_defaults(run=runs)
+    commands.add_parser("sources", help="test the connection to every data source").set_defaults(run=sources)
+    command = commands.add_parser("download", help="save the prices and corporate actions of some companies")
+    command.add_argument("source", choices=SOURCES)
+    command.add_argument("companies", nargs="*", type=company, metavar="ID",
+                         help="for example META or TWTR-2022, or none for every company of the index and SPY")
+    command.set_defaults(run=download)
+    for name, run, text in (("check", check, "look for wrong data in two downloads of the same companies"),
+                            ("build", build, "make the data for the later steps from two downloads")):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("alpaca", metavar="ALPACA_ID")
+        command.add_argument("yfinance", metavar="YFINANCE_ID")
+        command.set_defaults(run=run)
+    command = commands.add_parser("gate", help="answer a gate from the newest run that measured it")
+    command.add_argument("number", type=int)
+    command.add_argument("--write", action="store_true", help="put the answer into docs/gates.md")
+    command.set_defaults(run=gate)
+    args = parser.parse_args(argv)
+    try:
+        args.run(args)
+    except (ConfigError, RegistryError, ProviderError, SnapshotError, gates.GateError) as error:
+        print(f"sharpee: {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

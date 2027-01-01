@@ -1,0 +1,101 @@
+ticker,company,sector
+AAPL,Apple,Technology and communications
+MSFT,Microsoft,Technology and communications
+AMZN,Amazon,Technology and communications
+GOOGL,Alphabet,Technology and communications
+META,Meta Platforms,Technology and communications
+NVDA,NVIDIA,Technology and communications
+ORCL,Oracle,Technology and communications
+CSCO,Cisco,Technology and communications
+IBM,IBM,Technology and communications
+QCOM,Qualcomm,Technology and communications
+TXN,Texas Instruments,Technology and communications
+AMD,Advanced Micro Devices,Technology and communications
+INTC,Intel,Technology and communications
+AMAT,Applied Materials,Technology and communications
+LRCX,Lam Research,Technology and communications
+CRM,Salesforce,Technology and communications
+INTU,Intuit,Technology and communications
+NFLX,Netflix,Technology and communications
+AVGO,Broadcom,Technology and communications
+ACN,Accenture,Technology and communications
+V,Visa,Technology and communications
+MA,Mastercard,Technology and communications
+DIS,Walt Disney,Technology and communications
+CMCSA,Comcast,Technology and communications
+T,AT&T,Technology and communications
+VZ,Verizon,Technology and communications
+JPM,JPMorgan Chase,Financials
+BAC,Bank of America,Financials
+WFC,Wells Fargo,Financials
+C,Citigroup,Financials
+GS,Goldman Sachs,Financials
+MS,Morgan Stanley,Financials
+AXP,American Express,Financials
+BLK,BlackRock,Financials
+SCHW,Charles Schwab,Financials
+COF,Capital One,Financials
+PNC,PNC Financial,Financials
+USB,U.S. Bancorp,Financials
+CME,CME Group,Financials
+ICE,Intercontinental Exchange,Financials
+MET,MetLife,Financials
+KO,Coca-Cola,Consumer and retail
+PEP,PepsiCo,Consumer and retail
+PG,Procter & Gamble,Consumer and retail
+COST,Costco,Consumer and retail
+WMT,Walmart,Consumer and retail
+HD,Home Depot,Consumer and retail
+LOW,Lowe's,Consumer and retail
+MCD,McDonald's,Consumer and retail
+NKE,Nike,Consumer and retail
+TGT,Target,Consumer and retail
+SBUX,Starbucks,Consumer and retail
+TJX,TJX Companies,Consumer and retail
+BKNG,Booking Holdings,Consumer and retail
+EBAY,eBay,Consumer and retail
+F,Ford,Consumer and retail
+GM,General Motors,Consumer and retail
+CAT,Caterpillar,Industrials
+DE,Deere & Company,Industrials
+HON,Honeywell,Industrials
+UPS,UPS,Industrials
+FDX,FedEx,Industrials
+UNP,Union Pacific,Industrials
+LMT,Lockheed Martin,Industrials
+ETN,Eaton,Industrials
+EMR,Emerson Electric,Industrials
+PH,Parker-Hannifin,Industrials
+ITW,Illinois Tool Works,Industrials
+WM,Waste Management,Industrials
+JNJ,Johnson & Johnson,Healthcare
+MRK,Merck,Healthcare
+PFE,Pfizer,Healthcare
+ABT,Abbott Laboratories,Healthcare
+MDT,Medtronic,Healthcare
+TMO,Thermo Fisher Scientific,Healthcare
+DHR,Danaher,Healthcare
+AMGN,Amgen,Healthcare
+GILD,Gilead Sciences,Healthcare
+REGN,Regeneron,Healthcare
+CVS,CVS Health,Healthcare
+CI,The Cigna Group,Healthcare
+BSX,Boston Scientific,Healthcare
+ISRG,Intuitive Surgical,Healthcare
+SYK,Stryker,Healthcare
+XOM,Exxon Mobil,Energy and utilities
+CVX,Chevron,Energy and utilities
+COP,ConocoPhillips,Energy and utilities
+SLB,SLB,Energy and utilities
+NEE,NextEra Energy,Energy and utilities
+DUK,Duke Energy,Energy and utilities
+SO,Southern Company,Energy and utilities
+AEP,American Electric Power,Energy and utilities
+XEL,Xcel Energy,Energy and utilities
+LIN,Linde,Materials
+APD,Air Products,Materials
+SHW,Sherwin-Williams,Materials
+ECL,Ecolab,Materials
+FCX,Freeport-McMoRan,Materials
+AMT,American Tower,Real estate
+PLD,Prologis,Real estate

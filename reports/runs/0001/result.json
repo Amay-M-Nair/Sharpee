@@ -1,0 +1,23 @@
+{
+  "run": 1,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-26T20:01:32+00:00",
+  "metrics": {
+    "gate3_constant_factors": 1.0,
+    "gate3_half-life_5_years": 1.0,
+    "gate3_half-life_1_year": 1.0,
+    "gate3_half-life_3_months": 0.0,
+    "gate4_100_stocks_share_0": 0.01,
+    "gate4_100_stocks_share_0.02": 0.025,
+    "gate4_100_stocks_share_0.05": 0.225,
+    "gate4_100_stocks_share_0.1": 0.825,
+    "gate4_450_stocks_share_0": 0.0,
+    "gate4_450_stocks_share_0.02": 0.125,
+    "gate4_450_stocks_share_0.05": 0.75,
+    "gate4_450_stocks_share_0.1": 1.0
+  },
+  "tables": {},
+  "start_checksum": "2b8659a58ac84166d818a447ba554aea0eebf0e3f65964c4980c4831062b2b20",
+  "checksum": "bc39ee85aa386f114ae21c301de988a321de74e8bb5c5065130c426907d9268a"
+}

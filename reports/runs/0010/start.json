@@ -1,0 +1,242 @@
+{
+  "run": 10,
+  "purpose": "check",
+  "model": "gate-calibration",
+  "dataset": "simulated",
+  "universe": null,
+  "first": null,
+  "last": null,
+  "seed": 0,
+  "note": "How often simulated noise and effects pass Gates 3 and 4, from April 2017 to 2021",
+  "settings": {
+    "data": {
+      "first_price_date": "2013-10-01",
+      "first_decision_date": "2016-01-01",
+      "last_date": "2025-12-31",
+      "benchmark": "SPY",
+      "development_universe": "configs/development_universe.csv",
+      "universe_size": 100,
+      "min_price": 5.0,
+      "min_history": 0.98,
+      "dollar_volume_days": 20
+    },
+    "validation": {
+      "min_auction": 25000.0,
+      "max_move": 0.25,
+      "max_reversal": 0.15,
+      "max_split_move": 0.15,
+      "max_ticker_move": 0.1,
+      "max_difference": 0.005,
+      "max_outside": 0.005,
+      "min_volume": 0.05,
+      "unknown_final": -0.3
+    },
+    "pca": {
+      "window": 252,
+      "factors": 5,
+      "matrix": "correlation",
+      "shrinkage": false
+    },
+    "strategies": {
+      "ou": {
+        "window": 60,
+        "entry": 1.25,
+        "exit_long": -0.5,
+        "exit_short": 0.75,
+        "min_speed": 8.4
+      }
+    },
+    "portfolio": {
+      "stocks": 15,
+      "max_weight": 0.1,
+      "max_gross": 1.0
+    },
+    "costs": {
+      "book_size": 1000000.0,
+      "base": {
+        "commission_bps": 0.5,
+        "spread_bps": 1.5,
+        "slippage_bps": 3.0,
+        "impact_bps": 0.0,
+        "borrow_per_year": 0.005,
+        "financing_per_year": 0.0,
+        "delay_days": 0
+      },
+      "scenarios": {
+        "free": {
+          "commission_bps": 0.0,
+          "spread_bps": 0.0,
+          "slippage_bps": 0.0,
+          "impact_bps": 0.0,
+          "borrow_per_year": 0.0,
+          "financing_per_year": 0.0,
+          "delay_days": 0
+        },
+        "double": {
+          "commission_bps": 1.0,
+          "spread_bps": 3.0,
+          "slippage_bps": 6.0,
+          "impact_bps": 0.0,
+          "borrow_per_year": 0.01,
+          "financing_per_year": 0.0,
+          "delay_days": 0
+        },
+        "severe": {
+          "commission_bps": 1.0,
+          "spread_bps": 6.0,
+          "slippage_bps": 8.0,
+          "impact_bps": 5.0,
+          "borrow_per_year": 0.05,
+          "financing_per_year": 0.0,
+          "delay_days": 0
+        },
+        "extreme_borrow": {
+          "commission_bps": 0.5,
+          "spread_bps": 1.5,
+          "slippage_bps": 3.0,
+          "impact_bps": 0.0,
+          "borrow_per_year": 0.1,
+          "financing_per_year": 0.0,
+          "delay_days": 0
+        },
+        "late": {
+          "commission_bps": 0.5,
+          "spread_bps": 1.5,
+          "slippage_bps": 3.0,
+          "impact_bps": 0.0,
+          "borrow_per_year": 0.005,
+          "financing_per_year": 0.0,
+          "delay_days": 1
+        }
+      }
+    },
+    "evaluation": {
+      "gap_days": 60,
+      "folds": [
+        {
+          "train": [
+            2016,
+            2019
+          ],
+          "validate": [
+            2020,
+            2021
+          ],
+          "test": 2022
+        },
+        {
+          "train": [
+            2016,
+            2020
+          ],
+          "validate": [
+            2021,
+            2022
+          ],
+          "test": 2023
+        },
+        {
+          "train": [
+            2016,
+            2021
+          ],
+          "validate": [
+            2022,
+            2023
+          ],
+          "test": 2024
+        },
+        {
+          "train": [
+            2016,
+            2022
+          ],
+          "validate": [
+            2023,
+            2024
+          ],
+          "test": 2025
+        }
+      ],
+      "final_test": {
+        "train": [
+          2016,
+          2023
+        ],
+        "validate": [
+          2024,
+          2025
+        ],
+        "test": 2026
+      },
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "max_settings_tried": 8,
+      "random_books": 200,
+      "noise_runs": 100,
+      "bootstrap_block_days": 10,
+      "bootstrap_samples": 2000,
+      "confidence": 0.95
+    },
+    "gates": {
+      "coverage": {
+        "min_share": 0.95,
+        "years": [
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021,
+          2022,
+          2023,
+          2024,
+          2025
+        ],
+        "failed": {
+          "SIVB-2023": "2023-03-09",
+          "SBNY-2023": "2023-03-10",
+          "FRC-2023": "2023-04-28"
+        }
+      },
+      "factors": {
+        "first_day": "2017-04-01",
+        "last_day": "2021-12-31",
+        "min_overlap": 0.95,
+        "max_market_correlation": 0.1
+      },
+      "mean_reversion": {
+        "first_day": "2017-04-01",
+        "last_day": "2021-12-31",
+        "noise_quantile": 0.95,
+        "min_signal": 0.0
+      },
+      "engine": {
+        "max_standard_errors": 2.0
+      },
+      "networks": {
+        "min_sharpe": 0.0
+      },
+      "paper": {
+        "days_in_a_row": 20,
+        "turnover_range": [
+          0.05,
+          0.95
+        ]
+      },
+      "conclusion": {
+        "min_deflated_sharpe": 0.95
+      }
+    }
+  },
+  "choices": {},
+  "code": "e7120bf8e66affef81355111fd89ef0228cebdd4",
+  "python": "3.11.9",
+  "requirements": "cace765dacbb7c19d9038f58ecd369c89e3c02eb0eb0c1aa60e151b45839f304",
+  "started": "2026-12-30T12:11:23+00:00",
+  "previous": "7d82ef7e1d12a665430ce7f960c08c4e632052d8fb028d9353041f998937dbd3",
+  "checksum": "ae4ca7ad336a0dfecf1b2ec6963144ea79e3913ebe907e425ca30fe99f1d2fa8"
+}

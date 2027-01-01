@@ -1,0 +1,95 @@
+{
+  "run": 13,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-30T16:17:32+00:00",
+  "metrics": {
+    "fat tails": {
+      "plain passes": 0.777945409015025,
+      "corrected passes": 0.35371632350213333,
+      "plain passes more often than noise": 0.05,
+      "corrected passes more often than noise": 0.05
+    },
+    "normal": {
+      "plain passes": 0.7812516230754962,
+      "corrected passes": 0.358687442033018,
+      "plain passes more often than noise": 0.45,
+      "corrected passes more often than noise": 0.45
+    },
+    "own volatility": {
+      "plain passes": 0.7813235948803563,
+      "corrected passes": 0.3749068818401039,
+      "plain passes more often than noise": 0.5,
+      "corrected passes more often than noise": 1.0
+    },
+    "common volatility": {
+      "plain passes": 0.7783487293637544,
+      "corrected passes": 0.37461639769987015,
+      "plain passes more often than noise": 0.1,
+      "corrected passes more often than noise": 1.0
+    },
+    "all, 10 days": {
+      "plain passes": 0.9709313670933037,
+      "corrected passes": 0.6670049156000741,
+      "plain: signals": 0.1828112874779541,
+      "plain: ranking": 0.12448747015130472,
+      "plain: gain in 10 days": 1.287901657383691,
+      "corrected filter: signals": 0.14419307528079456,
+      "corrected filter: ranking": 0.08512856641773088,
+      "corrected filter: gain in 10 days": 1.1838096299667769,
+      "corrected score: signals": 0.0674182678919521,
+      "corrected score: ranking": 0.07588652595129577,
+      "corrected score: gain in 10 days": 1.1767629706142047,
+      "plain passes more often than noise": 1.0,
+      "corrected passes more often than noise": 1.0
+    },
+    "30%, 10 days": {
+      "plain passes": 0.8300823594880355,
+      "corrected passes": 0.4130728992765721,
+      "plain: signals": 0.1450487329434698,
+      "plain: ranking": 0.019607900098449885,
+      "plain: gain in 10 days": 0.23748170061364532,
+      "corrected filter: signals": 0.09906089297317366,
+      "corrected filter: ranking": 0.01136561001313115,
+      "corrected filter: gain in 10 days": 0.2163556592588493,
+      "corrected score: signals": 0.04370036201615148,
+      "corrected score: ranking": 0.01033997471465258,
+      "corrected score: gain in 10 days": 0.2178487989739722,
+      "plain passes more often than noise": 1.0,
+      "corrected passes more often than noise": 1.0
+    },
+    "10%, 8 days": {
+      "plain passes": 0.7960060285661287,
+      "corrected passes": 0.3739128176590613,
+      "plain: signals": 0.13797865032952755,
+      "plain: ranking": 0.0066374030349864045,
+      "plain: gain in 10 days": 0.0821431166747388,
+      "corrected filter: signals": 0.09127986633249793,
+      "corrected filter: ranking": 0.003669418419792752,
+      "corrected filter: gain in 10 days": 0.07199074357144244,
+      "corrected score: signals": 0.04044026733500418,
+      "corrected score: ranking": 0.00334460911729408,
+      "corrected score: gain in 10 days": 0.06358078215552744,
+      "plain passes more often than noise": 1.0,
+      "corrected passes more often than noise": 1.0
+    },
+    "5%, 15 days": {
+      "plain passes": 0.7853010573177518,
+      "corrected passes": 0.3608948247078464,
+      "plain: signals": 0.13554571614220737,
+      "plain: ranking": 0.002299589570426276,
+      "plain: gain in 10 days": 0.029920107900607028,
+      "corrected filter: signals": 0.08813849438410842,
+      "corrected filter: ranking": 0.0011708193574766455,
+      "corrected filter: gain in 10 days": 0.022074846727785712,
+      "corrected score: signals": 0.039113338902812586,
+      "corrected score: ranking": 0.0010586760049488323,
+      "corrected score: gain in 10 days": 0.023440516263777668,
+      "plain passes more often than noise": 0.9,
+      "corrected passes more often than noise": 0.45
+    }
+  },
+  "tables": {},
+  "start_checksum": "7583827a2480b0d90e6585f92849b54c47fb785fcef5de736a01dc2e602aaed9",
+  "checksum": "82249f4324b9f777a4c981065591995c96f359011ead883145fa3310d76eb413"
+}

@@ -1,0 +1,29 @@
+# Pass marks, set on 26 December 2026 before any data was downloaded (specification: Gates). Gate 1 was made
+# stricter a day later: it now covers the training years.
+# Gates 0, 2 and 7 are yes/no questions and have no number.
+coverage:                         # Gate 1
+  min_share: 0.95                 # of index member-days with a price, in each of these years
+  years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]     # training years too
+  failed:                         # while in the index, with their last day of trading. None of them may be missing
+    SIVB-2023: 2023-03-09
+    SBNY-2023: 2023-03-10
+    FRC-2023: 2023-04-28
+factors:                          # Gate 3
+  first_day: 2017-04-01           # the months before are for training only (specification: Periods)
+  last_day: 2021-12-31
+  min_overlap: 0.95               # average, from one month's fit to the next
+  max_market_correlation: 0.10    # average, between residuals and SPY
+mean_reversion:                   # Gate 4
+  first_day: 2017-04-01           # as for Gate 3
+  last_day: 2021-12-31
+  noise_quantile: 0.95            # the share of fits passing must beat this share of the noise runs
+  min_signal: 0.0                 # the lower end of the signal's interval must be above this
+engine:                           # Gate 5
+  max_standard_errors: 2.0        # average profit of the random books before costs, from zero
+networks:                         # Gate 6
+  min_sharpe: 0.0                 # the lower end of the interval after costs, on a market that reverts
+paper:                            # Gate 8
+  days_in_a_row: 20
+  turnover_range: [0.05, 0.95]    # of the backtest's 20-day periods
+conclusion:                       # wording of the 2022-2025 result
+  min_deflated_sharpe: 0.95

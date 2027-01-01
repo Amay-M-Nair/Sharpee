@@ -1,0 +1,49 @@
+{
+  "run": 9,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-29T19:01:58+00:00",
+  "metrics": {
+    "rebuilt": true,
+    "companies": 728,
+    "prices": 1889493,
+    "actions": 22659,
+    "left": 96,
+    "left_unknown": 0,
+    "doubts": {
+      "jump": 50,
+      "difference": 33,
+      "reversal": 22,
+      "missing day": 12,
+      "return": 11,
+      "ticker change": 1,
+      "odd volume": 1
+    },
+    "other_doubts": 450,
+    "unexplained": [],
+    "coverage": {
+      "2016": 0.9999,
+      "2017": 0.99991,
+      "2018": 0.99988,
+      "2019": 0.99994,
+      "2020": 0.9999,
+      "2021": 0.99994,
+      "2022": 0.99995,
+      "2023": 0.9999,
+      "2024": 0.99994,
+      "2025": 0.99994
+    },
+    "chosen": {
+      "per_month": [
+        100
+      ],
+      "months": 120,
+      "companies": 288,
+      "new": 10.5,
+      "left_since": 30
+    }
+  },
+  "tables": {},
+  "start_checksum": "7d82ef7e1d12a665430ce7f960c08c4e632052d8fb028d9353041f998937dbd3",
+  "checksum": "cab18e1a292f85dbdb2cf3c1d590ffa0db46a3011067969c50b76e9d240135e3"
+}

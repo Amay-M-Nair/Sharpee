@@ -1,0 +1,359 @@
+{
+  "run": 3,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-28T19:07:20+00:00",
+  "metrics": {
+    "yfinance": "tested",
+    "alpaca": "not tested",
+    "answers": {
+      "yfinance": {
+        "AAPL": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, 1 split"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "NVDA": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, 2 splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "JPM": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "XOM": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "PFE": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            false,
+            "spin-off listed as a split of 1.054"
+          ]
+        ],
+        "SPY": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "META": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "8 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            false,
+            "new ticker not mentioned"
+          ]
+        ],
+        "FB": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "TWTR": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "SIVB": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "SBNY": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "CELG": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "TWX": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ]
+      },
+      "alpaca": null
+    }
+  },
+  "tables": {
+    "prices": "ed627e945f29d1993e94213917e339a12fe542474aad5a865a9936ae4b97e406",
+    "actions": "3320faecf5fce2a76389a15a6693d1dba12665c01df5d080f20674fcf7e3a070"
+  },
+  "start_checksum": "764b0cd8fc1f3f491352cbfe5c185c6e69c1f49b11b8527a4981d105c1dd99cd",
+  "checksum": "e39ce34503c8b2b5a915b62377c26d14d40cbc6e5130608b1e09ccc13571a0cb"
+}

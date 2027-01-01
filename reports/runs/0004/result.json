@@ -1,0 +1,784 @@
+{
+  "run": 4,
+  "status": "finished",
+  "error": null,
+  "finished": "2026-12-28T19:58:29+00:00",
+  "metrics": {
+    "yfinance": "tested",
+    "alpaca": "tested",
+    "answers": {
+      "yfinance": {
+        "AAPL": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, 1 split"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "NVDA": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, 2 splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "JPM": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "XOM": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "PFE": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            false,
+            "spin-off listed as a split of 1.054"
+          ]
+        ],
+        "SPY": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "META": [
+          [
+            true,
+            "since 2013-10-01"
+          ],
+          [
+            true,
+            "none of 3,082"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "8 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            false,
+            "new ticker not mentioned"
+          ]
+        ],
+        "FB": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "TWTR": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "SIVB": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "SBNY": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "CELG": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ],
+        "TWX": [
+          [
+            false,
+            "no"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            null,
+            "no data"
+          ],
+          [
+            false,
+            "no"
+          ],
+          [
+            false,
+            "no"
+          ]
+        ]
+      },
+      "alpaca": {
+        "AAPL": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 2,514"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, 1 split"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "NVDA": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 2,514"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, 2 splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "JPM": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 2,514"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "XOM": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 2,514"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "PFE": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 2,514"
+          ],
+          [
+            false,
+            "1 wrong day, the first on 2020-11-17"
+          ],
+          [
+            true,
+            "40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            true,
+            "spin-off listed"
+          ]
+        ],
+        "SPY": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 2,514"
+          ],
+          [
+            false,
+            "1 wrong day, the first on 2025-12-19; 0.9983 times the known close of 2020-09-30"
+          ],
+          [
+            false,
+            "37 dividends, no splits. Known: 40 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "META": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 2,514"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "8 dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            true,
+            "new ticker listed"
+          ]
+        ],
+        "FB": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 1,511"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "no dividends, no splits"
+          ],
+          [
+            null,
+            "still listed"
+          ],
+          [
+            null,
+            "nothing happened"
+          ]
+        ],
+        "TWTR": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 1,718"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "no dividends, no splits"
+          ],
+          [
+            true,
+            "until its last day, 2022-10-27"
+          ],
+          [
+            true,
+            "takeover listed"
+          ]
+        ],
+        "SIVB": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 1,808"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            true,
+            "no dividends, no splits"
+          ],
+          [
+            true,
+            "until its last day, 2023-03-09"
+          ],
+          [
+            false,
+            "failure not mentioned"
+          ]
+        ],
+        "SBNY": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 1,809"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            null,
+            "19 dividends, no splits, not checked"
+          ],
+          [
+            true,
+            "until its last day, 2023-03-10"
+          ],
+          [
+            false,
+            "failure not mentioned"
+          ]
+        ],
+        "CELG": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 979"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            null,
+            "no dividends, no splits, not checked"
+          ],
+          [
+            true,
+            "until its last day, 2019-11-20"
+          ],
+          [
+            false,
+            "takeover not mentioned"
+          ]
+        ],
+        "TWX": [
+          [
+            true,
+            "since 2016-01-04"
+          ],
+          [
+            true,
+            "none of 617"
+          ],
+          [
+            true,
+            "right"
+          ],
+          [
+            null,
+            "10 dividends, no splits, not checked"
+          ],
+          [
+            true,
+            "until its last day, 2018-06-14"
+          ],
+          [
+            false,
+            "takeover not mentioned"
+          ]
+        ]
+      }
+    },
+    "apart": {
+      "AAPL": {
+        "close": {
+          "days": 2514,
+          "apart": 5,
+          "worst": 0.0014133309905396407
+        },
+        "open": {
+          "days": 2514,
+          "apart": 19,
+          "worst": 0.010738313331767113
+        }
+      },
+      "NVDA": {
+        "close": {
+          "days": 2514,
+          "apart": 1,
+          "worst": 0.0011157411722664268
+        },
+        "open": {
+          "days": 2514,
+          "apart": 21,
+          "worst": 0.0035002282884007974
+        }
+      },
+      "JPM": {
+        "close": {
+          "days": 2514,
+          "apart": 1,
+          "worst": 0.0013001514188243357
+        },
+        "open": {
+          "days": 2514,
+          "apart": 34,
+          "worst": 0.028368288249513096
+        }
+      },
+      "XOM": {
+        "close": {
+          "days": 2514,
+          "apart": 3,
+          "worst": 0.05513716186115358
+        },
+        "open": {
+          "days": 2514,
+          "apart": 21,
+          "worst": 0.09096741781766893
+        }
+      },
+      "PFE": {
+        "close": {
+          "days": 2514,
+          "apart": 3,
+          "worst": 0.01540286340513397
+        },
+        "open": {
+          "days": 2514,
+          "apart": 37,
+          "worst": 0.018892944596525574
+        }
+      },
+      "SPY": {
+        "close": {
+          "days": 2514,
+          "apart": 20,
+          "worst": 0.02873725110680181
+        },
+        "open": {
+          "days": 2514,
+          "apart": 21,
+          "worst": 0.013905523403528575
+        }
+      },
+      "META": {
+        "close": {
+          "days": 2514,
+          "apart": 4,
+          "worst": 0.0019904211676974315
+        },
+        "open": {
+          "days": 2514,
+          "apart": 15,
+          "worst": 0.0245709158787053
+        }
+      }
+    }
+  },
+  "tables": {
+    "prices": "ec309212de1d2890da7521ec24c3a6b2c40198f465d69b4b1da0a7825fab09b2",
+    "actions": "4d51b88694d8a956fb3ced3d158131fe9e38130146acd7ab16ce3a924af37733"
+  },
+  "start_checksum": "0855f9cb331c758f0bb452388e95c0e8c432e368dbac2d894782724b21a2e0b0",
+  "checksum": "1e687abca996a19cedcd9bf6362b491b6b749651a5b6ee7c81419c94d8d94ec4"
+}

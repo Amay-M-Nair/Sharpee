@@ -1,0 +1,17 @@
+# Periods and statistics (specification: Periods, What the study can conclude)
+gap_days: 60                      # dropped at the end of each training and validation period
+folds:                            # fold 1 is the only one used for tuning
+  - {train: [2016, 2019], validate: [2020, 2021], test: 2022}
+  - {train: [2016, 2020], validate: [2021, 2022], test: 2023}
+  - {train: [2016, 2021], validate: [2022, 2023], test: 2024}
+  - {train: [2016, 2022], validate: [2023, 2024], test: 2025}
+final_test: {train: [2016, 2023], validate: [2024, 2025], test: 2026}   # once, in 7.5
+
+seeds: [0, 1, 2]                  # each network is trained once per seed
+max_settings_tried: 8             # per model, on fold 1
+random_books: 200                 # random-signal portfolios
+noise_runs: 100                   # the real market with a coin tossed for each day (Gate 4)
+
+bootstrap_block_days: 10
+bootstrap_samples: 2000
+confidence: 0.95
