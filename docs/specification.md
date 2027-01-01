@@ -504,9 +504,9 @@ test year is opened.
 **OU has its verdict already** (D16). It has failed at Gate 4, because its signal is over before we can trade. Phase 7 still measures it, as
 the yardstick, but good years can no longer turn it into a success.
 
-**The early stop** (D15). Once both networks are frozen, each of them ranks the returns of the first day from the next open in 2020 and 2021,
-measured as in [Gate 4](#gates), but with an 80% interval. If neither ranking has its whole interval above zero, the study ends, and no test
-year is opened. The networks were tuned on these two years, so if they find nothing there, they will hardly find it later. The bar is lower
+**The early stop** (D15). Once both networks are frozen, each of them ranks the returns of the first day from the next open on all
+days of 2020 and 2021, the [gap](#periods) included. It is measured as in [Gate 4](#gates), but with an 80% interval. If neither ranking has
+its whole interval above zero, the study ends, and no test year is opened. The networks were tuned on these two years, so if they find nothing there, they will hardly find it later. The bar is lower
 than that of a gate, because it only has to stop networks that show nothing. One that passes by luck costs work, but the test years still
 judge it. This is how often a network would pass (run 0022,
 [program](https://github.com/Amay-M-Nair/Sharpee/blob/28c9836d32eec033351a3cc4d0d0750d0beca769/scripts/phase_6_facts.py)):
