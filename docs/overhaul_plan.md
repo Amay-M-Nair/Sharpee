@@ -68,14 +68,15 @@ pass the checks of this plan like new code. Old results and tuned settings are n
 ## Decisions
 
 D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 December, when D1 was also changed, D9 on
-29 December, D10 on 30 December, and D11 on 31 December. The [specification](specification.md) holds the details, and it wins if the two differ.
+29 December, D10 on 30 December, D11 on 31 December, and D12 to D14 on 1 January 2027. The [specification](specification.md) holds the details,
+and it wins if the two differ.
 
 | | Question | Decision | Why |
 |---|---|---|---|
-| D1 | Start from empty, or build on version 1? | A new build on the `overhaul` branch. Sound parts of version 1's code may be reused, one at a time. `main` keeps version 1 as the fallback, and is replaced only if the overhaul succeeds | The author's decision, changed on 28 December 2026. Before, no code was to be reused, but much of it still works and passes its tests. Ridge, gradient boosting and the temporal CNN are not rebuilt |
+| D1 | Start from empty, or build on version 1? | A new build on the `overhaul` branch. Sound parts of version 1's code may be reused, one at a time. `main` keeps version 1 as the fallback, and is replaced only if the overhaul succeeds (D12) | The author's decision, changed on 28 December 2026. Before, no code was to be reused, but much of it still works and passes its tests. Ridge, gradient boosting and the temporal CNN are not rebuilt |
 | D2 | What does "2016 onward" mean? | First trading decision in January 2016. Prices from October 2013 are used only as warm-up | Starting prices in 2016 loses the first 15 months to warm-up, or 27 months with a 504-day window |
 | D3 | What is the unseen test? | 2026, opened once when everything is frozen (7.5). Then paper trading. The walk-forward on 2022–2025 is reported as reused years | See finding 4 |
-| D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested |
+| D4 | How large is the traded book? | 15 stocks, hedged again after selection, at most 10% each. The full book is reported beside it | See finding 3. Version 1's 2% limit would leave a 20-stock book at most 40% invested. Asked again on 1 January 2027, when the full book had lost less: to change it then would have been a choice by the result |
 | D5 | Which 100 development stocks? | The list of 100 companies made on 26 December 2026 | Already chosen |
 | D6 | Which stocks does each stage use? | The 100 development stocks only to build and debug. PCA, OU, both networks and the evaluation use the point-in-time universe | The author's decision. A model trained on survivors learns from companies that were known to do well |
 | D7 | Which data sources? | Free ones only. Nothing in this plan needs a purchase | The author's decision: this is a personal project |
@@ -83,6 +84,9 @@ D1 to D5 were settled on 26 December 2026, D6 and D7 a day later, D8 on 28 Decem
 | D9 | Which source is the main one? | Alpaca from 2016 on, for every company. yfinance gives the years before, and checks Alpaca's prices | The author's decision. Alpaca has all 706 companies of the index since 2016, and Yahoo lacks 128. If survivors came from one source and the others from another, their prices would differ in quality, and that alone could fake a result |
 | D10 | What may the first 15 months be used for? | January 2016 to March 2017 is for training only. Everything that judges starts in April 2017 | The author's decision. Until then, only companies that still exist can be chosen, and mean reversion could look stronger than it was |
 | D11 | How do we go on after Gate 4? | On to Phase 5, without a second return to 3.3. Gate 4 stays not passed | The author's decision, after the first return. The reason is not the setting but the time at which we can trade, so more settings would only be a search for luck. Phase 5 shows what is left after costs, and every idea that could still help needs its engine. Phase 6 needs a decision of its own |
+| D12 | When has the overhaul succeeded? | When the study is finished and honest, so when Gate 7 is passed, whatever the answer is. Then it replaces version 1 on `main` | The author's decision. D1 had left it open. A well-tested "no profit" answers the question as well as a "yes" |
+| D13 | Do we trade earlier, because the signal is over by the next opening? | No. The signal still needs the close, and the trade still follows at the next opening | The author's decision. A signal from before the close would need prices from during the day and a new study. And there is little to gain: version 1 traded at the very close of its signal, and OU's Sharpe ratio after costs was still only +0.15 in 2020–2023 and −1.65 in 2024–2025 |
+| D14 | On which years is OU measured? | On 2020 and 2021, as before. As it is not trained, all open years from April 2017 on are shown beside them, and decide nothing | The author's decision, after the first result was known. Two years alone say little |
 
 ## How we work
 
@@ -292,7 +296,7 @@ Once 7.1 has run, the result stands, and 7.5 is never repeated. Any later model 
 | Next-open execution removes the profit | Measured in 4.4 and again in 5.5 |
 | The small book follows the signal poorly | The full book is always shown beside it |
 | Too many attempts on the same years | Limits in 3.3 and 6.5, the experiment log, and the DSR |
-| The overhaul fails | Work goes back to `main`, which is unchanged. Version 1's data download needs one repair first: its index membership file was renamed on 21 December 2026 |
+| The overhaul cannot be finished | Work goes back to version 1 on `main`, where only the first page got a note on 1 January 2027. Its data download needs one repair first: its index membership file was renamed on 21 December 2026 |
 | 2026 is seen too early | The code refuses later dates until 7.5, and a test guards it |
 
 ## Sections 4 and 5 of the proposal

@@ -64,6 +64,11 @@ notices: [Arconic](https://www.sec.gov/Archives/edgar/data/0000004281/0001193125
 [Warner Bros. Discovery](https://www.sec.gov/Archives/edgar/data/1437107/000119312522103051/d328161dex991.htm). The 9 changes before
 2016 could not be checked with prices.
 
+**Compared with a second list** on 1 January 2027: [Wikipedia's history of the index](https://en.wikipedia.org/wiki/Historical_components_of_the_S%26P_500),
+which names the official notice for each change. Of 421 companies that were added or removed from 2016 to 2025, 407 are on the same day, and
+13 are one or two trading days apart, mostly around a merger. The last one, Baker Hughes in 2017, only has its later ticker there. No monthly
+choice of the 100 stocks depends on these days.
+
 **Why the sources can't do this for us.** Alpaca does not know 10 of these changes. And where a ticker was taken over, it joins
 two companies into one series. Under `FOXA`, the old Fox closed at $51 on 18 March 2019, and the new Fox 21% lower a day later.
 Nobody lost that money, but a backtest would believe it. So each ticker is asked for on its own, and never on days when another

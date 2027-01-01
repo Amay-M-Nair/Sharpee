@@ -118,7 +118,7 @@ What is wrong here is repaired by the [rules](data_checks.md#rules) and by [our 
 | Adjustment | None, because there are no prices in it |
 | Storing | Allowed (MIT licence) |
 | Training models | Allowed (MIT licence) |
-| Known problems | Kept by one person, and lists tickers instead of company IDs. Its history was rebuilt in December 2026: up to 45 members a year differ from before for 2008–2017, and none from 2020 on. [Two kinds of mistakes](data_fields.md#companies) are corrected in our copy |
+| Known problems | Kept by one person, but it agrees with [a second list](data_fields.md#companies). Lists tickers instead of company IDs. Its history was rebuilt in December 2026: up to 45 members a year differ from before for 2008–2017, and none from 2020 on. [Two kinds of mistakes](data_fields.md#companies) are corrected in our copy |
 
 ## Looked at and not used
 

@@ -376,6 +376,7 @@ are least settled. The base level is the same as in version 1.
   stock under `not_shortable` in [`portfolio.yaml`](../configs/portfolio.yaml) is in neither book, because the hedge can turn any position into a
   short one.
 - **Cash earns no interest.** So a result is what the book brings beyond interest, and no interest is subtracted in a Sharpe ratio.
+- **Taxes are not counted,** neither on gains nor on dividends.
 - **Without costs,** the shares of a company that leaves the market turn into cash. At the end of a test, nothing is sold.
 
 ## Periods
@@ -395,8 +396,8 @@ are least settled. The base level is the same as in version 1.
   April 2017.
 - **2022–2025 are reused years.** Version 1 was tested on them, so results there are never called unseen.
 - **2026 is the final test, opened once.** No version of Sharpee has been run on it. Version 1 had registered a test on
-  2026, but work on it stopped on 26 December 2026, before that test could run. No 2026 price is downloaded until every setting
-  is frozen and the test plan is public (7.5).
+  2026, but work on it stopped on 26 December 2026, before that test could run. Its page on `main` says so since 1 January 2027.
+  No 2026 price is downloaded until every setting is frozen and the test plan is public (7.5).
 - **Only the point-in-time set is used on 2026.** The development stocks were chosen at the end of that year.
 - **Paper trading comes after that**, on days that have not happened yet.
 
@@ -407,8 +408,12 @@ are least settled. The base level is the same as in version 1.
   2,000 times.
 - **A day counts** for the year of its signal. At the start of a period, a book is empty, and it buys what the strategy wants on the first day.
   The strategy itself has been running since January 2016.
+- **Break-even** is the cost per dollar traded at which nothing would be left, after borrowing and financing. Every report names it, because
+  the [costs](#costs) are only assumed.
 - **The first result of OU (5.5)** uses all days of 2020 and 2021 whose outcome is known without a price of 2022. The [gap](#periods) is not
   needed there, because OU learns nothing from these years.
+- **All open years of OU.** For the same reason, it is also measured from April 2017 to December 2021 in one go, beside 200 random books of its
+  own. This was decided after the first result was known (D14). So it is shown beside that result, and decides nothing.
 
 ## Gates
 
@@ -568,3 +573,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 31 December 2026 | How a book is traded: from the present size of each position, and what happens without an opening price, with a company that leaves the market, and with the last days | They were left open. Version 1 ignored that positions change their size with their prices |
 | 31 December 2026 | Costs are defined: what each is paid for, and that they are paid from the money in the book. Cash earns no interest, and every stock can be sold short, unless it is listed. The levels are the same | They were left open. An account in shares and dollars showed that sizes are a little off if costs and dividends are not taken from the money at once |
 | 1 January 2027 | How a result is measured, what a random book is, and which tests Gate 5 counts. The pass marks are the same | They were left open. Written before any profit was calculated on real prices, and tried on simulated markets only |
+| 1 January 2027 | Every report names the break-even cost, OU is also measured from April 2017 on, and it is written down that taxes are not counted. No rule, period, cost or pass mark changed | The author's [decisions D12 to D14](overhaul_plan.md#decisions), after the first result of OU was known. Written before the years 2017 to 2019 were measured |
