@@ -6,7 +6,7 @@ costs. The costs were 4.0%, so 3.1% a year were lost. Before costs, it did bette
 
 Measured in 2020 and 2021, the [validation years](../docs/specification.md#periods), on `clean-d1919beb`, by
 [definitions](../docs/specification.md#how-a-result-is-measured) that were fixed before. No later price was used. The
-verdict on OU follows in Phase 7, on later years. Share of index member-days with a price: 99.99% in 2019, 99.99% in 2020, 99.99% in 2021.
+verdict on OU follows in Phase 7, on later years. Share of index member-days with a price: 99.99% in 2016, 99.99% in 2017, 99.99% in 2018, 99.99% in 2019, 99.99% in 2020, 99.99% in 2021.
 
 ## Before and after costs
 
@@ -23,6 +23,7 @@ every trade is filled one more day after its signal.
 | Borrowing | -0.2% | -0.2% | -0.2% | -0.2% |
 | Financing | 0.0% | 0.0% | 0.0% | 0.0% |
 | **Left after costs** | **-3.1%** | **-6.4%** | **-1.4%** | **-1.1%** |
+| Break-even cost, per dollar traded | 0.9 bps | none | 3.5 bps | 3.8 bps |
 | Sharpe ratio before costs | +0.13 (-1.60 to +1.70) | -0.35 (-2.01 to +1.17) | +0.52 (-1.08 to +2.04) | +0.59 (-0.72 to +2.02) |
 | **Sharpe ratio after costs** | -0.48 (-2.30 to +1.15) | -0.94 (-2.69 to +0.66) | -0.21 (-1.99 to +1.39) | -0.17 (-1.55 to +1.29) |
 
@@ -74,8 +75,25 @@ Gate 5 asks for two things:
 
 |  | Result | Passed? |
 | --- | --- | --- |
-| Every engine test passes | 42 of 42 pass | Yes |
+| Every engine test passes | 41 of 41 pass | Yes |
 | 200 random-signal books make zero before costs on average, within 2 standard errors | +0.26% a year, 1.0 standard errors from zero | Yes |
+
+## All open years
+
+OU is not trained on any prices. So it can be shown for all years that are open, in one go that starts with empty
+books in April 2017. This was decided after the result above was known
+([D14](../docs/overhaul_plan.md#decisions)), so it decides nothing.
+
+|  | From April 2017 | 2018 | 2019 | 2020 | 2021 | In an average year | Sharpe ratio |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Small book, before costs | -3.2% | -0.2% | 0.0% | +1.6% | +0.1% | -0.2% | -0.03 (-1.00 to +0.97) |
+| Small book, after costs | -7.3% | -4.5% | -3.8% | -2.5% | -3.7% | -4.2% | -0.79 (-1.80 to +0.23) |
+| Full book, before costs | -2.8% | -0.2% | +0.5% | +7.8% | -1.1% | +1.0% | +0.21 (-0.77 to +1.12) |
+| Full book, after costs | -7.5% | -5.0% | -3.8% | +2.9% | -5.7% | -3.6% | -0.72 (-1.75 to +0.25) |
+
+Before costs, OU did better than 103 of 200 random portfolios of these years in the small book, and than
+149 of 200 in the full one. Break-even cost per dollar traded: none in the small book,
+0.9 bps in the full one.
 
 ## What was held
 
@@ -96,7 +114,7 @@ move a little with the market.
 ## What this rests on
 
 - **Every stock can be sold short.** Nobody publishes for free which ones could not be borrowed. So this is assumed.
-- **The costs are assumptions,** not quotes from a broker. Cash earns no interest.
+- **The costs are assumptions,** not quotes from a broker. Cash earns no interest, and taxes are not counted.
 - **The number of shares** follows from the opening price itself, which a real order would not know yet.
 
-*Run 0020, 2026-12-31.*
+*Run 0021, 2027-01-01.*

@@ -181,7 +181,7 @@ Phase 5 (D11).
   in every scenario.
 - [x] **5.4 Engine validation:** the proposal's eight points, each [tested](../tests/test_whole_chain.py) from raw prices to money.
 - [x] **5.5 First OU result (new):** [2020 and 2021 beside 200 random portfolios](../reports/ou_baseline.md). Before costs, OU is as good as a middle
-  one. After them, it loses 3.1% a year.
+  one. After them, it loses 3.1% a year, and 4.2% in all open years since April 2017 (D14).
 
 **Gate 5** passed on 31 December 2026 ([answer](gates.md)).
 

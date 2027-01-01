@@ -96,6 +96,7 @@ def test_the_report_says_what_was_found(data):
         assert words in script.in_words(found)
     small |= {"earned": 0.02, "net": -0.021, "traded_a_day": 0.5, "costs": {"borrowing": 0.0074, "financing": 0.0}}
     assert script.even_at(small) == "1.0 bps" and script.even_at(small | {"earned": 0.007}) == "none"
+    assert script.better_than(0.02, [0.01, 0.03, -0.01]) == "2 of 3"
     assert "earned 2.0% a year before" in script.in_words(found) and "2.1% a year were lost" in script.in_words(found)
 
 

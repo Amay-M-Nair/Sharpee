@@ -18,7 +18,8 @@ next morning, before a signal from closing prices can be traded ([report](report
 [56 settings](reports/pca_search.md) changes that.
 
 **Second finding:** so the classical rule earns nothing. In 2020 and 2021, it was about as good as a random portfolio before costs, and lost
-3.1% a year after them ([report](reports/ou_baseline.md)).
+3.1% a year after them. All years since April 2017 say the same: it lost 0.2% a year before costs and 4.2% after them
+([report](reports/ou_baseline.md)).
 
 ## Plan
 
