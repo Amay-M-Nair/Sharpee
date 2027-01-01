@@ -1,0 +1,29 @@
+{
+  "run": 22,
+  "status": "finished",
+  "error": null,
+  "finished": "2027-01-01T20:11:24+00:00",
+  "metrics": {
+    "examples": {
+      "the 100": 94482,
+      "members": 444132
+    },
+    "first_night": 0.01513903249043423,
+    "days": 503,
+    "passes": {
+      "0.95": {
+        "strong": 0.8185,
+        "half": 0.3065,
+        "none": 0.0335
+      },
+      "0.8": {
+        "strong": 0.946,
+        "half": 0.5695,
+        "none": 0.1085
+      }
+    }
+  },
+  "tables": {},
+  "start_checksum": "16344985c26630a350b7c1687059d90a5243aeed4e54a03e2ee61cbd09ccad14",
+  "checksum": "c22d61804e009f1b52c25b8aad368d4b0cadea81e347ef8fe4ad6da43e3637d5"
+}

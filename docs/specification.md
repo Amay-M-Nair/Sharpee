@@ -52,7 +52,7 @@ They are stored, run and reported separately.
 
 | | Development set | Point-in-time set |
 |---|---|---|
-| **Purpose** | Build and debug the code | Everything that estimates, trains, chooses or judges |
+| **Purpose** | Build and debug the code | Everything that estimates, chooses or judges. The networks also learn from the rest of the index (D18) |
 | **Stocks** | The same 100 companies throughout | The 100 most traded S&P 500 members, chosen again each month |
 | **Companies that left the market** | None | Included, with their final return |
 | **Known bias** | Large. The companies were chosen in 2026, when it was known who had done well | Only from prices that no source has, listed by name |
@@ -64,16 +64,17 @@ They are stored, run and reported separately.
 |---|---|---|---|
 | Initial development | 100 surviving stocks | Build and debug | While code is being written, in any phase |
 | Statistical baseline | Point-in-time universe | Estimate PCA and OU | 3.3, 4.4 and 5.5, with Gates 3 and 4 |
-| MLP training | Point-in-time universe | Learn residual patterns | 6.1 and 6.3–6.5 |
-| Transformer training | Point-in-time universe | Learn temporal dependencies | 6.2–6.5 |
+| MLP training | Every index member of the day | Learn residual patterns | 6.1 and 6.3–6.5 |
+| Transformer training | Every index member of the day | Learn temporal dependencies | 6.2–6.5 |
 | Final evaluation | Point-in-time universe | Compare strategies fairly | Phase 7, 2026 included |
 
 - **The development set decides nothing.** No setting, gate or trained model may come from it. It appears in one report only
   (7.1), to show how much survivors flatter a result.
-- **Training on the point-in-time universe** means that a stock is an example only in the months when it was in the universe.
-  Its earlier prices may be used as input. A company that later failed or was bought stays in until its last day, with its
-  final return.
-- **Gate 4 uses every index member of the day**, not only the 100. That is point-in-time as well.
+- **The networks learn from every index member of the day** (D18), and trade only the 100. In the first fold, that gives them 444,132 examples
+  instead of 94,482 (run 0022). A stock is an example only on days when it was in the index. Its earlier prices may be used as input. A
+  company that later failed or was bought stays in until its last day, with its final return.
+- **Gate 4 and the [early stop](#what-the-study-can-conclude) use every index member of the day** as well, not only the 100. That is
+  point-in-time, too.
 - **The experiment log enforces this.** Every run on market data names its universe, and a tuning run or a result on anything
   but the point-in-time universe is refused.
 
@@ -397,7 +398,8 @@ are least settled. The base level is the same as in version 1.
 - **2022–2025 are reused years.** Version 1 was tested on them, so results there are never called unseen.
 - **2026 is the final test, opened once.** No version of Sharpee has been run on it. Version 1 had registered a test on
   2026, but work on it stopped on 26 December 2026, before that test could run. Its page on `main` says so since 1 January 2027.
-  No 2026 price is downloaded until every setting is frozen and the test plan is public (7.5).
+  No 2026 price is downloaded until every setting is frozen and the test plan is public (7.5). If every network fails on 2022–2025, the year
+  stays closed, because it could not change the verdict any more (D19).
 - **Only the point-in-time set is used on 2026.** The development stocks were chosen at the end of that year.
 - **Paper trading comes after that**, on days that have not happened yet.
 
@@ -503,8 +505,17 @@ test year is opened.
 the yardstick, but good years can no longer turn it into a success.
 
 **The early stop** (D15). Once both networks are frozen, each of them ranks the returns of the first day from the next open in 2020 and 2021,
-measured as in [Gate 4](#gates). If neither ranking is positive with its 95% interval above zero, the study ends, and no test year is opened.
-The networks were tuned on these two years, so if they find nothing there, they will hardly find it later.
+measured as in [Gate 4](#gates), but with an 80% interval. If neither ranking has its whole interval above zero, the study ends, and no test
+year is opened. The networks were tuned on these two years, so if they find nothing there, they will hardly find it later. The bar is lower
+than that of a gate, because it only has to stop networks that show nothing. One that passes by luck costs work, but the test years still
+judge it. This is how often a network would pass (run 0022,
+[program](https://github.com/Amay-M-Nair/Sharpee/blob/28c9836d32eec033351a3cc4d0d0750d0beca769/scripts/phase_6_facts.py)):
+
+| Its signal in 2020 and 2021 | With the 80% interval | With a 95% interval |
+|---|---|---|
+| As strong as that of OU in the first night | 95% | 82% |
+| Half as strong, which can be enough for a network that trades less than OU | 57% | 31% |
+| None | 11% | 3% |
 
 **Step 1: judge each period.** This uses the Sharpe ratio after costs, on the point-in-time set with the 15-stock book, and
 its 95% block-bootstrap interval. *Above zero* means that the whole interval is, even its low end.
@@ -586,3 +597,4 @@ most likely verdict, even for a strategy that works. Each result is reported wha
 | 1 January 2027 | How a result is measured, what a random book is, and which tests Gate 5 counts. The pass marks are the same | They were left open. Written before any profit was calculated on real prices, and tried on simulated markets only |
 | 1 January 2027 | Every report names the break-even cost, OU is also measured from April 2017 on, and it is written down that taxes are not counted. No rule, period, cost or pass mark changed | The author's [decisions D12 to D14](overhaul_plan.md#decisions), after the first result of OU was known. Written before the years 2017 to 2019 were measured |
 | 2 January 2027 | Phase 6 starts although Gate 4 is not passed, with an early stop on 2020 and 2021. OU has its verdict, with a sentence for a signal that is over too early. A strategy only succeeds by its own results after costs. No period, cost or pass mark changed | The author's [decisions D15 and D16](overhaul_plan.md#decisions). Written before any network was trained |
+| 2 January 2027 | The early stop asks for an 80% interval instead of 95%. The networks get two more inputs and learn from every index member. 2026 stays closed if every network has failed before. No period, cost or pass mark changed | The author's [decisions D15 and D17 to D20](overhaul_plan.md#decisions), before any network was trained. The first bar would have stopped most networks with a weak signal |

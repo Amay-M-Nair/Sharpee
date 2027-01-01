@@ -35,11 +35,12 @@ def test_every_gate_has_a_question_and_a_pass_mark():
 
 
 def test_only_the_first_stage_uses_the_surviving_stocks():
-    row = r"^\| ([^|]+?) \| (100 surviving stocks|Point-in-time universe) \|"
+    row = r"^\| ([^|]+?) \| (100 surviving stocks|Point-in-time universe|Every index member of the day) \|"
     stages = dict(re.findall(row, section("The two datasets"), re.M))
     assert list(stages) == ["Initial development", "Statistical baseline", "MLP training", "Transformer training",
                             "Final evaluation"]
     assert [s for s, universe in stages.items() if universe == "100 surviving stocks"] == ["Initial development"]
+    assert [s for s, universe in stages.items() if "index" in universe] == ["MLP training", "Transformer training"]
     assert f'"{DEVELOPMENT_LABEL}"' in section("The two datasets")
 
 
@@ -115,6 +116,21 @@ def test_what_is_said_about_the_result_of_ou_equals_its_run():
     assert f"OU earns {small['earned']:.1%} a year before costs in the small book" in texts["docs/gates.md"]
     assert f"The costs take {sum(small['costs'].values()):.1%}, so it loses {lost}" in texts["docs/gates.md"]
     assert f"after costs goes from {low:+.2f} to {high:+.2f}" in texts["docs/gates.md"]
+    longer = open_run(21).metrics["open_years"]["ou"]["small"]
+    after = f"{-longer['net']:.1%}"
+    assert f"it lost {-longer['earned']:.1%} a year before costs and {after} after them" in texts["README.md"]
+    assert f"and {after} in all open years" in texts["docs/overhaul_plan.md"]
+
+
+def test_what_is_said_about_the_networks_equals_the_run_it_names():
+    stop, sets = section("What the study can conclude"), " ".join(section("The two datasets").split())
+    number = re.search(r"\(run (\d{4}),", stop)[1]
+    found = open_run(int(number)).metrics
+    for start, signal in (("As strong as", "strong"), ("Half as strong", "half"), ("None", "none")):
+        cells = [cell.strip() for cell in re.search(rf"^\| {start}.*$", stop, re.M)[0].split("|")[2:-1]]
+        assert cells == [f"{found['passes'][width][signal]:.0%}" for width in ("0.8", "0.95")]
+    examples = found["examples"]
+    assert f"{examples['members']:,} examples instead of {examples['the 100']:,} (run {number})" in sets
 
 
 def test_no_phase_starts_before_the_last_gate_is_passed_or_the_author_goes_on():
